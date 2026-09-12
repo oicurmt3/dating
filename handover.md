@@ -1,5 +1,11 @@
 # Handover — Sandgroper Date
 
+## GitHub
+
+- Repo: [https://github.com/oicurmt3/dating](https://github.com/oicurmt3/dating)
+- **`main`** — current Sandgroper Date codebase (deploy this)
+- **`archive/legacy-upload`** — preserved pre-Sept 2026 upload snapshots (read-only reference)
+
 ## Auth (TOTP-only)
 
 - Login: `index.php` — username, password, 6-digit TOTP.
