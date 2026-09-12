@@ -51,8 +51,8 @@ Sort by % (default) or distance
 |------|--------|
 | **Matching rule with hide** (active) | Person **removed** from your Directory |
 | **Matching rule with weight** | Person **stays visible**; % goes up or down |
-| **Prefer** (yellow) | Affects **match %** only (Prefer overlap rule) |
-| **Prefer not** (orange) | Affects **match %** only |
+| **Prefer** (blue) | Affects **match %** only (Prefer overlap rule) |
+| **Prefer not** (amber) | Affects **match %** only |
 | **Essential** (green) | Hides people **only if** the `user_essential` matching rule is active |
 | **Deal breaker / Never** (red) | Hides people **only if** the `user_never` matching rule is active |
 | **No preference** (grey) | No filter, no score boost |
@@ -68,12 +68,25 @@ Before matching runs, `directory.php` loads candidates who satisfy **all** of:
 | Requirement | Notes |
 |-------------|--------|
 | Not you | Cannot match yourself |
+| Not an admin | `is_admin = 0` — admin accounts never appear in Directory, matching, or member-facing profile views |
 | Active account | `deleted_at IS NULL` |
 | Profile complete | `profile_tier >= 1`, suburb set |
 | Recently active | Within `INACTIVE_HIDE_DAYS` (default 30) |
-| Not blocked | Either direction in `blocks` table |
+| Has not blocked you | SQL pool excludes rows where **they** blocked **you** (`blocks.blocker_id = candidate`) |
+| Matchable member | `user_is_matchable_member()` also enforced in PHP when scoring/filtering |
+
+People **you** blocked may still appear in the list with a blocked card state; they cannot receive new requests from you.
 
 Distance (km) is calculated straight-line (Haversine) between suburbs for sorting and for the distance hide rule.
+
+### Me trait data (scoring vs what members see)
+
+| Context | Data source |
+|---------|-------------|
+| Match % and hide rules | `user_profile_values` (Me toggles), plus legacy fallback from `users.*` enum columns when a field has no rows (`profile_load_self_values_with_enum_fallback`) |
+| Directory expand / public cards | `user_profile_values` **only** (`profile_public_self_map`) — legacy enum columns are never shown |
+
+If a member clears all Me toggles but old enum columns still hold values, match % may still use those legacy values until the columns are cleared or overwritten. Public expand will show empty / placeholder text only.
 
 ---
 
@@ -353,8 +366,9 @@ Every sub-score **0.5**, all weights contribute → **~50%**.
 | Distance unknown (null coords) | `distance` rule passes |
 | Matching rule inactive | That check skipped entirely |
 | All hide rules off | No catalog hiding; pool rules (blocks, etc.) still apply |
-| Site matching toggle off | No %, no hide rules, no Best match sort |
+| Site matching toggle off | No %, no hide rules; sort options are **Recently active** and **Nearest** (not Best match) |
 | Sort = **Nearest** | Order by km; % still shown on card (when matching is on) |
+| Admin account | Never in pool, never scored, never matchable (`create_match()` throws if either party is admin) |
 | Catalog / matching-rules tables missing | Legacy PHP defaults used |
 
 ---
@@ -369,7 +383,7 @@ Every sub-score **0.5**, all weights contribute → **~50%**.
 2. **Add matching item** — create a **Matching rule** or a **Compatibility rule**.
 3. **Matching rules** — one editable list (score, hide, or both). Save the whole list with **Save matching rules**.
 4. **Compatibility rules** — per-field exact / matrix / ordinal scores that feed match % only.
-5. **Import / export** — download or replace matching rules, compatibility rules, and the Match % toggle as JSON (`sandgroper-admin`). Dashboard can export/import all admin sections together. Scoring weights in the file must still sum to 1.000.
+5. **Import / export** — **Export JSON** / **Import JSON** on this page (and on other admin sections) via `admin/import_export.php`. Section `matching` includes matching rules, compatibility rules, and the Match % toggle. Dashboard **Export all** / **Import all** uses the same `sandgroper-admin` format. Scoring weights in the file must still sum to 1.000.
 6. **Reset** — restore fields, options, matching rules, and compatibility rules to factory defaults. User answers are not deleted.
 
 ### Matching rules — what to edit
@@ -431,13 +445,16 @@ Turn **Active** off or **Delete** to stop that check. Any one matching hide rule
 
 ### Migrations (existing databases)
 
-Run each statement separately in phpMyAdmin if a multi-statement import fails:
+Run each file **once**, in order, skipping any already applied. If phpMyAdmin rejects a multi-statement file, run each statement separately.
 
-1. `migration_profile_catalog.sql` (if catalog tables are missing)
-2. `migration_profile_matching_enabled.sql` — site toggle table
-3. `migration_profile_matching_rules.sql` — three statements: `CREATE TABLE`, then two `INSERT … ON DUPLICATE KEY UPDATE` copies from the old score-component and hard-rule tables
+Typical matching-related sequence on an older live DB:
 
-Fresh installs get `profile_matching_rules` from `schema.sql`.
+1. `migration_profile_catalog.sql` — field catalog tables (if missing)
+2. `migration_profile_matching_enabled.sql` — site toggle (`profile_matching_settings`)
+3. `migration_profile_matching_rules.sql` — unified `profile_matching_rules` table (three statements: `CREATE TABLE`, then two `INSERT … ON DUPLICATE KEY UPDATE` from legacy score components and hard rules)
+4. Optional follow-ups as needed: `migration_profile_hard_rules_defaults.sql`, `migration_profile_score_age_component.sql`, `migration_profile_match_summaries.sql` (Summary cache), `migration_ai_settings.sql` (admin-only Summary / field-suggestion toggles)
+
+Fresh installs get `profile_matching_rules` and related tables from `schema.sql`.
 
 ---
 
@@ -450,8 +467,9 @@ Fresh installs get `profile_matching_rules` from `schema.sql`.
 | Essential / Never | Matching rules `user_essential` / `user_never` |
 | Profile completeness | Pool eligibility only |
 | Last active / blocks | Pool eligibility only |
-| Match requests / activity | Dashboard, not % |
-| **Summary** button (AI) | Optional text on Directory expand — not used in scoring |
+| Match requests / activity | Matches page / activity banner, not % |
+| **Summary** button | Optional lazy text on Directory expand (click-only, rate-limited) — not used in scoring |
+| **View profile** expand | Shows Me toggles only; loaded from `member_profile_expand.php` |
 
 ---
 
@@ -468,4 +486,4 @@ Fresh installs get `profile_matching_rules` from `schema.sql`.
 
 ---
 
-*Document version: matches codebase as of ASSET_VERSION 79. Implementation: `includes/matching.php`, `includes/profile_matching_rules.php`, `includes/profile_catalog.php`, `admin/profile_matching.php`.*
+*Document version: matches codebase as of ASSET_VERSION 81. Implementation: `includes/matching.php`, `includes/profile_matching_rules.php`, `includes/profile_catalog.php`, `includes/profile_storage.php` (public Me map), `includes/functions.php` (admin exclusion), `admin/profile_matching.php`, `admin/import_export.php`.*
