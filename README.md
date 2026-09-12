@@ -4,7 +4,7 @@ A private, no-email dating web app for Western Australia. Members browse a compa
 
 Production URL: `https://sandgroper.net/date/`
 
-Source: [github.com/oicurmt3/dating](https://github.com/oicurmt3/dating) — **`main`** is current code; **`archive/legacy-upload`** keeps the earlier cPanel upload history.
+Source: [github.com/oicurmt3/dating](https://github.com/oicurmt3/dating) — deploy from **`main`**.
 
 ---
 
