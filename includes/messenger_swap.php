@@ -1,0 +1,179 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/totp.php';
+
+function messenger_swap_table_exists(): bool
+{
+    return db_table_columns('messenger_swaps') !== [];
+}
+
+function messenger_swap_for_match(int $matchId): ?array
+{
+    if (!messenger_swap_table_exists() || $matchId < 1) {
+        return null;
+    }
+    $stmt = db()->prepare('SELECT * FROM messenger_swaps WHERE match_id = ? LIMIT 1');
+    $stmt->execute([$matchId]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
+function messenger_swap_entries(int $swapId): array
+{
+    if (!messenger_swap_table_exists() || $swapId < 1) {
+        return [];
+    }
+    $stmt = db()->prepare(
+        'SELECT * FROM messenger_swap_entries WHERE swap_id = ? ORDER BY submitted_at ASC'
+    );
+    $stmt->execute([$swapId]);
+    return $stmt->fetchAll();
+}
+
+function messenger_swap_entry_for_user(int $swapId, int $userId): ?array
+{
+    foreach (messenger_swap_entries($swapId) as $entry) {
+        if ((int) $entry['user_id'] === $userId) {
+            return $entry;
+        }
+    }
+    return null;
+}
+
+function messenger_swap_partner_entry(int $swapId, int $userId): ?array
+{
+    foreach (messenger_swap_entries($swapId) as $entry) {
+        if ((int) $entry['user_id'] !== $userId) {
+            return $entry;
+        }
+    }
+    return null;
+}
+
+function messenger_swap_decode_entry(array $entry): array
+{
+    $plain = decrypt_handoff($entry['value_encrypted'], $entry['value_iv'], $entry['value_tag']);
+    if ($plain === null) {
+        return ['username' => '', 'link' => null];
+    }
+    return handoff_payload_decode($plain);
+}
+
+function messenger_swap_visible_hours(): int
+{
+    return defined('SWAP_VISIBLE_HOURS') ? (int) SWAP_VISIBLE_HOURS : 24;
+}
+
+function messenger_swap_activate_if_ready(int $swapId): void
+{
+    $entries = messenger_swap_entries($swapId);
+    if (count($entries) < 2) {
+        return;
+    }
+    $hours = messenger_swap_visible_hours();
+    db()->prepare(
+        "UPDATE messenger_swaps SET status = 'active', visible_until = DATE_ADD(NOW(), INTERVAL ? HOUR)
+         WHERE id = ? AND status = 'pending'"
+    )->execute([$hours, $swapId]);
+}
+
+function messenger_swap_store_entry(int $swapId, int $userId, string $platform, string $username, ?string $shareLink): void
+{
+    $payload = handoff_payload_encode($username, $shareLink !== '' && $shareLink !== null ? $shareLink : null);
+    $enc = encrypt_handoff($payload);
+    db()->prepare(
+        'INSERT INTO messenger_swap_entries (swap_id, user_id, platform, value_encrypted, value_iv, value_tag)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE platform = VALUES(platform), value_encrypted = VALUES(value_encrypted),
+         value_iv = VALUES(value_iv), value_tag = VALUES(value_tag), submitted_at = NOW()'
+    )->execute([$swapId, $userId, $platform, $enc['encrypted'], $enc['iv'], $enc['tag']]);
+    messenger_swap_activate_if_ready($swapId);
+}
+
+function messenger_swap_is_visible(array $swap): bool
+{
+    if (($swap['status'] ?? '') !== 'active') {
+        return false;
+    }
+    $until = $swap['visible_until'] ?? null;
+    if ($until === null) {
+        return false;
+    }
+    return strtotime((string) $until) > time();
+}
+
+function purge_expired_swaps(): void
+{
+    if (!messenger_swap_table_exists()) {
+        return;
+    }
+    db()->exec(
+        "DELETE FROM messenger_swaps
+         WHERE (visible_until IS NOT NULL AND visible_until < NOW())
+            OR (status = 'pending' AND created_at < DATE_SUB(NOW(), INTERVAL "
+        . (defined('SWAP_STALE_HOURS') ? (int) SWAP_STALE_HOURS : 48)
+        . " HOUR))"
+    );
+}
+
+function expire_stale_swaps(): void
+{
+    purge_expired_swaps();
+}
+
+function messenger_swap_delete_for_match(int $matchId): void
+{
+    if (!messenger_swap_table_exists() || $matchId < 1) {
+        return;
+    }
+    db()->prepare('DELETE FROM messenger_swaps WHERE match_id = ?')->execute([$matchId]);
+}
+
+function messenger_swap_reveal_partner(int $userId, int $matchId, int $swapId, string $totpCode): array
+{
+    if (!user_in_match($userId, $matchId)) {
+        return ['ok' => false, 'error' => 'Match not found.'];
+    }
+    if (!rate_limit_check('swap_reveal', 'user_' . $userId . '_swap_' . $swapId, 10, 900)) {
+        return ['ok' => false, 'error' => 'Too many attempts. Try again later.'];
+    }
+    if (!totp_verify_for_user($userId, $totpCode)) {
+        rate_limit_hit('swap_reveal', 'user_' . $userId . '_swap_' . $swapId, 900);
+        return ['ok' => false, 'error' => 'Invalid authenticator code.'];
+    }
+
+    $swap = messenger_swap_for_match($matchId);
+    if (!$swap || (int) $swap['id'] !== $swapId) {
+        return ['ok' => false, 'error' => 'Swap not found.'];
+    }
+    if (!messenger_swap_is_visible($swap)) {
+        return ['ok' => false, 'error' => 'This swap is no longer available.'];
+    }
+    if (!messenger_swap_entry_for_user($swapId, $userId)) {
+        return ['ok' => false, 'error' => 'Submit your username first.'];
+    }
+    $partnerEntry = messenger_swap_partner_entry($swapId, $userId);
+    if (!$partnerEntry) {
+        return ['ok' => false, 'error' => 'Waiting for your match to submit their username.'];
+    }
+
+    $decoded = messenger_swap_decode_entry($partnerEntry);
+    $platform = (string) $partnerEntry['platform'];
+    $username = $decoded['username'];
+    $link = $decoded['link'];
+    if ($username === '') {
+        return ['ok' => false, 'error' => 'Could not read username.'];
+    }
+
+    totp_grant_swap_reveal($swapId);
+
+    return [
+        'ok' => true,
+        'platform' => $platform,
+        'username' => $username,
+        'link' => $link,
+        'qr_target' => messenger_qr_target($platform, $username, $link),
+        'visible_until' => (string) ($swap['visible_until'] ?? ''),
+    ];
+}

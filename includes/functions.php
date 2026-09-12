@@ -1,0 +1,400 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/db.php';
+
+function e(?string $str): string
+{
+    return htmlspecialchars((string) $str, ENT_QUOTES, 'UTF-8');
+}
+
+function redirect(string $path): never
+{
+    if (!str_starts_with($path, 'http')) {
+        $path = APP_PATH . '/' . ltrim($path, '/');
+    }
+    header('Location: ' . $path);
+    exit;
+}
+
+function json_response(array $data, int $code = 200): never
+{
+    http_response_code($code);
+    header('Content-Type: application/json');
+    echo json_encode($data);
+    exit;
+}
+
+function db_table_columns(string $table): array
+{
+    static $cache = [];
+    if (!isset($cache[$table])) {
+        try {
+            $cache[$table] = db()->query(
+                'SHOW COLUMNS FROM `' . str_replace('`', '``', $table) . '`'
+            )->fetchAll(PDO::FETCH_COLUMN);
+        } catch (Throwable $e) {
+            $cache[$table] = [];
+        }
+    }
+    return $cache[$table];
+}
+
+function db_column_exists(string $table, string $column): bool
+{
+    return in_array($column, db_table_columns($table), true);
+}
+
+function user_profile_column_defaults(): array
+{
+    return [
+        'lat' => null,
+        'lng' => null,
+        'children_current' => 'prefer_not_say',
+        'children_future' => 'prefer_not_say',
+        'smoking' => 'prefer_not_say',
+        'alcohol' => 'prefer_not_say',
+        'activity_level' => 'prefer_not_say',
+        'lifestyle_pattern' => 'prefer_not_say',
+        'personality' => 'prefer_not_say',
+        'education' => 'prefer_not_say',
+        'occupation_category' => 'prefer_not_say',
+        'religion' => 'prefer_not_say',
+        'politics' => 'prefer_not_say',
+        'diet' => 'prefer_not_say',
+        'pets' => 'prefer_not_say',
+        'communication_style' => 'prefer_not_say',
+        'transport' => 'prefer_not_say',
+        'profile_tier' => 0,
+        'pref_age_min' => 18,
+        'pref_age_max' => 99,
+        'pref_distance_km' => 50,
+    ];
+}
+
+function flash_set(string $type, string $message): void
+{
+    $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+}
+
+function flash_get(): ?array
+{
+    if (empty($_SESSION['flash'])) {
+        return null;
+    }
+    $flash = $_SESSION['flash'];
+    unset($_SESSION['flash']);
+    return $flash;
+}
+
+function generic_auth_error(): string
+{
+    return 'Invalid credentials or authenticator code.';
+}
+
+function hash_password(string $password): string
+{
+    if (defined('PASSWORD_ARGON2ID')) {
+        return password_hash($password, PASSWORD_ARGON2ID);
+    }
+    return password_hash($password, PASSWORD_BCRYPT, ['cost' => BCRYPT_COST]);
+}
+
+function verify_password(string $password, string $hash): bool
+{
+    return password_verify($password, $hash);
+}
+
+function bump_session_version(int $userId): void
+{
+    $stmt = db()->prepare('UPDATE users SET session_version = session_version + 1 WHERE id = ?');
+    $stmt->execute([$userId]);
+}
+
+function encrypt_handoff(string $plaintext): array
+{
+    $key = base64_decode(HANDOFF_ENCRYPTION_KEY, true);
+    if ($key === false || strlen($key) !== 32) {
+        throw new RuntimeException('Invalid encryption key.');
+    }
+    $iv = random_bytes(12);
+    $tag = '';
+    $encrypted = openssl_encrypt($plaintext, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
+    if ($encrypted === false) {
+        throw new RuntimeException('Encryption failed.');
+    }
+    return ['encrypted' => $encrypted, 'iv' => $iv, 'tag' => $tag];
+}
+
+function decrypt_handoff(string $encrypted, string $iv, string $tag): ?string
+{
+    $key = base64_decode(HANDOFF_ENCRYPTION_KEY, true);
+    if ($key === false || strlen($key) !== 32) {
+        return null;
+    }
+    $plaintext = openssl_decrypt($encrypted, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
+    return $plaintext === false ? null : $plaintext;
+}
+
+function canonical_pair(int $a, int $b): array
+{
+    return [$a < $b ? $a : $b, $a < $b ? $b : $a];
+}
+
+function create_match(int $userA, int $userB): int
+{
+    [$low, $high] = canonical_pair($userA, $userB);
+    $pdo = db();
+    $stmt = $pdo->prepare('SELECT id FROM matches WHERE user_a_id = ? AND user_b_id = ?');
+    $stmt->execute([$low, $high]);
+    $existing = $stmt->fetch();
+    if ($existing) {
+        return (int) $existing['id'];
+    }
+    $insert = $pdo->prepare('INSERT INTO matches (user_a_id, user_b_id) VALUES (?, ?)');
+    $insert->execute([$low, $high]);
+    return (int) $pdo->lastInsertId();
+}
+
+function is_blocked(int $userA, int $userB): bool
+{
+    $stmt = db()->prepare(
+        'SELECT 1 FROM blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1'
+    );
+    $stmt->execute([$userA, $userB, $userB, $userA]);
+    return (bool) $stmt->fetch();
+}
+
+/**
+ * @param list<int> $targetIds
+ * @return array<int, string> target_id => status
+ */
+function directory_outgoing_request_map(int $viewerId, array $targetIds): array
+{
+    $targetIds = array_values(array_unique(array_filter(array_map('intval', $targetIds))));
+    if ($viewerId <= 0 || $targetIds === []) {
+        return [];
+    }
+
+    $placeholders = implode(',', array_fill(0, count($targetIds), '?'));
+    $stmt = db()->prepare(
+        "SELECT target_id, status FROM match_requests
+         WHERE requester_id = ? AND target_id IN ($placeholders)
+         AND status IN ('pending', 'accepted')"
+    );
+    $stmt->execute(array_merge([$viewerId], $targetIds));
+
+    $map = [];
+    while ($row = $stmt->fetch()) {
+        $map[(int) $row['target_id']] = (string) $row['status'];
+    }
+    return $map;
+}
+
+/**
+ * @param list<int> $targetIds
+ * @return array<int, true> target_ids blocked by viewer
+ */
+function directory_viewer_block_map(int $viewerId, array $targetIds): array
+{
+    $targetIds = array_values(array_unique(array_filter(array_map('intval', $targetIds))));
+    if ($viewerId <= 0 || $targetIds === []) {
+        return [];
+    }
+
+    $placeholders = implode(',', array_fill(0, count($targetIds), '?'));
+    $stmt = db()->prepare(
+        "SELECT blocked_id FROM blocks WHERE blocker_id = ? AND blocked_id IN ($placeholders)"
+    );
+    $stmt->execute(array_merge([$viewerId], $targetIds));
+
+    $map = [];
+    while ($row = $stmt->fetch()) {
+        $map[(int) $row['blocked_id']] = true;
+    }
+    return $map;
+}
+
+function audit_log(int $adminId, string $action, string $targetType, int $targetId = 0): void
+{
+    $stmt = db()->prepare(
+        'INSERT INTO audit_log (admin_id, action, target_type, target_id) VALUES (?, ?, ?, ?)'
+    );
+    $stmt->execute([$adminId, $action, $targetType, $targetId]);
+}
+
+function messenger_looks_like_phone(string $value): bool
+{
+    $trimmed = trim($value);
+    if ($trimmed === '') {
+        return false;
+    }
+    $digits = preg_replace('/\D+/', '', $trimmed) ?? '';
+    $digitLen = strlen($digits);
+    if ($digitLen >= 8 && $digitLen >= (int) (strlen($trimmed) * 0.7)) {
+        return true;
+    }
+    if (preg_match('/^\+?\d[\d\s().-]{6,}\d$/', $trimmed)) {
+        return true;
+    }
+    return false;
+}
+
+function messenger_username_valid(string $platform, string $username): bool
+{
+    $username = trim($username);
+    if ($username === '' || messenger_looks_like_phone($username)) {
+        return false;
+    }
+    if ($platform === 'whatsapp') {
+        return (bool) preg_match('/^[a-z0-9._]{3,35}$/', $username);
+    }
+    if ($platform === 'signal') {
+        return (bool) preg_match('/^[a-zA-Z0-9._-]+\.[0-9]{2}$/', $username);
+    }
+    return false;
+}
+
+function messenger_share_link_valid(string $platform, string $link): bool
+{
+    $link = trim($link);
+    if ($link === '') {
+        return true;
+    }
+    if (messenger_looks_like_phone($link)) {
+        return false;
+    }
+    if ($platform === 'signal') {
+        return (bool) preg_match('~^https://signal\.me/#eu/[A-Za-z0-9_-]+/?$~', $link);
+    }
+    if ($platform === 'whatsapp') {
+        if (preg_match('#^https://wa\.me/(\d+)/?$#', $link)) {
+            return false;
+        }
+        if (preg_match('#^https://wa\.me/([a-z0-9._]+)/?$#i', $link, $m)) {
+            return !messenger_looks_like_phone($m[1]);
+        }
+        if (preg_match('#^https://api\.whatsapp\.com/send/\?phone=(\d+)#', $link, $m)) {
+            return false;
+        }
+        return (bool) preg_match('#^https://api\.whatsapp\.com/#i', $link);
+    }
+    return false;
+}
+
+function handoff_payload_encode(string $username, ?string $link): string
+{
+    $payload = ['u' => trim($username), 'l' => null];
+    $link = trim((string) $link);
+    if ($link !== '') {
+        $payload['l'] = $link;
+    }
+    return json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+}
+
+function handoff_payload_decode(string $plain): array
+{
+    $plain = trim($plain);
+    if ($plain === '') {
+        return ['username' => '', 'link' => null];
+    }
+    try {
+        $data = json_decode($plain, true, 2, JSON_THROW_ON_ERROR);
+        if (is_array($data) && isset($data['u'])) {
+            $link = isset($data['l']) && is_string($data['l']) && $data['l'] !== '' ? $data['l'] : null;
+            return ['username' => (string) $data['u'], 'link' => $link];
+        }
+    } catch (Throwable $e) {
+        // Legacy plain-string handoff.
+    }
+    return ['username' => $plain, 'link' => null];
+}
+
+function messenger_qr_target(string $platform, string $username, ?string $link): string
+{
+    if ($link !== null && $link !== '' && messenger_share_link_valid($platform, $link)) {
+        return $link;
+    }
+    return $username;
+}
+
+function looking_for_compatible(string $userGender, string $userLooking, string $otherGender, string $otherLooking): bool
+{
+    $userWantsOther = $userLooking === 'any' || $userLooking === $otherGender;
+    $otherWantsUser = $otherLooking === 'any' || $otherLooking === $userGender;
+    return $userWantsOther && $otherWantsUser;
+}
+
+function excerpt(string $text, int $len = 120): string
+{
+    $text = trim($text);
+    if (mb_strlen($text) <= $len) {
+        return $text;
+    }
+    return mb_substr($text, 0, $len) . '…';
+}
+
+function format_datetime(string $dt): string
+{
+    return date('j M Y, g:ia', strtotime($dt));
+}
+
+function get_match_partner(int $matchId, int $userId): ?array
+{
+    $stmt = db()->prepare(
+        'SELECT m.id, m.user_a_id, m.user_b_id,
+                ua.username AS username_a, ub.username AS username_b
+         FROM matches m
+         JOIN users ua ON ua.id = m.user_a_id
+         JOIN users ub ON ub.id = m.user_b_id
+         WHERE m.id = ? AND (m.user_a_id = ? OR m.user_b_id = ?)'
+    );
+    $stmt->execute([$matchId, $userId, $userId]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        return null;
+    }
+    $partnerId = (int) $row['user_a_id'] === $userId ? (int) $row['user_b_id'] : (int) $row['user_a_id'];
+    $partnerName = (int) $row['user_a_id'] === $userId ? $row['username_b'] : $row['username_a'];
+    return ['id' => $partnerId, 'username' => $partnerName];
+}
+
+function delete_user_data(int $userId): void
+{
+    $pdo = db();
+    if (db_table_columns('recovery_words') !== []) {
+        $pdo->prepare('DELETE FROM recovery_words WHERE user_id = ?')->execute([$userId]);
+    }
+    if (totp_table_exists()) {
+        totp_delete_for_user($userId);
+    }
+    $pdo->prepare('DELETE FROM match_requests WHERE requester_id = ? OR target_id = ?')->execute([$userId, $userId]);
+    $pdo->prepare('DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?')->execute([$userId, $userId]);
+    $pdo->prepare('DELETE FROM reports WHERE reporter_id = ?')->execute([$userId]);
+
+    $matchStmt = $pdo->prepare('SELECT id FROM matches WHERE user_a_id = ? OR user_b_id = ?');
+    $matchStmt->execute([$userId, $userId]);
+    $matchIds = $matchStmt->fetchAll(PDO::FETCH_COLUMN);
+    user_messenger_delete_for_user($userId);
+    foreach ($matchIds as $matchId) {
+        if (db_table_columns('messenger_swaps') !== []) {
+            $pdo->prepare('DELETE FROM messenger_swaps WHERE match_id = ?')->execute([$matchId]);
+        }
+        if (db_table_columns('match_messages') !== []) {
+            $pdo->prepare('DELETE FROM match_messages WHERE match_id = ?')->execute([$matchId]);
+        }
+        $pdo->prepare('DELETE FROM matches WHERE id = ?')->execute([$matchId]);
+    }
+}
+
+function username_valid(string $username): bool
+{
+    return (bool) preg_match('/^[a-zA-Z0-9_]{3,50}$/', $username);
+}
+
+function password_valid(string $password): bool
+{
+    return strlen($password) >= 12;
+}
+

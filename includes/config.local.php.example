@@ -1,0 +1,31 @@
+<?php
+declare(strict_types=1);
+
+// Copy to config.local.php and fill in real values. Never commit config.local.php.
+
+define('DB_HOST', 'localhost');
+define('DB_NAME', 'your_database');
+define('DB_USER', 'your_user');
+define('DB_PASS', 'your_password');
+
+// Generate: php -r "echo base64_encode(random_bytes(32));"
+define('HANDOFF_ENCRYPTION_KEY', 'REPLACE_WITH_BASE64_32_BYTE_KEY');
+
+// Generate: php -r "echo bin2hex(random_bytes(32));"
+define('RECOVERY_HMAC_SECRET', 'REPLACE_WITH_64_HEX_CHAR_SECRET');
+
+// One-time first admin setup. Generate: php -r "echo bin2hex(random_bytes(32));"
+// Visit /date/setup.php?token=YOUR_TOKEN then remove this line from config.local.php.
+define('SETUP_TOKEN', 'REPLACE_WITH_RANDOM_SETUP_TOKEN');
+
+// Optional — public canonical base URL for SEO (no trailing slash).
+// define('SITE_BASE_URL', 'https://sandgroper.net/date');
+
+// Optional — error log directory outside public_html (recommended on cPanel).
+// define('LOG_DIR', '/home/USER/logs/date');
+
+// DeepSeek API — optional; powers Directory Summary button (PHP fallback if omitted). Never commit the real key.
+define('DEEPSEEK_API_KEY', 'REPLACE_WITH_DEEPSEEK_API_KEY');
+// Optional overrides:
+// define('DEEPSEEK_API_BASE', 'https://api.deepseek.com');
+// define('DEEPSEEK_MODEL', 'deepseek-chat');

@@ -1,0 +1,15 @@
+includes/config.local.php
+includes/config*.php
+!includes/config.php
+!includes/config.local.php.example
+*.sql
+!schema.sql
+!migration_*.sql
+*.log
+error_log
+backups/*
+!backups/.gitkeep
+logs/*
+!logs/.gitkeep
+.DS_Store
+Thumbs.db

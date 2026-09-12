@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/perth_suburbs.php';
+require_once __DIR__ . '/profile_schema.php';
+require_once __DIR__ . '/profile_storage.php';
+require_once __DIR__ . '/profile_teaser.php';
+require_once __DIR__ . '/profile_summary_ai.php';
+require_once __DIR__ . '/totp.php';
+require_once __DIR__ . '/totp_ui.php';
+require_once __DIR__ . '/messenger_swap.php';
+require_once __DIR__ . '/user_messenger.php';
+require_once __DIR__ . '/messenger_profile_fields.php';
+require_once __DIR__ . '/profile_fields.php';
+require_once __DIR__ . '/matching.php';
+require_once __DIR__ . '/user_activity.php';
+require_once __DIR__ . '/rate_limit.php';
+require_once __DIR__ . '/csrf.php';
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/layout.php';
+
+init_session();
+maintenance_tasks();
+activity_banner_maybe_ack_on_leave();

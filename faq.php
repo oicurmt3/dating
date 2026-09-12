@@ -1,0 +1,149 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/bootstrap.php';
+
+$user = current_user();
+
+ob_start();
+?>
+<div class="card">
+    <h1>FAQ &amp; How to Use</h1>
+    <p class="muted">A quick guide to Sandgroper Date — a private, no-email way to meet people.</p>
+
+    <div class="faq-section">
+        <h2>What is this site?</h2>
+        <p>Sandgroper Date is a free, secure and simple matching service. You browse profiles, send requests, and — when you are both ready — swap WhatsApp or Signal Messenger usernames so you can chat freely, anonymously and securely.</p>
+        <p>There is <strong>no phone number or email</strong> anywhere. Your profile name is not your real name. Messenger usernames are encrypted and deleted automatically after the swap window.</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>Getting started</h2>
+        <ol>
+            <li><strong>Register</strong> — choose a profile name and password (12+ characters).</li>
+            <li><strong>Set up an authenticator app</strong> — scan the QR code (Google Authenticator, Microsoft Authenticator, Authy, 1Password, etc.) and confirm with a 6-digit code.</li>
+            <li><strong>Complete your profile</strong> — one setup page: basics, <strong>Me</strong> traits, and <strong>Match</strong> preferences (age, distance, and optional filters).</li>
+            <li><strong>Browse the Directory</strong> — profiles sorted by compatibility %; switch to Nearest to sort by distance.</li>
+        </ol>
+    </div>
+
+    <div class="faq-section">
+        <h2>Authenticator app — why do I need it?</h2>
+        <p>Because we do not use email, your authenticator app is the <em>only</em> way to log in and reset your password. You need a 6-digit code on every login and to reveal a match&apos;s messenger username.</p>
+        <p>If you lose access to your authenticator app, <strong>your account cannot be recovered</strong>. There are no backup codes.</p>
+        <p>To reset your password, go to <a href="<?= e(APP_PATH) ?>/recover.php">Reset password</a> with your username, authenticator code, and new password.</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>Your profile</h2>
+        <p>Each profile option (e.g. Non-smoker, Fitness, Want children) has two controls on one row:</p>
+        <ul>
+            <li><strong>Me</strong> — tap to mark that option as describing you. You can turn on more than one option in the same group (e.g. several interests).</li>
+            <li><strong>My match</strong> — a coloured button that cycles when tapped:
+                <span class="match-legend-ignore">No preference</span> (grey) →
+                <span class="match-legend-prefer">Prefer</span> (blue) →
+                <span class="match-legend-hard">Essential</span> (green) →
+                <span class="match-legend-prefer-not">Prefer not</span> (amber) →
+                <span class="match-legend-never">Deal breaker</span> (red).</li>
+        </ul>
+        <p><strong>What the match colours mean</strong></p>
+        <ul>
+            <li><strong>No preference</strong> — not used when finding or scoring matches (default).</li>
+            <li><strong>Prefer</strong> — boosts compatibility % when a person has that trait.</li>
+            <li><strong>Essential</strong> — they must have that trait or they won&apos;t appear in your Directory.</li>
+            <li><strong>Prefer not</strong> — lowers compatibility % when a person has that trait (they still appear in your Directory).</li>
+            <li><strong>Deal breaker</strong> — hide anyone who has that trait. On the same field you can combine <strong>Essential</strong> on one option and <strong>Deal breaker</strong> on another (e.g. must be non-smoker, never a regular smoker).</li>
+        </ul>
+        <p><strong>Profile setup (one page)</strong></p>
+        <ul>
+            <li><strong>Basics</strong> — WA town, gender, and looking for.</li>
+            <li><strong>About me &amp; match</strong> — each row has <strong>Me</strong> (describes you) and <strong>Match</strong> (what you want). Pick at least one <strong>interest</strong> (max 5).</li>
+            <li><strong>Age &amp; distance</strong> — sliders at the top of the traits section; set match colours only where it matters (grey <strong>No preference</strong> is fine for the rest).</li>
+        </ul>
+        <p>After setup, edit everything anytime on <strong>Profile</strong>. Optional fields (education, religion, pets, etc.) are under <strong>Add more detail</strong>. You can change your authenticator app from Profile → Authenticator app.</p>
+        <p><strong>Age &amp; distance</strong> — always apply. Use the dual-thumb age slider for min/max age. Distance is a hard limit: people farther away are hidden. The distance slider uses an exponential scale (fine control from 5 km upward; up to 5000 km at the far end).</p>
+        <p>Your town must be a <strong>WA locality</strong>. Search the list or tap <strong>Use my location</strong> — we use <a href="https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Boundaries/MapServer/16" target="_blank" rel="noopener">WA SLIP Localities</a> to match GPS to the nearest gazetted town.</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>Directory &amp; matching</h2>
+        <p>The Directory shows profiles sorted by <strong>compatibility score</strong> (0–100%) by default. Each card shows match % and straight-line distance in km. Use <strong>Nearest</strong> to sort by distance instead.</p>
+        <p>Who you see is filtered by gender/looking-for, distance, any <strong>Essential</strong> or <strong>Deal breaker</strong> match options, and basic children conflicts. Scores combine your <strong>Prefer</strong> and <strong>Prefer not</strong> choices, shared interests, lifestyle overlap, personality, smoking/alcohol fit, and age range.</p>
+        <p>Tap <strong>View profile</strong> on a card to expand their traits. In the Directory only (not on your own preview), an optional <strong>Summary</strong> button appears at the top of the expanded profile. Nothing is generated until you tap it — no automatic AI on page load.</p>
+        <p>The summary focuses on how their traits relate to your <strong>Prefer</strong> and <strong>Prefer not</strong> choices (for example, traits you Prefer that they list, or cases where you both have a trait but you Prefer not that in a match). <strong>Essential</strong> and <strong>Deal breaker</strong> are not mentioned — those already filter who appears in your Directory.</p>
+        <p>Summaries are cached and limited to <strong>5 per hour</strong> per member (cached repeats do not count). If AI is unavailable, a short text summary is still shown from the same rules.</p>
+        <p>Tip: grey <strong>No preference</strong> on most rows is fine — only set <strong>Essential</strong>, <strong>Deal breaker</strong>, <strong>Prefer</strong>, or <strong>Prefer not</strong> where it matters.</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>How matching works</h2>
+        <ol>
+            <li>Find someone in the <strong>Directory</strong> and click <strong>Send request</strong>.</li>
+            <li>They see it under <strong>Matches → Requests</strong> and can Accept or Decline.</li>
+            <li>When accepted, you both appear under <strong>Matches</strong>.</li>
+            <li>Declined requests cannot be re-sent for 7 days.</li>
+        </ol>
+    </div>
+
+    <div class="faq-section">
+        <h2>Messenger usernames on your profile</h2>
+        <p>On <strong>Profile</strong> (and during setup) you can optionally save WhatsApp and/or Signal usernames encrypted on our server. This is for your convenience — they pre-fill when you submit during a swap. You can leave them blank and only enter a username at swap time instead.</p>
+        <ul>
+            <li><strong>WhatsApp</strong> — lowercase username only (e.g. <code>myname.smith</code>), 3–35 characters. Optional share link.</li>
+            <li><strong>Signal</strong> — username like <code>nickname.01</code> (dot + two digits). Optional link from Signal → Settings → Username, e.g. <code>https://signal.me/#eu/…</code>.</li>
+        </ul>
+        <p><strong>Phone numbers and email addresses are never accepted.</strong> If save fails, check the error message and username format.</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>Messenger username swap</h2>
+        <ol>
+            <li>From a match, open <strong>Swap usernames</strong> and send a request.</li>
+            <li>Your match accepts the request.</li>
+            <li>Both of you submit your messenger username. Choose <strong>WhatsApp</strong> or <strong>Signal</strong>, enter your username, and optionally paste your share link. Profile-saved usernames pre-fill if you stored them.</li>
+            <li>After both submit, usernames stay available for <strong>24 hours</strong>, then are deleted automatically from the swap.</li>
+            <li>To see your match&apos;s username, enter your <strong>authenticator code</strong> — this confirms it is really you.</li>
+        </ol>
+        <p>Submit your username only when you are ready — it is a one-time exchange during the visibility window.</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>Sessions</h2>
+        <p>For security, you are logged out automatically after <strong>30 minutes</strong> of inactivity or 30 minutes from login, whichever comes first. Save your work on Profile before stepping away.</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>Blocking and reporting</h2>
+        <p>From the Directory you can <strong>block</strong> someone (they disappear from your view). <strong>Report</strong> users from your Profile page. Reports are reviewed by the site admin.</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>Deleting your account</h2>
+        <p>Go to <strong>Profile → Delete account</strong>. This permanently removes your profile and matches.</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>Common questions</h2>
+        <p><strong>Why is the Directory empty?</strong><br>
+        No one is within your distance limit, someone fails an <strong>Essential</strong> or <strong>Deal breaker</strong> filter, profiles are incomplete, or you are the only user so far. Try widening age/distance or relaxing <strong>Essential</strong> / <strong>Deal breaker</strong> options on your profile.</p>
+        <p><strong>Why can&apos;t I send a request?</strong><br>
+        You may have hit the daily limit (10), been blocked, or the person declined you recently.</p>
+        <p><strong>Why can&apos;t I see my match&apos;s username?</strong><br>
+        Both of you must submit first. Then enter your authenticator code on the swap page. The swap must still be within the 24-hour window.</p>
+        <p><strong>Why didn&apos;t my messenger usernames save on Profile?</strong><br>
+        The server may need a database upgrade (<code>user_messenger_handles</code> table). You will see an error or red notice on Profile if storage is not set up. Also check username format (WhatsApp lowercase; Signal must end with <code>.01</code> style digits) and that optional share links are valid.</p>
+        <p><strong>What does the Summary button do?</strong><br>
+        On Directory expand only, tap <strong>Summary</strong> for a short paragraph about how their traits relate to your Prefer / Prefer not choices. Nothing runs until you click. Limited to 5 new summaries per hour.</p>
+        <p><strong>Is my data private?</strong><br>
+        See our <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy Policy</a>. We collect minimal information and never store email.</p>
+    </div>
+
+    <?php if (!$user): ?>
+    <p style="margin-top:1.5rem">
+        <a href="<?= e(APP_PATH) ?>/register.php" class="btn btn-primary">Create account</a>
+        <a href="<?= e(APP_PATH) ?>/index.php" class="btn btn-secondary">Log in</a>
+    </p>
+    <?php endif; ?>
+</div>
+<?php
+render_layout('FAQ', ob_get_clean(), $user);

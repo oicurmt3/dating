@@ -1,0 +1,108 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/seo.php';
+
+function layout_nav_active(string $href, string $currentScript): bool
+{
+    $base = basename($href);
+    if ($base === 'matches.php') {
+        return in_array($currentScript, ['matches.php', 'swap.php'], true);
+    }
+    return $base === $currentScript;
+}
+
+function nav_activity_badge_count(int $userId): int
+{
+    if (!function_exists('user_activity_counts')) {
+        return 0;
+    }
+    $counts = user_activity_counts($userId);
+    return $counts['incoming_requests']
+        + ($counts['swap_pending'] ?? 0)
+        + ($counts['swap_action'] ?? 0)
+        + $counts['swap_open'];
+}
+
+function render_header(string $title, ?array $user = null, ?array $seoOverrides = null): void
+{
+    $flash = flash_get();
+    $currentScript = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $isAdminArea = str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/admin/');
+    $navBadge = $user ? nav_activity_badge_count((int) $user['id']) : 0;
+    $seoMeta = seo_resolve($title, $seoOverrides);
+    ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
+    <meta name="app-path" content="<?= e(APP_PATH) ?>">
+    <?php seo_render_head($seoMeta); ?>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap">
+    <link rel="stylesheet" href="<?= e(APP_PATH) ?>/assets/style.css?v=<?= e(ASSET_VERSION) ?>">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <div class="header-brand">
+                <a class="logo" href="<?= e(APP_PATH) ?>/<?= $user ? 'directory.php' : 'index.php' ?>">
+                    Sandgroper <span class="logo-accent">Date</span>
+                </a>
+                <?php if ($user): ?>
+                <span class="header-page-title"><?= e($title) ?></span>
+                <?php endif; ?>
+            </div>
+            <?php if ($user): ?>
+            <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Open menu">
+                <span class="nav-toggle-bar"></span>
+                <span class="nav-toggle-bar"></span>
+                <span class="nav-toggle-bar"></span>
+            </button>
+            <nav class="main-nav" id="main-nav" aria-label="Main">
+                <a href="<?= e(APP_PATH) ?>/directory.php"<?= layout_nav_active(APP_PATH . '/directory.php', $currentScript) ? ' class="active" aria-current="page"' : '' ?>>Directory</a>
+                <a href="<?= e(APP_PATH) ?>/matches.php"<?= layout_nav_active(APP_PATH . '/matches.php', $currentScript) ? ' class="active" aria-current="page"' : '' ?>>Dashboard<?php if ($navBadge > 0): ?> <span class="nav-badge"><?= $navBadge ?></span><?php endif; ?></a>
+                <a href="<?= e(APP_PATH) ?>/profile.php"<?= layout_nav_active(APP_PATH . '/profile.php', $currentScript) ? ' class="active" aria-current="page"' : '' ?>>Profile</a>
+                <a href="<?= e(APP_PATH) ?>/faq.php"<?= layout_nav_active(APP_PATH . '/faq.php', $currentScript) ? ' class="active" aria-current="page"' : '' ?>>Help</a>
+                <?php if ((int) $user['is_admin']): ?>
+                <a href="<?= e(APP_PATH) ?>/admin/index.php"<?= $isAdminArea ? ' class="active" aria-current="page"' : '' ?>>Admin</a>
+                <?php endif; ?>
+                <a href="<?= e(APP_PATH) ?>/logout.php" class="nav-logout">Logout</a>
+            </nav>
+            <?php else: ?>
+            <nav class="main-nav main-nav--guest" aria-label="Main">
+                <a href="<?= e(APP_PATH) ?>/faq.php">Help</a>
+            </nav>
+            <?php endif; ?>
+        </div>
+    </header>
+    <main class="container main-content">
+        <?php if ($flash): ?>
+        <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
+        <?php endif; ?>
+    <?php
+}
+
+function render_footer(): void
+{
+    ?>
+    </main>
+    <footer class="site-footer">
+        <div class="container footer-links">
+            <a href="<?= e(APP_PATH) ?>/faq.php">FAQ &amp; How to Use</a>
+            <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy Policy</a>
+        </div>
+    </footer>
+    <script src="<?= e(APP_PATH) ?>/assets/script.js?v=<?= e(ASSET_VERSION) ?>"></script>
+</body>
+</html>
+    <?php
+}
+
+function render_layout(string $title, string $content, ?array $user = null, ?array $seoOverrides = null): void
+{
+    render_header($title, $user, $seoOverrides);
+    echo $content;
+    render_footer();
+}
