@@ -187,31 +187,11 @@ function profile_user_has_self_slug(array $user, string $field, string $slug): b
     return in_array($slug, profile_self_values($user, $field), true);
 }
 
+/** @deprecated Use matching_passes_catalog_hard_rules() */
 function profile_children_conflict(array $viewer, array $candidate): bool
 {
-    foreach (profile_catalog_hard_rules(true) as $rule) {
-        $config = $rule['config_json'] ?? [];
-        $field = (string) ($config['field'] ?? '');
-        $pairs = $config['pairs'] ?? [];
-        if ($field === '') {
-            continue;
-        }
-        $viewerVals = profile_self_values($viewer, $field);
-        $candVals = profile_self_values($candidate, $field);
-        foreach ($pairs as $pair) {
-            if (!is_array($pair) || count($pair) !== 2) {
-                continue;
-            }
-            [$slugA, $slugB] = $pair;
-            if (in_array($slugA, $viewerVals, true) && in_array($slugB, $candVals, true)) {
-                return true;
-            }
-            if (in_array($slugA, $candVals, true) && in_array($slugB, $viewerVals, true)) {
-                return true;
-            }
-        }
-    }
-    return false;
+    require_once __DIR__ . '/profile_hard_rules.php';
+    return !matching_passes_catalog_hard_rules($viewer, $candidate, []);
 }
 
 /** Legacy tag slug → new structured slugs for migration */
@@ -254,11 +234,12 @@ function profile_score_weights(): array
     }
     if ($weights === []) {
         return [
-            'match_prefer_overlap' => 0.25,
-            'lifestyle_alignment' => 0.20,
-            'interests' => 0.20,
-            'personality' => 0.10,
-            'behavioural' => 0.15,
+            'age' => 0.08,
+            'match_prefer_overlap' => 0.23,
+            'lifestyle_alignment' => 0.18,
+            'interests' => 0.18,
+            'personality' => 0.09,
+            'behavioural' => 0.14,
             'advanced' => 0.10,
         ];
     }

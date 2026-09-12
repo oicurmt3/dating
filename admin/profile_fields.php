@@ -4,6 +4,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/_bootstrap.php';
 require_once __DIR__ . '/../includes/profile_catalog.php';
 require_once __DIR__ . '/../includes/profile_catalog_admin.php';
+require_once __DIR__ . '/../includes/profile_catalog_admin_help.php';
+$profileFieldAi = __DIR__ . '/../includes/profile_field_ai.php';
+if (is_file($profileFieldAi)) {
+    require_once $profileFieldAi;
+}
 
 $admin = require_admin();
 $adminId = (int) $admin['id'];
@@ -30,22 +35,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'create_field') {
         $result = profile_catalog_admin_create_field($_POST);
         if ($result['ok']) {
+            $createdKey = (string) ($result['field_key'] ?? '');
             audit_log($adminId, 'profile_field_create', 'profile_field', 0);
-            flash_set('success', 'Field created.');
-        } else {
-            flash_set('error', $result['error'] ?? 'Could not create field.');
+            if ($createdKey !== '' && function_exists('profile_field_ai_refresh')) {
+                profile_field_ai_refresh($createdKey);
+            }
+            flash_set('success', 'Field created. Review matching suggestions below.');
+            redirect('admin/profile_fields.php' . ($createdKey !== '' ? '?edit=' . urlencode($createdKey) : ''));
         }
+        flash_set('error', $result['error'] ?? 'Could not create field.');
         redirect('admin/profile_fields.php');
     } elseif ($action === 'update_field') {
         $fieldKey = trim((string) ($_POST['field_key'] ?? ''));
         $result = profile_catalog_admin_update_field($fieldKey, $_POST);
         if ($result['ok']) {
             audit_log($adminId, 'profile_field_update', 'profile_field', 0);
-            flash_set('success', 'Field updated.');
+            if ($fieldKey !== '' && function_exists('profile_field_ai_refresh')) {
+                profile_field_ai_refresh($fieldKey);
+            }
+            flash_set('success', 'Field updated. Review matching suggestions below.');
         } else {
             flash_set('error', $result['error'] ?? 'Could not update field.');
         }
-        redirect('admin/profile_fields.php' . ($fieldKey !== '' ? '?field=' . urlencode($fieldKey) : ''));
+        redirect('admin/profile_fields.php' . ($fieldKey !== '' ? '?edit=' . urlencode($fieldKey) : ''));
     } elseif ($action === 'delete_field') {
         $fieldKey = trim((string) ($_POST['field_key'] ?? ''));
         $result = profile_catalog_admin_delete_field($fieldKey);
@@ -76,11 +88,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $fieldKey = trim((string) ($_POST['field_key'] ?? ''));
         $result = profile_catalog_admin_create_option($fieldKey, $_POST);
         if ($result['ok']) {
-            audit_log($adminId, 'profile_option_create', 'profile_option', (int) ($result['id'] ?? 0));
-            flash_set('success', 'Option created.');
-        } else {
-            flash_set('error', $result['error'] ?? 'Could not create option.');
+            $optionId = (int) ($result['id'] ?? 0);
+            audit_log($adminId, 'profile_option_create', 'profile_option', $optionId);
+            if ($fieldKey !== '' && function_exists('profile_field_ai_refresh')) {
+                profile_field_ai_refresh($fieldKey);
+            }
+            flash_set('success', 'Option created. Review matching suggestions below.');
+            $suffix = $fieldKey !== '' ? '?field=' . urlencode($fieldKey) : '';
+            if ($optionId > 0 && $suffix !== '') {
+                $suffix .= '&edit_option=' . $optionId;
+            }
+            redirect('admin/profile_fields.php' . $suffix);
         }
+        flash_set('error', $result['error'] ?? 'Could not create option.');
         redirect('admin/profile_fields.php?field=' . urlencode($fieldKey));
     } elseif ($action === 'update_option') {
         $id = (int) ($_POST['id'] ?? 0);
@@ -88,11 +108,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = profile_catalog_admin_update_option($id, $_POST);
         if ($result['ok']) {
             audit_log($adminId, 'profile_option_update', 'profile_option', $id);
-            flash_set('success', 'Option updated.');
+            if ($fieldKey !== '' && function_exists('profile_field_ai_refresh')) {
+                profile_field_ai_refresh($fieldKey);
+            }
+            flash_set('success', 'Option updated. Review matching suggestions below.');
         } else {
             flash_set('error', $result['error'] ?? 'Could not update option.');
         }
-        redirect('admin/profile_fields.php?field=' . urlencode($fieldKey));
+        $suffix = $fieldKey !== '' ? '?field=' . urlencode($fieldKey) : '';
+        if ($result['ok'] && $id > 0 && $suffix !== '') {
+            $suffix .= '&edit_option=' . $id;
+        }
+        redirect('admin/profile_fields.php' . $suffix);
     } elseif ($action === 'delete_option') {
         $id = (int) ($_POST['id'] ?? 0);
         $fieldKey = trim((string) ($_POST['field_key'] ?? ''));
@@ -155,6 +182,11 @@ ob_start();
     <?php endif; ?>
 
     <?php if ($catalogReady && $fieldCount > 0): ?>
+
+    <div class="admin-help-banner">
+        <?= profile_catalog_admin_fields_intro_html() ?>
+        <p class="muted">Saving a field or option refreshes matching and compatibility suggestions. Open <a href="<?= e(APP_PATH) ?>/admin/profile_matching.php">Matching</a> to apply them.</p>
+    </div>
 
     <?php if ($manageFieldRow === null): ?>
     <h2>Add field</h2>
@@ -256,6 +288,9 @@ ob_start();
                             <div class="form-group">
                                 <label><input type="checkbox" name="allow_match_modes" value="1"<?= (int) $f['allow_match_modes'] ? ' checked' : '' ?>> Match modes</label>
                             </div>
+                            <?php if (function_exists('profile_catalog_admin_render_field_rules_panel')) {
+                                profile_catalog_admin_render_field_rules_panel((string) $f['field_key']);
+                            } ?>
                             <div class="profile-edit-actions btn-row">
                                 <button type="submit" class="btn btn-primary btn-sm">Save</button>
                                 <a href="<?= e(APP_PATH) ?>/admin/profile_fields.php" class="btn btn-secondary btn-sm">Cancel</a>
@@ -379,6 +414,9 @@ ob_start();
                                 <label><input type="checkbox" name="active" value="1"<?= (int) $opt['active'] ? ' checked' : '' ?>> Active</label>
                                 <?php endif; ?>
                             </div>
+                            <?php if (function_exists('profile_catalog_admin_render_field_rules_panel')) {
+                                profile_catalog_admin_render_field_rules_panel($manageField);
+                            } ?>
                             <div class="profile-edit-actions btn-row">
                                 <button type="submit" class="btn btn-primary btn-sm">Save</button>
                                 <a href="<?= e(APP_PATH) ?>/admin/profile_fields.php?field=<?= e(urlencode($manageField)) ?>" class="btn btn-secondary btn-sm">Cancel</a>
@@ -432,6 +470,10 @@ ob_start();
     <?php endif; ?>
 
     <?php endif; ?>
+    <?php
+    $ieSection = 'profile_fields';
+    require __DIR__ . '/_import_export_panel.php';
+    ?>
 </div>
 <?php
 render_layout('Admin Profile Fields', ob_get_clean(), $admin);

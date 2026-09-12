@@ -6,6 +6,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS profile_field_options;
 DROP TABLE IF EXISTS profile_compat_rules;
+DROP TABLE IF EXISTS profile_matching_rules;
 DROP TABLE IF EXISTS profile_hard_rules;
 DROP TABLE IF EXISTS profile_score_components;
 DROP TABLE IF EXISTS profile_fields;
@@ -30,6 +31,7 @@ CREATE TABLE users (
     username VARCHAR(50) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     session_version INT UNSIGNED NOT NULL DEFAULT 1,
+    login_totp_required TINYINT UNSIGNED NOT NULL DEFAULT 0,
     age TINYINT UNSIGNED NOT NULL,
     suburb VARCHAR(100) NOT NULL DEFAULT '',
     lat DECIMAL(9,6) NULL DEFAULT NULL,
@@ -175,6 +177,20 @@ CREATE TABLE profile_hard_rules (
     label VARCHAR(100) NOT NULL,
     active TINYINT UNSIGNED NOT NULL DEFAULT 1,
     config_json JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE profile_matching_rules (
+    rule_key VARCHAR(50) NOT NULL PRIMARY KEY,
+    label VARCHAR(100) NOT NULL,
+    rule_type VARCHAR(40) NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    active TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    weight DECIMAL(4,3) NOT NULL DEFAULT 0.000,
+    field_keys JSON NOT NULL,
+    score_config JSON NOT NULL,
+    hide_mode ENUM('none', 'type_default', 'conflict_pairs') NOT NULL DEFAULT 'none',
+    hide_config JSON NOT NULL,
+    INDEX idx_active_sort (active, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE user_totp (

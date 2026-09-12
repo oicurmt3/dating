@@ -6,9 +6,13 @@ require_once __DIR__ . '/includes/bootstrap.php';
 $user = require_profile_complete();
 $userId = (int) $user['id'];
 
+$matchingEnabled = profile_matching_enabled();
 $sort = 'match';
 if (($_POST['sort'] ?? $_GET['sort'] ?? '') === 'distance') {
     $sort = 'distance';
+}
+if (!$matchingEnabled && $sort === 'match') {
+    $sort = 'recent';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -22,15 +26,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(204);
         exit;
     } elseif ($action === 'request' && $targetId > 0 && $targetId !== $userId) {
-        if (!rate_limit_check('request', (string) $userId, REQUEST_RATE_LIMIT, REQUEST_RATE_WINDOW)) {
+        if (!user_is_matchable_member($user)) {
+            flash_set('error', 'Unable to send request.');
+        } elseif (!rate_limit_check('request', (string) $userId, REQUEST_RATE_LIMIT, REQUEST_RATE_WINDOW)) {
             flash_set('error', 'Daily request limit reached.');
         } elseif (is_blocked($userId, $targetId)) {
             flash_set('error', 'Unable to send request.');
         } else {
-            $targetStmt = db()->prepare('SELECT id, gender, looking_for FROM users WHERE id = ? AND deleted_at IS NULL');
+            $targetStmt = db()->prepare(
+                'SELECT id, gender, looking_for, is_admin FROM users WHERE id = ? AND deleted_at IS NULL'
+            );
             $targetStmt->execute([$targetId]);
             $target = $targetStmt->fetch();
-            if (!$target || !looking_for_compatible($user['gender'], $user['looking_for'], $target['gender'], $target['looking_for'])) {
+            if (!$target || !user_is_matchable_member($target)
+                || !looking_for_compatible($user['gender'], $user['looking_for'], $target['gender'], $target['looking_for'])) {
                 flash_set('error', 'Unable to send request.');
             } else {
                 $cooldown = db()->prepare(
@@ -83,6 +92,7 @@ $listSql = 'SELECT u.id, u.username, u.age, u.suburb, u.lat, u.lng, u.gender, u.
     AND u.suburb != ""
     AND u.profile_tier >= 1
     AND u.last_active > DATE_SUB(NOW(), INTERVAL ? DAY)
+    ' . sql_exclude_admin_users('u') . '
     AND NOT EXISTS (
         SELECT 1 FROM blocks b
         WHERE b.blocker_id = u.id AND b.blocked_id = ?
@@ -120,6 +130,7 @@ render_activity_banner($user, $activityCounts);
 <div class="card">
     <h1>Directory</h1>
     <p class="muted">Active WA members in the last <?= INACTIVE_HIDE_DAYS ?> days.</p>
+    <?php if ($matchingEnabled): ?>
     <div class="directory-sort">
         <span class="muted">Sorted by:</span>
         <a href="<?= e(APP_PATH) ?>/directory.php"
@@ -127,10 +138,19 @@ render_activity_banner($user, $activityCounts);
         <a href="<?= e(APP_PATH) ?>/directory.php?sort=distance"
             class="btn btn-sm <?= $sort === 'distance' ? 'btn-primary' : 'btn-secondary' ?>">Nearest</a>
     </div>
+    <?php else: ?>
+    <div class="directory-sort">
+        <span class="muted">Sorted by:</span>
+        <a href="<?= e(APP_PATH) ?>/directory.php"
+            class="btn btn-sm <?= $sort === 'recent' ? 'btn-primary' : 'btn-secondary' ?>">Recently active</a>
+        <a href="<?= e(APP_PATH) ?>/directory.php?sort=distance"
+            class="btn btn-sm <?= $sort === 'distance' ? 'btn-primary' : 'btn-secondary' ?>">Nearest</a>
+    </div>
+    <?php endif; ?>
 </div>
 
 <?php if (empty($users)): ?>
-<div class="card"><p class="muted">No matching profiles. Update your preferences on your <a href="<?= e(APP_PATH) ?>/profile.php">profile</a>.</p></div>
+<div class="card"><p class="muted"><?php if ($matchingEnabled): ?>No matching profiles. Update your preferences on your <a href="<?= e(APP_PATH) ?>/profile.php">profile</a>.<?php else: ?>No active profiles in the directory right now.<?php endif; ?></p></div>
 <?php else: ?>
 <div class="card-grid">
     <?php foreach ($users as $u):

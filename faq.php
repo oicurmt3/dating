@@ -29,7 +29,7 @@ ob_start();
 
     <div class="faq-section">
         <h2>Authenticator app — why do I need it?</h2>
-        <p>Because we do not use email, your authenticator app is the <em>only</em> way to log in and reset your password. You need a 6-digit code on every login and to reveal a match&apos;s messenger username.</p>
+        <p>Because we do not use email, your authenticator app protects sensitive actions: signing up, resetting your password, and revealing a match&apos;s messenger username. Day-to-day login uses your password only — you can optionally require a code on login from <strong>Profile → Authenticator app</strong>.</p>
         <p>If you lose access to your authenticator app, <strong>your account cannot be recovered</strong>. There are no backup codes.</p>
         <p>To reset your password, go to <a href="<?= e(APP_PATH) ?>/recover.php">Reset password</a> with your username, authenticator code, and new password.</p>
     </div>
@@ -60,18 +60,18 @@ ob_start();
             <li><strong>About me &amp; match</strong> — each row has <strong>Me</strong> (describes you) and <strong>Match</strong> (what you want). Pick at least one <strong>interest</strong> (max 5).</li>
             <li><strong>Age &amp; distance</strong> — sliders at the top of the traits section; set match colours only where it matters (grey <strong>No preference</strong> is fine for the rest).</li>
         </ul>
-        <p>After setup, edit everything anytime on <strong>Profile</strong>. Optional fields (education, religion, pets, etc.) are under <strong>Add more detail</strong>. You can change your authenticator app from Profile → Authenticator app.</p>
-        <p><strong>Age &amp; distance</strong> — always apply. Use the dual-thumb age slider for min/max age. Distance is a hard limit: people farther away are hidden. The distance slider uses an exponential scale (fine control from 5 km upward; up to 5000 km at the far end).</p>
+        <p>After setup, edit everything anytime on <strong>Profile</strong>. Optional fields (education, religion, pets, etc.) are under <strong>Add more detail</strong>. From Profile → Authenticator app you can change your authenticator or turn on <strong>Require authenticator code when logging in</strong>.</p>
+        <p><strong>Age &amp; distance</strong> — use the dual-thumb age slider for min/max age (people outside the range still appear, but rank lower). Distance hides people farther away than your slider. The distance slider uses an exponential scale (fine control from 5 km upward; up to 5000 km at the far end).</p>
         <p>Your town must be a <strong>WA locality</strong>. Search the list or tap <strong>Use my location</strong> — we use <a href="https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Boundaries/MapServer/16" target="_blank" rel="noopener">WA SLIP Localities</a> to match GPS to the nearest gazetted town.</p>
     </div>
 
     <div class="faq-section">
         <h2>Directory &amp; matching</h2>
         <p>The Directory shows profiles sorted by <strong>compatibility score</strong> (0–100%) by default. Each card shows match % and straight-line distance in km. Use <strong>Nearest</strong> to sort by distance instead.</p>
-        <p>Who you see is filtered by gender/looking-for, distance, any <strong>Essential</strong> or <strong>Deal breaker</strong> match options, and basic children conflicts. Scores combine your <strong>Prefer</strong> and <strong>Prefer not</strong> choices, shared interests, lifestyle overlap, personality, smoking/alcohol fit, and age range.</p>
-        <p>Tap <strong>View profile</strong> on a card to expand their traits. In the Directory only (not on your own preview), an optional <strong>Summary</strong> button appears at the top of the expanded profile. Nothing is generated until you tap it — no automatic AI on page load.</p>
+        <p>Who you see is filtered by the site&apos;s <strong>matching rules</strong> (gender, distance, Essential, Deal breaker, and any site-defined clashes). Scores combine your <strong>Prefer</strong> and <strong>Prefer not</strong> choices, shared interests, lifestyle overlap, personality, smoking/alcohol fit, and age range.</p>
+        <p>Tap <strong>View profile</strong> on a card to expand their traits. In the Directory only (not on your own preview), an optional <strong>Summary</strong> button appears at the top of the expanded profile. Nothing is generated until you tap it.</p>
         <p>The summary focuses on how their traits relate to your <strong>Prefer</strong> and <strong>Prefer not</strong> choices (for example, traits you Prefer that they list, or cases where you both have a trait but you Prefer not that in a match). <strong>Essential</strong> and <strong>Deal breaker</strong> are not mentioned — those already filter who appears in your Directory.</p>
-        <p>Summaries are cached and limited to <strong>5 per hour</strong> per member (cached repeats do not count). If AI is unavailable, a short text summary is still shown from the same rules.</p>
+        <p>Summaries are cached and limited to <strong>5 per hour</strong> per member (cached repeats do not count). If a summary cannot be built, a short fallback text is still shown from the same rules.</p>
         <p>Tip: grey <strong>No preference</strong> on most rows is fine — only set <strong>Essential</strong>, <strong>Deal breaker</strong>, <strong>Prefer</strong>, or <strong>Prefer not</strong> where it matters.</p>
     </div>
 

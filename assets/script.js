@@ -913,10 +913,12 @@
             function updateWeightSum() {
                 var sum = 0;
                 weightInputs.forEach(function (input) {
-                    sum += parseFloat(input.value) || 0;
+                    if (parseFloat(input.value) > 0) {
+                        sum += parseFloat(input.value) || 0;
+                    }
                 });
                 sumDisplay.textContent = sum.toFixed(3);
-                sumDisplay.classList.toggle('weight-sum--invalid', Math.abs(sum - 0.92) > 0.001);
+                sumDisplay.classList.toggle('weight-sum--invalid', Math.abs(sum - 1.0) > 0.001);
             }
             weightInputs.forEach(function (input) {
                 input.addEventListener('input', updateWeightSum);
@@ -938,6 +940,45 @@
                 if (panel) {
                     panel.hidden = false;
                 }
+            });
+        });
+
+        var itemTypeSelect = document.getElementById('matching-item-type');
+        if (itemTypeSelect) {
+            function syncMatchingAddPanels() {
+                var value = itemTypeSelect.value;
+                document.querySelectorAll('[data-add-panel]').forEach(function (panel) {
+                    panel.hidden = panel.getAttribute('data-add-panel') !== value;
+                });
+            }
+            itemTypeSelect.addEventListener('change', syncMatchingAddPanels);
+            syncMatchingAddPanels();
+        }
+
+        var addRuleType = document.querySelector('.matching-add-rule-type');
+        if (addRuleType) {
+            function syncAddRuleType() {
+                var isClash = addRuleType.value === 'field_pair_conflict';
+                document.querySelectorAll('.matching-add-score-fields').forEach(function (el) {
+                    el.hidden = isClash;
+                });
+                document.querySelectorAll('.matching-add-clash-fields').forEach(function (el) {
+                    el.hidden = !isClash;
+                });
+                document.querySelectorAll('.matching-add-weight-group').forEach(function (el) {
+                    el.hidden = isClash;
+                });
+            }
+            addRuleType.addEventListener('change', syncAddRuleType);
+            syncAddRuleType();
+        }
+
+        document.querySelectorAll('.matching-hide-pairs-toggle').forEach(function (toggle) {
+            toggle.addEventListener('change', function () {
+                var key = toggle.getAttribute('data-rule');
+                document.querySelectorAll('.matching-hide-pairs-panel[data-rule="' + key + '"]').forEach(function (panel) {
+                    panel.hidden = !toggle.checked;
+                });
             });
         });
     })();

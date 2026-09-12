@@ -10,12 +10,31 @@ function profile_table_exists(string $table): bool
 }
 
 /**
+ * Me toggles for public cards — user_profile_values only (never legacy users.* enum columns).
+ *
+ * @return array<string, list<string>>
+ */
+function profile_public_self_map(array $user): array
+{
+    static $cache = [];
+    $userId = (int) ($user['id'] ?? 0);
+    if ($userId <= 0) {
+        return array_fill_keys(profile_self_fields(), []);
+    }
+    if (!isset($cache[$userId])) {
+        $cache[$userId] = profile_load_self_values($userId);
+    }
+    return $cache[$userId];
+}
+
+/**
  * @return list<string>
  */
 function profile_public_self_slugs(array $user, string $field): array
 {
+    $values = profile_public_self_map($user)[$field] ?? [];
     return array_values(array_filter(
-        profile_self_values($user, $field),
+        $values,
         static fn(string $slug): bool => $slug !== profile_prefer_not_say()
     ));
 }

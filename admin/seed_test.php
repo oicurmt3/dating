@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = run_test_user_seed($pdo);
         flash_set(
             'success',
-            "Test users loaded (+{$result['inserted']}, skipped {$result['skipped']}). "
+            "Test users loaded (+{$result['inserted']}, refreshed {$result['refreshed']}). "
             . "Present: {$result['total']}/200. Backup saved. Password: " . TEST_USER_PASSWORD
         );
     } catch (Throwable $e) {
@@ -43,7 +43,7 @@ ob_start();
 <div class="card">
     <h1>Test users</h1>
     <?php require __DIR__ . '/_nav.php'; ?>
-    <p class="muted">Adds 100 male + 100 female WA test profiles with dating-style usernames (e.g. <code>adventure_guy87</code>, <code>beachy_keen</code>). Skips usernames that already exist. Your admin account is never changed.</p>
+    <p class="muted">Adds or refreshes 100 male + 100 female WA test profiles with dating-style usernames (e.g. <code>adventure_guy87</code>, <code>beachy_keen</code>). Fills every active catalog field, match prefs (incl. Prefer not), relationship intent, and TOTP. Your admin account is never changed.</p>
     <p>Test accounts present: <strong><?= $testCount ?></strong> / 200</p>
     <p class="muted">Password for all test users: <code><?= e(TEST_USER_PASSWORD) ?></code></p>
     <p class="muted">TOTP secret (all test users): <code><?= e(TEST_TOTP_SECRET) ?></code> — add manually in your authenticator app or use any TOTP tool with this secret per username.</p>

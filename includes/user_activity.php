@@ -204,7 +204,8 @@ function user_activity_counts(int $userId, ?string $since = null): array
 
     $incomingSql = "SELECT COUNT(*) FROM match_requests mr
          JOIN users u ON u.id = mr.requester_id
-         WHERE mr.target_id = ? AND mr.status = 'pending' AND u.deleted_at IS NULL";
+         WHERE mr.target_id = ? AND mr.status = 'pending' AND u.deleted_at IS NULL"
+        . sql_exclude_admin_users('u');
     $incomingParams = [$userId];
     if ($since !== null) {
         $incomingSql .= ' AND mr.created_at > ?';

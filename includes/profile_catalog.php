@@ -23,6 +23,40 @@ function profile_catalog_tables_exist(): bool
 function profile_catalog_clear_cache(): void
 {
     $GLOBALS['profile_catalog_cache'] = null;
+    unset($GLOBALS['profile_matching_enabled']);
+}
+
+function profile_matching_settings_table_exists(): bool
+{
+    static $exists = null;
+    if ($exists !== null) {
+        return $exists;
+    }
+    try {
+        $exists = db_table_columns('profile_matching_settings') !== [];
+    } catch (Throwable $e) {
+        $exists = false;
+    }
+    return $exists;
+}
+
+function profile_matching_enabled(): bool
+{
+    if (array_key_exists('profile_matching_enabled', $GLOBALS)) {
+        return (bool) $GLOBALS['profile_matching_enabled'];
+    }
+    if (!profile_matching_settings_table_exists()) {
+        $GLOBALS['profile_matching_enabled'] = true;
+        return true;
+    }
+    $stmt = db()->prepare(
+        'SELECT setting_value FROM profile_matching_settings WHERE setting_key = ? LIMIT 1'
+    );
+    $stmt->execute(['matching_enabled']);
+    $val = $stmt->fetchColumn();
+    $enabled = $val === false ? true : (int) $val === 1;
+    $GLOBALS['profile_matching_enabled'] = $enabled;
+    return $enabled;
 }
 
 function profile_catalog_legacy_fields(): array
@@ -88,11 +122,12 @@ function profile_catalog_legacy_options(): array
 function profile_catalog_legacy_components(): array
 {
     return [
-        ['component_key' => 'match_prefer_overlap', 'label' => 'Prefer overlap', 'weight' => '0.250', 'sort_order' => 1, 'active' => 1, 'field_keys' => []],
-        ['component_key' => 'lifestyle_alignment', 'label' => 'Lifestyle alignment', 'weight' => '0.200', 'sort_order' => 2, 'active' => 1, 'field_keys' => ['activity_level', 'lifestyle_pattern', 'personality']],
-        ['component_key' => 'interests', 'label' => 'Interests', 'weight' => '0.200', 'sort_order' => 3, 'active' => 1, 'field_keys' => ['interests']],
-        ['component_key' => 'personality', 'label' => 'Personality', 'weight' => '0.100', 'sort_order' => 4, 'active' => 1, 'field_keys' => ['personality']],
-        ['component_key' => 'behavioural', 'label' => 'Behavioural', 'weight' => '0.150', 'sort_order' => 5, 'active' => 1, 'field_keys' => ['smoking', 'alcohol']],
+        ['component_key' => 'age', 'label' => 'Age range', 'weight' => '0.080', 'sort_order' => 0, 'active' => 1, 'field_keys' => []],
+        ['component_key' => 'match_prefer_overlap', 'label' => 'Prefer overlap', 'weight' => '0.230', 'sort_order' => 1, 'active' => 1, 'field_keys' => []],
+        ['component_key' => 'lifestyle_alignment', 'label' => 'Lifestyle alignment', 'weight' => '0.180', 'sort_order' => 2, 'active' => 1, 'field_keys' => ['activity_level', 'lifestyle_pattern', 'personality']],
+        ['component_key' => 'interests', 'label' => 'Interests', 'weight' => '0.180', 'sort_order' => 3, 'active' => 1, 'field_keys' => ['interests']],
+        ['component_key' => 'personality', 'label' => 'Personality', 'weight' => '0.090', 'sort_order' => 4, 'active' => 1, 'field_keys' => ['personality']],
+        ['component_key' => 'behavioural', 'label' => 'Behavioural', 'weight' => '0.140', 'sort_order' => 5, 'active' => 1, 'field_keys' => ['smoking', 'alcohol']],
         ['component_key' => 'advanced', 'label' => 'Advanced', 'weight' => '0.100', 'sort_order' => 6, 'active' => 1, 'field_keys' => ['education', 'occupation_category', 'religion', 'politics', 'diet', 'pets', 'communication_style', 'transport']],
     ];
 }
@@ -131,14 +166,8 @@ function profile_catalog_legacy_compat_rules(): array
 
 function profile_catalog_legacy_hard_rules(): array
 {
-    return [
-        [
-            'rule_key' => 'children_future_conflict',
-            'label' => 'Children future: want vs don\'t want',
-            'active' => 1,
-            'config_json' => ['field' => 'children_future', 'pairs' => [['dont_want', 'want']]],
-        ],
-    ];
+    require_once __DIR__ . '/profile_hard_rules.php';
+    return profile_hard_rules_default_seed();
 }
 
 function profile_catalog_seed_if_empty(): bool
@@ -212,6 +241,9 @@ function profile_catalog_seed_if_empty(): bool
 
         $pdo->commit();
         profile_catalog_clear_cache();
+        if (function_exists('profile_matching_rules_seed_if_empty')) {
+            profile_matching_rules_seed_if_empty();
+        }
         return true;
     } catch (Throwable $e) {
         $pdo->rollBack();
@@ -232,12 +264,19 @@ function profile_catalog_load(): array
             'components' => profile_catalog_legacy_components(),
             'compat_rules' => profile_catalog_legacy_compat_rules(),
             'hard_rules' => profile_catalog_legacy_hard_rules(),
+            'matching_rules' => profile_matching_rules_from_legacy_catalog(
+                profile_catalog_legacy_components(),
+                profile_catalog_legacy_hard_rules()
+            ),
             'from_db' => false,
         ];
         return $GLOBALS['profile_catalog_cache'];
     }
 
     profile_catalog_seed_if_empty();
+    if (function_exists('profile_matching_rules_seed_if_empty')) {
+        profile_matching_rules_seed_if_empty();
+    }
 
     try {
         $fields = db()->query(
@@ -272,12 +311,29 @@ function profile_catalog_load(): array
             $hardRules[] = $row;
         }
 
+        $matchingRules = [];
+        if (profile_matching_rules_table_exists()) {
+            foreach (db()->query('SELECT * FROM profile_matching_rules ORDER BY sort_order, rule_key')->fetchAll() as $row) {
+                $matchingRules[] = profile_matching_rules_normalize_row($row);
+            }
+        }
+        if ($matchingRules === []) {
+            $matchingRules = profile_matching_rules_from_legacy_catalog(
+                $components !== [] ? $components : profile_catalog_legacy_components(),
+                $hardRules !== [] ? $hardRules : profile_catalog_legacy_hard_rules()
+            );
+        } else {
+            $components = profile_matching_rules_to_component_shim($matchingRules);
+            $hardRules = profile_matching_rules_to_hard_shim($matchingRules);
+        }
+
         $GLOBALS['profile_catalog_cache'] = [
             'fields' => $fields,
             'options' => $options,
             'components' => $components !== [] ? $components : profile_catalog_legacy_components(),
             'compat_rules' => $compatRules,
             'hard_rules' => $hardRules,
+            'matching_rules' => $matchingRules,
             'from_db' => true,
         ];
         return $GLOBALS['profile_catalog_cache'];
@@ -295,6 +351,10 @@ function profile_catalog_load(): array
         'components' => profile_catalog_legacy_components(),
         'compat_rules' => profile_catalog_legacy_compat_rules(),
         'hard_rules' => profile_catalog_legacy_hard_rules(),
+        'matching_rules' => profile_matching_rules_from_legacy_catalog(
+            profile_catalog_legacy_components(),
+            profile_catalog_legacy_hard_rules()
+        ),
         'from_db' => false,
     ];
     return $GLOBALS['profile_catalog_cache'];
@@ -373,6 +433,60 @@ function profile_catalog_hard_rules(bool $activeOnly = true): array
     return $rules;
 }
 
+function profile_catalog_matching_rules(bool $activeOnly = true): array
+{
+    $rules = profile_catalog_load()['matching_rules'] ?? [];
+    if ($activeOnly) {
+        $rules = array_values(array_filter($rules, static fn(array $r): bool => (int) ($r['active'] ?? 0) === 1));
+    }
+    return $rules;
+}
+
+function profile_matching_rules_to_component_shim(array $matchingRules): array
+{
+    $components = [];
+    foreach ($matchingRules as $rule) {
+        if (!profile_matching_rule_is_scoring_type((string) ($rule['rule_type'] ?? ''))) {
+            continue;
+        }
+        $components[] = [
+            'component_key' => $rule['rule_key'],
+            'label' => $rule['label'],
+            'weight' => $rule['weight'],
+            'sort_order' => $rule['sort_order'],
+            'active' => $rule['active'],
+            'field_keys' => $rule['field_keys'] ?? [],
+        ];
+    }
+    usort($components, static fn(array $a, array $b): int => ((int) $a['sort_order']) <=> ((int) $b['sort_order']));
+    return $components;
+}
+
+function profile_matching_rules_to_hard_shim(array $matchingRules): array
+{
+    $hard = [];
+    foreach ($matchingRules as $rule) {
+        $mode = (string) ($rule['hide_mode'] ?? 'none');
+        if ($mode === 'none') {
+            continue;
+        }
+        $type = (string) ($rule['rule_type'] ?? 'field_pair_conflict');
+        $config = ['type' => $mode === 'conflict_pairs' ? 'field_pair_conflict' : $type];
+        if ($mode === 'conflict_pairs') {
+            $hide = $rule['hide_config'] ?? [];
+            $config['field'] = (string) ($hide['field'] ?? '');
+            $config['pairs'] = $hide['pairs'] ?? [];
+        }
+        $hard[] = [
+            'rule_key' => $rule['rule_key'],
+            'label' => $rule['label'],
+            'active' => $rule['active'],
+            'config_json' => $config,
+        ];
+    }
+    return $hard;
+}
+
 function profile_catalog_slug_valid(string $slug): bool
 {
     return (bool) preg_match('/^[a-z][a-z0-9_]{0,39}$/', $slug);
@@ -380,7 +494,7 @@ function profile_catalog_slug_valid(string $slug): bool
 
 function profile_catalog_weight_target(): float
 {
-    return 0.92;
+    return 1.0;
 }
 
 function profile_catalog_weights_valid(array $weights): bool
@@ -474,3 +588,5 @@ function profile_catalog_interests_cap(): int
     }
     return 5;
 }
+
+require_once __DIR__ . '/profile_matching_rules.php';

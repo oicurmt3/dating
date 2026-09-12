@@ -63,18 +63,26 @@ function admin_user_counts(int $userId): array
 {
     $pdo = db();
 
-    $reportsReceived = $pdo->prepare('SELECT COUNT(*) FROM reports WHERE reported_id = ?');
-    $reportsReceived->execute([$userId]);
+    $reportsReceivedCount = 0;
+    $reportsFiledCount = 0;
+    $openReportsCount = 0;
+    if (reports_table_exists()) {
+        $reportsReceived = $pdo->prepare('SELECT COUNT(*) FROM reports WHERE reported_id = ?');
+        $reportsReceived->execute([$userId]);
+        $reportsReceivedCount = (int) $reportsReceived->fetchColumn();
 
-    $reportsFiled = $pdo->prepare('SELECT COUNT(*) FROM reports WHERE reporter_id = ?');
-    $reportsFiled->execute([$userId]);
+        $reportsFiled = $pdo->prepare('SELECT COUNT(*) FROM reports WHERE reporter_id = ?');
+        $reportsFiled->execute([$userId]);
+        $reportsFiledCount = (int) $reportsFiled->fetchColumn();
 
-    $openReports = $pdo->prepare(
-        reports_has_status_column()
-            ? "SELECT COUNT(*) FROM reports WHERE reported_id = ? AND status = 'open'"
-            : 'SELECT COUNT(*) FROM reports WHERE reported_id = ?'
-    );
-    $openReports->execute([$userId]);
+        $openReports = $pdo->prepare(
+            reports_has_status_column()
+                ? "SELECT COUNT(*) FROM reports WHERE reported_id = ? AND status = 'open'"
+                : 'SELECT COUNT(*) FROM reports WHERE reported_id = ?'
+        );
+        $openReports->execute([$userId]);
+        $openReportsCount = (int) $openReports->fetchColumn();
+    }
 
     $blocksReceived = $pdo->prepare('SELECT COUNT(*) FROM blocks WHERE blocked_id = ?');
     $blocksReceived->execute([$userId]);
@@ -85,21 +93,26 @@ function admin_user_counts(int $userId): array
     $matchCount = $pdo->prepare('SELECT COUNT(*) FROM matches WHERE user_a_id = ? OR user_b_id = ?');
     $matchCount->execute([$userId, $userId]);
 
-    $pendingMeetups = $pdo->prepare(
-        "SELECT COUNT(*) FROM meetups m
-         JOIN matches ma ON ma.id = m.match_id
-         WHERE m.status = 'pending' AND (ma.user_a_id = ? OR ma.user_b_id = ?)"
-    );
-    $pendingMeetups->execute([$userId, $userId]);
+    $pendingSwaps = 0;
+    if (db_table_columns('messenger_swaps') !== []) {
+        $pendingSwapsStmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM messenger_swaps ms
+             JOIN matches ma ON ma.id = ms.match_id
+             WHERE ms.status = 'pending' AND ms.accepted_at IS NULL
+             AND (ma.user_a_id = ? OR ma.user_b_id = ?)"
+        );
+        $pendingSwapsStmt->execute([$userId, $userId]);
+        $pendingSwaps = (int) $pendingSwapsStmt->fetchColumn();
+    }
 
     return [
-        'reports_received' => (int) $reportsReceived->fetchColumn(),
-        'reports_filed' => (int) $reportsFiled->fetchColumn(),
-        'open_reports' => (int) $openReports->fetchColumn(),
+        'reports_received' => $reportsReceivedCount,
+        'reports_filed' => $reportsFiledCount,
+        'open_reports' => $openReportsCount,
         'blocks_received' => (int) $blocksReceived->fetchColumn(),
         'blocks_filed' => (int) $blocksFiled->fetchColumn(),
         'match_count' => (int) $matchCount->fetchColumn(),
-        'pending_meetups' => (int) $pendingMeetups->fetchColumn(),
+        'pending_swaps' => $pendingSwaps,
     ];
 }
 
@@ -186,6 +199,7 @@ function admin_dashboard_stats(): array
         if (db_column_exists('users', 'profile_tier')) {
             $stats['directory_visible'] = (int) $pdo->query(
                 'SELECT COUNT(*) FROM users WHERE deleted_at IS NULL AND profile_tier >= 1 AND suburb != ""'
+                . sql_exclude_admin_users('')
             )->fetchColumn();
             $stats['incomplete_profile'] = (int) $pdo->query(
                 'SELECT COUNT(*) FROM users WHERE deleted_at IS NULL AND profile_tier < 1'

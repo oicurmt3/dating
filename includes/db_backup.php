@@ -72,12 +72,21 @@ function db_backup_dir(): string
     return dirname(__DIR__) . '/backups';
 }
 
+function db_backup_protect_dir(string $dir): void
+{
+    $htaccess = $dir . '/.htaccess';
+    if (!is_file($htaccess)) {
+        @file_put_contents($htaccess, "Require all denied\n");
+    }
+}
+
 function db_write_backup_file(string $sql, string $dbName): string
 {
     $dir = db_backup_dir();
     if (!is_dir($dir)) {
         mkdir($dir, 0755, true);
     }
+    db_backup_protect_dir($dir);
     $path = $dir . '/' . db_export_filename($dbName);
     file_put_contents($path, $sql);
     return $path;
@@ -88,6 +97,7 @@ function db_try_mysqldump(string $dbName, string $host, string $user, string $pa
     if (!function_exists('exec')) {
         return false;
     }
+    db_backup_protect_dir(dirname($outPath));
     $mysqldump = 'mysqldump';
     $hostArg = escapeshellarg($host);
     $userArg = escapeshellarg($user);

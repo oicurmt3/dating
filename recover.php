@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hash = hash_password($password);
             db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$hash, $userId]);
             bump_session_version($userId);
-            flash_set('success', 'Password reset complete. Log in with your new password and authenticator code.');
+            flash_set('success', 'Password reset complete. Log in with your new password.');
             redirect('index.php');
         }
     }

@@ -131,7 +131,7 @@ ob_start();
     <h2>Activity</h2>
     <dl class="detail-list">
         <dt>Matches</dt><dd><?= $counts['match_count'] ?></dd>
-        <dt>Pending meetups</dt><dd><?= $counts['pending_meetups'] ?></dd>
+        <dt>Pending swaps</dt><dd><?= $counts['pending_swaps'] ?></dd>
         <dt>Reports received</dt><dd><?= $counts['reports_received'] ?> (<?= $counts['open_reports'] ?> open)</dd>
         <dt>Reports filed</dt><dd><?= $counts['reports_filed'] ?></dd>
         <dt>Blocked by others</dt><dd><?= $counts['blocks_received'] ?></dd>

@@ -84,6 +84,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         unset($_SESSION['profile_totp_change']);
         totp_clear_enrollment_session('profile_totp');
         redirect('profile.php');
+    } elseif ($action === 'totp_login_setting') {
+        $wantEnabled = !empty($_POST['login_totp_required']);
+        $code = totp_sanitize_code($_POST['current_totp'] ?? '');
+        if (strlen($code) !== 6) {
+            flash_set('error', 'Enter your authenticator code to confirm this change.');
+        } elseif (!totp_verify_for_user((int) $user['id'], $code)) {
+            flash_set('error', 'Authenticator code is incorrect.');
+        } elseif (!db_column_exists('users', 'login_totp_required')) {
+            flash_set('error', 'Login setting is unavailable — ask the admin to run migration_login_totp_optional.sql.');
+        } else {
+            try {
+                user_set_login_totp_required((int) $user['id'], $wantEnabled);
+                flash_set('success', $wantEnabled
+                    ? 'Login will now require your authenticator code.'
+                    : 'Login no longer requires your authenticator code.');
+            } catch (RuntimeException $e) {
+                flash_set('error', $e->getMessage());
+            }
+        }
+        redirect('profile.php#authenticator');
     } elseif ($action === 'delete') {
         $pdo = db();
         $userId = (int) $user['id'];
@@ -193,7 +213,25 @@ ob_start();
 
 <div class="card" id="authenticator">
     <h2>Authenticator app</h2>
-    <p class="muted">Password reset and username reveal require your authenticator code. If you lose the app, your account cannot be recovered.</p>
+    <p class="muted">Your authenticator is required to register, reset your password, reveal a match&apos;s messenger username, and change this app. If you lose it, your account cannot be recovered.</p>
+    <?php if (db_column_exists('users', 'login_totp_required')): ?>
+    <?php $loginTotpOn = (int) ($user['login_totp_required'] ?? 0) === 1; ?>
+    <form method="post" class="totp-login-setting-form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="totp_login_setting">
+        <input type="hidden" name="login_totp_required" value="0">
+        <div class="form-group">
+            <label>
+                <input type="checkbox" name="login_totp_required" value="1"<?= $loginTotpOn ? ' checked' : '' ?>>
+                Require authenticator code when logging in
+            </label>
+            <p class="muted" style="margin-top:0.35rem">Off by default. Turn on for extra protection — you will enter a code after your password each time you log in.</p>
+        </div>
+        <?php render_totp_code_field('Authenticator code to confirm'); ?>
+        <button type="submit" class="btn btn-secondary">Save login setting</button>
+    </form>
+    <hr class="section-divider">
+    <?php endif; ?>
     <?php if ($totpChangeReady && $totpNewSecret): ?>
     <?php render_totp_enroll_panel((string) $user['username'], $totpNewSecret, 'Scan new authenticator'); ?>
     <form method="post">

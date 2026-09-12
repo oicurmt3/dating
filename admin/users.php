@@ -148,6 +148,10 @@ ob_start();
     </div>
     <?php endif; ?>
     <?php endif; ?>
+    <?php
+    $ieSection = 'users';
+    require __DIR__ . '/_import_export_panel.php';
+    ?>
 </div>
 <?php
 render_layout('Admin Users', ob_get_clean(), $admin);

@@ -112,6 +112,10 @@ ob_start();
     </table>
     </div>
     <?php endif; ?>
+    <?php
+    $ieSection = 'reports';
+    require __DIR__ . '/_import_export_panel.php';
+    ?>
 </div>
 <?php
 render_layout('Admin Reports', ob_get_clean(), $admin);

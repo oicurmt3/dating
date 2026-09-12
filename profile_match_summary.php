@@ -29,7 +29,7 @@ if ($targetId === $viewerId) {
 
 $pdo = db();
 $stmt = $pdo->prepare(
-    'SELECT id, username, age, suburb, lat, lng, gender, looking_for, profile_tier, deleted_at, last_active
+    'SELECT id, username, age, suburb, lat, lng, gender, looking_for, profile_tier, deleted_at, last_active, is_admin
      FROM users WHERE id = ? AND deleted_at IS NULL'
 );
 $stmt->execute([$targetId]);
@@ -41,7 +41,8 @@ if (!$row) {
     exit;
 }
 
-if ((int) ($row['profile_tier'] ?? 0) < 1 || trim((string) ($row['suburb'] ?? '')) === '') {
+if (!user_is_matchable_member($row)
+    || (int) ($row['profile_tier'] ?? 0) < 1 || trim((string) ($row['suburb'] ?? '')) === '') {
     http_response_code(404);
     echo json_encode(['ok' => false, 'error' => 'Profile not found.']);
     exit;

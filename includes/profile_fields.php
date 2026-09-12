@@ -351,7 +351,9 @@ function render_directory_user_card(array $u, array $options = []): void
             <h3><?= e($u['username']) ?></h3>
             <?php if (!$preview): ?>
             <div class="user-card-badges">
-                <?php render_match_badge((int) ($u['match_score'] ?? 0)); ?>
+                <?php if (profile_matching_enabled() && isset($u['match_score'])): ?>
+                <?php render_match_badge((int) $u['match_score']); ?>
+                <?php endif; ?>
                 <?php render_distance_badge($u['distance_km'] ?? null); ?>
             </div>
             <?php endif; ?>

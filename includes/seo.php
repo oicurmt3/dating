@@ -52,7 +52,7 @@ function seo_page_registry(): array
         ],
         'faq.php' => [
             'title' => 'FAQ & Help — ' . $site,
-            'description' => 'How Sandgroper Date works: profiles, match preferences, Directory, username swap, TOTP login, and privacy — a guide for new members.',
+            'description' => 'How Sandgroper Date works: profiles, match preferences, Directory, username swap, authenticator app, and privacy — a guide for new members.',
             'robots' => 'index,follow',
             'canonical' => true,
         ],

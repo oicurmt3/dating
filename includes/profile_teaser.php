@@ -40,6 +40,7 @@ function profile_compatible_candidate_rows(int $userId): array
         AND u.suburb != ""
         AND u.profile_tier >= 1
         AND u.last_active > DATE_SUB(NOW(), INTERVAL ? DAY)
+        ' . sql_exclude_admin_users('u') . '
         AND NOT EXISTS (
             SELECT 1 FROM blocks b
             WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
@@ -59,6 +60,10 @@ function profile_compatible_candidate_rows(int $userId): array
  */
 function profile_match_pool_majority_map(array $user): array
 {
+    if (!profile_matching_enabled()) {
+        return [];
+    }
+
     static $cache = [];
     $userId = (int) ($user['id'] ?? 0);
     if ($userId <= 0) {

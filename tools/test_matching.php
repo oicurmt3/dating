@@ -82,7 +82,7 @@ function base_candidate(): array
 echo "Matching tests\n";
 echo str_repeat('-', 40) . "\n";
 
-echo "Hard filters\n";
+echo "Hide rules\n";
 
 $viewer = base_viewer();
 $candidate = base_candidate();
@@ -129,6 +129,28 @@ $candidate['lng'] = 115.747;
 test_assert_true(
     !matching_passes_hard_filters($viewer, $candidate, []),
     'distance over pref_distance_km fails'
+);
+
+$clashRule = [
+    'rule_key' => 'test_smoking_clash',
+    'rule_type' => 'field_score',
+    'active' => 1,
+    'field_keys' => ['smoking'],
+    'hide_mode' => 'conflict_pairs',
+    'hide_config' => ['field' => 'smoking', 'pairs' => [['none', 'regular']]],
+];
+$viewer = base_viewer();
+$candidate = base_candidate();
+$viewer['smoking'] = ['none'];
+$candidate['smoking'] = ['regular'];
+test_assert_true(
+    matching_rule_hides($clashRule, $viewer, $candidate, []),
+    'field_score conflict pairs hide none vs regular'
+);
+$clashRule['hide_config']['field'] = 'alcohol';
+test_assert_true(
+    !matching_rule_hides($clashRule, $viewer, $candidate, []),
+    'field_score pairs ignored when field not in rule field_keys'
 );
 
 echo "Sub-scores\n";

@@ -248,3 +248,23 @@ function totp_grant_swap_reveal(int $swapId): void
     $ttl = defined('TOTP_REVEAL_SESSION_SEC') ? (int) TOTP_REVEAL_SESSION_SEC : 900;
     $_SESSION[totp_reveal_session_key($swapId) . '_until'] = time() + $ttl;
 }
+
+function user_login_totp_required(int $userId): bool
+{
+    if ($userId < 1 || !db_column_exists('users', 'login_totp_required')) {
+        return false;
+    }
+    $stmt = db()->prepare('SELECT login_totp_required FROM users WHERE id = ? AND deleted_at IS NULL LIMIT 1');
+    $stmt->execute([$userId]);
+    $val = $stmt->fetchColumn();
+    return $val !== false && (int) $val === 1;
+}
+
+function user_set_login_totp_required(int $userId, bool $required): void
+{
+    if ($userId < 1 || !db_column_exists('users', 'login_totp_required')) {
+        throw new RuntimeException('login_totp_required column is missing. Run migration_login_totp_optional.sql.');
+    }
+    db()->prepare('UPDATE users SET login_totp_required = ? WHERE id = ? AND deleted_at IS NULL')
+        ->execute([$required ? 1 : 0, $userId]);
+}

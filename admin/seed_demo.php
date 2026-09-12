@@ -24,8 +24,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $count = run_demo_user_seed($pdo);
-        flash_set('success', "Demo users loaded ({$count}/20). Backup saved on server. Password: DemoProfile2026!");
+        $result = run_demo_user_seed($pdo);
+        flash_set(
+            'success',
+            "Demo users loaded (+{$result['inserted']}, refreshed {$result['refreshed']}). "
+            . "Present: {$result['total']}/20. Backup saved. Password: DemoProfile2026!"
+        );
     } catch (Throwable $e) {
         flash_set('error', $e->getMessage());
     }
@@ -39,12 +43,10 @@ ob_start();
 <div class="card">
     <h1>Demo users</h1>
     <?php require __DIR__ . '/_nav.php'; ?>
-    <p class="muted">Adds 10 male + 10 female WA demo profiles. Uses INSERT IGNORE — your admin account is not changed.</p>
+    <p class="muted">Adds or refreshes 10 male + 10 female WA demo profiles with dating-style usernames (no suburbs in handles), full About me, and rich match prefs. Re-run renames legacy <code>name_suburb</code> demo accounts automatically. TOTP included. Your admin account is not changed.</p>
     <p>Demo accounts present: <strong><?= $demoCount ?></strong> / 20</p>
     <p class="muted">Password for all demo users: <code>DemoProfile2026!</code></p>
-    <?php if (!is_file(dirname(__DIR__) . '/seed_profiles.sql')): ?>
-    <div class="alert alert-error">Upload <code>seed_profiles.sql</code> to the <code>date/</code> folder on the server.</div>
-    <?php endif; ?>
+    <p class="muted">TOTP secret (all demo users): <code><?= e(TEST_TOTP_SECRET) ?></code></p>
     <form method="post">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="seed_demo">

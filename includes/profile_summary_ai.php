@@ -86,7 +86,7 @@ function profile_ai_context(array $user, bool $includePool = true): array
     return $ctx;
 }
 
-function deepseek_chat_completion(string $system, string $userPrompt, float $temperature = 0.4, int $maxTokens = 140): ?string
+function deepseek_chat_completion(string $system, string $userPrompt, float $temperature = 0.4, int $maxTokens = 140, int $timeoutSec = 15): ?string
 {
     $key = deepseek_api_key();
     if ($key === '' || !function_exists('curl_init')) {
@@ -117,7 +117,7 @@ function deepseek_chat_completion(string $system, string $userPrompt, float $tem
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => $payload,
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 15,
+        CURLOPT_TIMEOUT => max(5, min(45, $timeoutSec)),
         CURLOPT_HTTPHEADER => [
             'Content-Type: application/json',
             'Authorization: Bearer ' . $key,
@@ -399,7 +399,7 @@ function profile_match_summary_generate_text(array $facts, array $bio): string
 {
     $fallback = profile_match_summary_php_fallback($facts, $bio);
 
-    if (deepseek_configured()) {
+    if (deepseek_configured() && ai_profile_summary_enabled()) {
         $system = profile_match_summary_system_prompt($facts !== []);
         $prompt = profile_match_summary_ai_prompt($facts, $bio);
         $raw = deepseek_chat_completion($system, $prompt, 0.3, 80);

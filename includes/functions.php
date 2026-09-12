@@ -46,6 +46,52 @@ function db_column_exists(string $table, string $column): bool
     return in_array($column, db_table_columns($table), true);
 }
 
+/** Whether a member account may appear in Directory / matching (admin accounts never). */
+function user_is_matchable_member(array $user): bool
+{
+    $id = (int) ($user['id'] ?? 0);
+    if ($id <= 0) {
+        return false;
+    }
+    if (array_key_exists('is_admin', $user)) {
+        return (int) $user['is_admin'] !== 1;
+    }
+    return user_id_is_matchable($id);
+}
+
+function user_id_is_matchable(int $userId): bool
+{
+    if ($userId <= 0) {
+        return false;
+    }
+    if (!db_column_exists('users', 'is_admin')) {
+        return true;
+    }
+    static $cache = [];
+    if (array_key_exists($userId, $cache)) {
+        return $cache[$userId];
+    }
+    $stmt = db()->prepare('SELECT is_admin FROM users WHERE id = ? AND deleted_at IS NULL LIMIT 1');
+    $stmt->execute([$userId]);
+    $row = $stmt->fetch();
+    $ok = $row && (int) ($row['is_admin'] ?? 0) !== 1;
+    $cache[$userId] = $ok;
+    return $ok;
+}
+
+/** SQL AND clause excluding admin users, e.g. AND u.is_admin = 0 (pass '' for unaliased users table). */
+function sql_exclude_admin_users(string $tableAlias = 'u'): string
+{
+    if (!db_column_exists('users', 'is_admin')) {
+        return '';
+    }
+    if ($tableAlias === '') {
+        return ' AND is_admin = 0';
+    }
+    $alias = preg_replace('/[^a-z_]/', '', strtolower($tableAlias)) ?: 'u';
+    return " AND {$alias}.is_admin = 0";
+}
+
 function user_profile_column_defaults(): array
 {
     return [
@@ -144,6 +190,9 @@ function canonical_pair(int $a, int $b): array
 
 function create_match(int $userA, int $userB): int
 {
+    if (!user_id_is_matchable($userA) || !user_id_is_matchable($userB)) {
+        throw new InvalidArgumentException('Cannot create a match involving an admin account.');
+    }
     [$low, $high] = canonical_pair($userA, $userB);
     $pdo = db();
     $stmt = $pdo->prepare('SELECT id FROM matches WHERE user_a_id = ? AND user_b_id = ?');

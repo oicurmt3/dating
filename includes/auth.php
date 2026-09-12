@@ -35,6 +35,60 @@ function login_user(int $userId, int $sessionVersion): void
     }
 }
 
+function login_pending_clear(): void
+{
+    init_session();
+    unset($_SESSION['login_pending']);
+}
+
+/** @return array{id:int,session_version:int,profile_tier:int,is_admin:int,started_at:int}|null */
+function login_pending_get(): ?array
+{
+    init_session();
+    $pending = $_SESSION['login_pending'] ?? null;
+    if (!is_array($pending)) {
+        return null;
+    }
+    $started = (int) ($pending['started_at'] ?? 0);
+    $ttl = defined('LOGIN_PENDING_SEC') ? (int) LOGIN_PENDING_SEC : 300;
+    if ($started < 1 || time() - $started > $ttl) {
+        login_pending_clear();
+        return null;
+    }
+    $id = (int) ($pending['id'] ?? 0);
+    if ($id < 1) {
+        login_pending_clear();
+        return null;
+    }
+    return [
+        'id' => $id,
+        'session_version' => (int) ($pending['session_version'] ?? 0),
+        'profile_tier' => (int) ($pending['profile_tier'] ?? 0),
+        'is_admin' => (int) ($pending['is_admin'] ?? 0),
+        'started_at' => $started,
+    ];
+}
+
+function login_pending_set(int $userId, int $sessionVersion, int $profileTier, int $isAdmin): void
+{
+    init_session();
+    $_SESSION['login_pending'] = [
+        'id' => $userId,
+        'session_version' => $sessionVersion,
+        'profile_tier' => $profileTier,
+        'is_admin' => $isAdmin,
+        'started_at' => time(),
+    ];
+}
+
+function login_redirect_for_user(int $profileTier, int $isAdmin): never
+{
+    if ($isAdmin) {
+        redirect('admin/index.php');
+    }
+    redirect($profileTier < 1 ? 'profile_setup.php' : 'directory.php');
+}
+
 function logout_user(): void
 {
     init_session();
@@ -77,7 +131,7 @@ function current_user(): ?array
         'education', 'occupation_category', 'religion', 'politics', 'diet', 'pets',
         'communication_style', 'transport', 'profile_tier',
         'pref_age_min', 'pref_age_max', 'pref_distance_km',
-        'is_admin', 'session_version', 'created_at', 'last_active', 'deleted_at',
+        'is_admin', 'session_version', 'login_totp_required', 'created_at', 'last_active', 'deleted_at',
     ];
     $columns = array_values(array_filter($wanted, static fn(string $c): bool => db_column_exists('users', $c)));
     if ($columns === []) {
@@ -101,7 +155,7 @@ function current_user(): ?array
             $user[$key] = $default;
         }
     }
-    foreach (['is_admin', 'profile_tier', 'session_version', 'age'] as $intKey) {
+    foreach (['is_admin', 'profile_tier', 'session_version', 'login_totp_required', 'age'] as $intKey) {
         if (array_key_exists($intKey, $user)) {
             $user[$intKey] = (int) $user[$intKey];
         }

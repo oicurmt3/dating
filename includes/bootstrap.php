@@ -8,6 +8,7 @@ require_once __DIR__ . '/perth_suburbs.php';
 require_once __DIR__ . '/profile_schema.php';
 require_once __DIR__ . '/profile_storage.php';
 require_once __DIR__ . '/profile_teaser.php';
+require_once __DIR__ . '/ai_settings.php';
 require_once __DIR__ . '/profile_summary_ai.php';
 require_once __DIR__ . '/totp.php';
 require_once __DIR__ . '/totp_ui.php';

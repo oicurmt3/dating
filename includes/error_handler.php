@@ -21,6 +21,10 @@ function app_log_error(string $message, array $context = []): void
     if (!is_dir($dir)) {
         @mkdir($dir, 0755, true);
     }
+    $htaccess = $dir . '/.htaccess';
+    if (!is_file($htaccess)) {
+        @file_put_contents($htaccess, "Require all denied\n");
+    }
 
     $entry = [
         'time' => date('c'),
@@ -60,6 +64,11 @@ function app_error_page_html(int $code = 500): string
 {
     $home = defined('APP_PATH') ? (string) APP_PATH : '';
     $homeEsc = htmlspecialchars($home . '/', ENT_QUOTES, 'UTF-8');
+    $css = $home . '/assets/style.css';
+    if (defined('ASSET_VERSION')) {
+        $css .= '?v=' . rawurlencode((string) ASSET_VERSION);
+    }
+    $cssEsc = htmlspecialchars($css, ENT_QUOTES, 'UTF-8');
     $title = $code >= 500 ? 'Something went wrong' : 'Request error';
     $message = $code >= 500
         ? 'We could not complete your request. Please try again in a moment.'
@@ -69,15 +78,12 @@ function app_error_page_html(int $code = 500): string
         . '<html lang="en"><head><meta charset="UTF-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
         . '<title>' . $title . ' — Sandgroper Date</title>'
-        . '<style>'
-        . 'body{font-family:system-ui,sans-serif;background:#f0f2f5;color:#2c3e50;margin:0;padding:2rem 1rem}'
-        . '.card{max-width:32rem;margin:3rem auto;background:#fff;border-radius:10px;padding:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,.08)}'
-        . 'h1{font-size:1.25rem;margin:0 0 .75rem}p{margin:0 0 1rem;color:#6b7c93;line-height:1.5}a{color:#4a6fa5}'
-        . '</style></head><body><div class="card">'
+        . '<link rel="stylesheet" href="' . $cssEsc . '">'
+        . '</head><body><main class="container main-content"><div class="card">'
         . '<h1>' . $title . '</h1>'
-        . '<p>' . $message . '</p>'
+        . '<p class="muted">' . $message . '</p>'
         . '<p><a href="' . $homeEsc . '">Return to Sandgroper Date</a></p>'
-        . '</div></body></html>';
+        . '</div></main></body></html>';
 }
 
 function app_render_error_page(int $code = 500): void

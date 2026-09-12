@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             totp_store($userId, $secret);
             totp_delete_recovery_words($userId);
             totp_clear_enrollment_session('enroll');
-            flash_set('success', 'Authenticator enrolled. You will need a code on every login.');
+            flash_set('success', 'Authenticator enrolled.');
             redirect((int) ($user['is_admin'] ?? 0) ? 'admin/index.php' : 'directory.php');
         }
     }

@@ -73,8 +73,9 @@ $incoming = db()->prepare(
     "SELECT mr.id, mr.created_at, u.username, u.age, u.suburb
      FROM match_requests mr
      JOIN users u ON u.id = mr.requester_id
-     WHERE mr.target_id = ? AND mr.status = 'pending' AND u.deleted_at IS NULL
-     ORDER BY mr.created_at DESC"
+     WHERE mr.target_id = ? AND mr.status = 'pending' AND u.deleted_at IS NULL"
+    . sql_exclude_admin_users('u')
+    . ' ORDER BY mr.created_at DESC'
 );
 $incoming->execute([$userId]);
 $incomingRows = $incoming->fetchAll();
@@ -83,8 +84,9 @@ $outgoing = db()->prepare(
     "SELECT mr.id, mr.status, mr.created_at, mr.declined_until, u.username
      FROM match_requests mr
      JOIN users u ON u.id = mr.target_id
-     WHERE mr.requester_id = ? AND u.deleted_at IS NULL
-     ORDER BY mr.created_at DESC"
+     WHERE mr.requester_id = ? AND u.deleted_at IS NULL"
+    . sql_exclude_admin_users('u')
+    . ' ORDER BY mr.created_at DESC'
 );
 $outgoing->execute([$userId]);
 $outgoingRows = $outgoing->fetchAll();
@@ -96,7 +98,8 @@ $stmt = db()->prepare(
      FROM matches m
      JOIN users ua ON ua.id = m.user_a_id
      JOIN users ub ON ub.id = m.user_b_id
-     WHERE m.user_a_id = ? OR m.user_b_id = ?
+     WHERE (m.user_a_id = ? OR m.user_b_id = ?)
+     ' . sql_exclude_admin_users('ua') . sql_exclude_admin_users('ub') . '
      ORDER BY m.created_at DESC'
 );
 $stmt->execute([$userId, $userId, $userId, $userId]);
