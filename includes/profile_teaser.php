@@ -60,10 +60,6 @@ function profile_compatible_candidate_rows(int $userId): array
  */
 function profile_match_pool_majority_map(array $user): array
 {
-    if (!profile_matching_enabled()) {
-        return [];
-    }
-
     static $cache = [];
     $userId = (int) ($user['id'] ?? 0);
     if ($userId <= 0) {

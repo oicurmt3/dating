@@ -10,6 +10,7 @@ function profile_hard_rule_types(): array
     return [
         'field_pair_conflict',
         'gender_looking_for',
+        'age_range',
         'distance',
         'user_never',
         'user_essential',
@@ -20,6 +21,7 @@ function profile_hard_rule_type_label(string $type): string
 {
     return match ($type) {
         'gender_looking_for' => 'Gender & looking-for',
+        'age_range' => 'Age range',
         'distance' => 'Max distance',
         'user_never' => 'Deal breaker (Never)',
         'user_essential' => 'Essential (must-have)',
@@ -27,9 +29,68 @@ function profile_hard_rule_type_label(string $type): string
     };
 }
 
+function profile_hard_rule_category(string $type): string
+{
+    return match ($type) {
+        'gender_looking_for', 'age_range', 'distance' => 'basics',
+        'user_essential', 'user_never' => 'member_prefs',
+        default => 'field_clash',
+    };
+}
+
+function profile_hard_rule_category_label(string $category): string
+{
+    return match ($category) {
+        'basics' => 'Gender, age & distance',
+        'member_prefs' => 'Essential & Deal breaker',
+        default => 'Field clash',
+    };
+}
+
+function profile_hard_rule_category_description(string $category): string
+{
+    return match ($category) {
+        'basics' => 'Built-in member fields: gender, looking-for, age range, and max-distance slider. Turn each rule on or off — members set the values on Profile / setup.',
+        'member_prefs' => 'Uses each member\'s Essential (green) and Deal breaker (red) choices on Profile. Applies across all trait fields — nothing to configure per field here.',
+        default => 'Site-defined clashes: hide pairs when one person has option A and the other has option B on the same field. Add and edit rules below.',
+    };
+}
+
+/** @return list<string> */
+function profile_hard_rule_category_order(): array
+{
+    return ['basics', 'member_prefs', 'field_clash'];
+}
+
+function profile_hard_rule_type_is_fixed(string $type): bool
+{
+    return in_array($type, ['gender_looking_for', 'age_range', 'distance', 'user_essential', 'user_never'], true);
+}
+
+/**
+ * @param list<array<string,mixed>> $rules
+ * @return array<string, list<array<string,mixed>>>
+ */
+function profile_hard_rules_grouped_by_category(array $rules): array
+{
+    $grouped = array_fill_keys(profile_hard_rule_category_order(), []);
+    foreach ($rules as $rule) {
+        $config = $rule['config_json'] ?? [];
+        if (!is_array($config)) {
+            $config = [];
+        }
+        $category = profile_hard_rule_category(profile_hard_rule_type($config));
+        $grouped[$category][] = $rule;
+    }
+    return $grouped;
+}
+
 function profile_hard_rule_type(array $config): string
 {
     $type = (string) ($config['type'] ?? '');
+    if ($type === 'age') {
+        $type = 'age_range';
+    }
     if ($type !== '' && in_array($type, profile_hard_rule_types(), true)) {
         return $type;
     }
@@ -48,6 +109,12 @@ function profile_hard_rules_default_seed(): array
             'label' => 'Gender & looking-for must match',
             'active' => 1,
             'config_json' => ['type' => 'gender_looking_for'],
+        ],
+        [
+            'rule_key' => 'age_range',
+            'label' => 'Within age range',
+            'active' => 1,
+            'config_json' => ['type' => 'age_range'],
         ],
         [
             'rule_key' => 'distance_max',
@@ -95,6 +162,8 @@ function matching_hard_rule_blocks(
                 (string) ($candidate['gender'] ?? ''),
                 (string) ($candidate['looking_for'] ?? '')
             );
+        case 'age_range':
+            return age_range_blocks_candidate($viewer, $candidate);
         case 'distance':
             $maxKm = (int) ($viewer['pref_distance_km'] ?? 50);
             if (!function_exists('matching_distance_km')) {
@@ -164,9 +233,6 @@ function matching_field_pair_conflict(array $config, array $viewer, array $candi
 
 function matching_passes_catalog_hard_rules(array $viewer, array $candidate, array $matchPrefs): bool
 {
-    if (function_exists('matching_passes_hide_rules')) {
-        return matching_passes_hide_rules($viewer, $candidate, $matchPrefs);
-    }
     foreach (profile_catalog_hard_rules(true) as $rule) {
         $config = $rule['config_json'] ?? [];
         if (!is_array($config)) {

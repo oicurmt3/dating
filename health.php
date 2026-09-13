@@ -15,11 +15,10 @@ $required = [
     'includes/bootstrap.php',
     'includes/user_messenger.php',
     'includes/ai_settings.php',
-    'includes/profile_summary_ai.php',
+    'includes/deepseek.php',
     'includes/profile_fields.php',
     'includes/distance.php',
     'includes/auth.php',
-    'profile_match_summary.php',
     'member_profile_expand.php',
 ];
 
@@ -61,11 +60,9 @@ try {
 
 $tables = [
     'user_messenger_handles' => 'Messenger profile usernames (run migration_user_messenger_handles.sql)',
-    'profile_match_summaries' => 'Directory Summary cache (run migration_profile_match_summaries.sql)',
     'messenger_swaps' => 'Username swap (run migration_messenger_swap.sql)',
     'user_totp' => 'TOTP auth (run migration_user_totp.sql)',
-    'profile_matching_rules' => 'Unified matching rules (run migration_profile_matching_rules.sql)',
-    'profile_matching_settings' => 'Match % on/off (run migration_profile_matching_enabled.sql)',
+    'profile_hard_rules' => 'Directory hard rules (run migration_profile_catalog.sql / migration_profile_hard_rules_defaults.sql)',
 ];
 
 foreach ($tables as $table => $hint) {

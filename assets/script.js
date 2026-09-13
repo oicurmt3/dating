@@ -981,12 +981,42 @@
                 });
             });
         });
+
+        function syncHardRulePairPanels(select) {
+            var formKey = select.getAttribute('data-form');
+            var isPairs = select.value === 'field_pair_conflict';
+            document.querySelectorAll('.hard-rule-panel-pairs[data-form="' + formKey + '"]').forEach(function (panel) {
+                panel.hidden = !isPairs;
+            });
+        }
+
+        document.querySelectorAll('.hard-rule-type-select').forEach(function (select) {
+            select.addEventListener('change', function () {
+                syncHardRulePairPanels(select);
+            });
+            syncHardRulePairPanels(select);
+        });
     })();
 
     (function initDirectoryProfileExpand() {
         var path = window.location.pathname || '';
         if (path.indexOf('directory.php') === -1 && path.indexOf('profile.php') === -1) {
             return;
+        }
+
+        function setExpandLabel(trigger, open) {
+            if (!trigger) {
+                return;
+            }
+            var text = trigger.querySelector('.profile-expand-text');
+            if (!text) {
+                return;
+            }
+            var current = (text.textContent || '').trim();
+            if (current === 'No highlights yet — turn on Me toggles below.') {
+                return;
+            }
+            text.textContent = open ? 'Hide details' : 'Show details';
         }
 
         function collapseCard(card) {
@@ -1001,6 +1031,7 @@
             }
             if (trigger) {
                 trigger.setAttribute('aria-expanded', 'false');
+                setExpandLabel(trigger, false);
             }
         }
 
@@ -1031,101 +1062,7 @@
                 });
         }
 
-        function loadProfileSummary(btn) {
-            var block = btn.closest('.profile-summary-block');
-            var resultEl = block && block.querySelector('.profile-summary-result');
-            if (!resultEl || btn.disabled || btn.getAttribute('data-summary-loaded') === '1') {
-                return;
-            }
-
-            var targetId = btn.getAttribute('data-target-id');
-            if (!targetId) {
-                return;
-            }
-
-            btn.classList.add('is-loading');
-            btn.disabled = true;
-            resultEl.hidden = false;
-            resultEl.classList.add('is-loading');
-            resultEl.textContent = 'Generating summary…';
-
-            var formData = new FormData();
-            formData.append('target_id', targetId);
-
-            window.fetchWithCsrf(appPath() + '/profile_match_summary.php', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json' },
-                body: formData
-            })
-                .then(function (res) {
-                    return res.text().then(function (text) {
-                        var data = {};
-                        try {
-                            data = JSON.parse(text);
-                        } catch (err) {
-                            data = { ok: false, error: 'Invalid response.' };
-                        }
-                        return { ok: res.ok, data: data };
-                    });
-                })
-                .then(function (res) {
-                    btn.classList.remove('is-loading');
-                    resultEl.classList.remove('is-loading');
-                    if (res.ok && res.data.ok && res.data.summary) {
-                        resultEl.textContent = res.data.summary;
-                        btn.setAttribute('data-summary-loaded', '1');
-                        btn.hidden = true;
-                        return;
-                    }
-                    btn.disabled = false;
-                    var errMsg = (res.data && res.data.error) ? res.data.error : 'Could not generate summary.';
-                    resultEl.innerHTML = '';
-                    var errP = document.createElement('p');
-                    errP.className = 'profile-summary-error muted';
-                    errP.textContent = errMsg + ' ';
-                    var retryBtn = document.createElement('button');
-                    retryBtn.type = 'button';
-                    retryBtn.className = 'btn btn-secondary btn-sm profile-summary-retry';
-                    retryBtn.textContent = 'Retry';
-                    errP.appendChild(retryBtn);
-                    resultEl.appendChild(errP);
-                })
-                .catch(function () {
-                    btn.classList.remove('is-loading');
-                    btn.disabled = false;
-                    resultEl.classList.remove('is-loading');
-                    resultEl.innerHTML = '<p class="profile-summary-error muted">Network error. <button type="button" class="btn btn-secondary btn-sm profile-summary-retry">Retry</button></p>';
-                });
-        }
-
         document.addEventListener('click', function (e) {
-            var summaryBtn = e.target.closest('.profile-summary-btn');
-            if (summaryBtn) {
-                e.preventDefault();
-                e.stopPropagation();
-                loadProfileSummary(summaryBtn);
-                return;
-            }
-
-            var summaryRetry = e.target.closest('.profile-summary-retry');
-            if (summaryRetry) {
-                e.preventDefault();
-                e.stopPropagation();
-                var block = summaryRetry.closest('.profile-summary-block');
-                var btn = block && block.querySelector('.profile-summary-btn');
-                if (btn) {
-                    var resultEl = block.querySelector('.profile-summary-result');
-                    if (resultEl) {
-                        resultEl.innerHTML = '';
-                        resultEl.hidden = true;
-                    }
-                    btn.disabled = false;
-                    loadProfileSummary(btn);
-                }
-                return;
-            }
-
             var retryBtn = e.target.closest('.profile-expand-retry');
             if (retryBtn) {
                 var card = retryBtn.closest('.user-card');
@@ -1160,6 +1097,7 @@
             expanded.hidden = false;
             card.classList.add('is-expanded');
             trigger.setAttribute('aria-expanded', 'true');
+            setExpandLabel(trigger, true);
             var userId = trigger.getAttribute('data-user-id') || card.getAttribute('data-user-id');
             if (!userId) {
                 return;

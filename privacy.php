@@ -34,9 +34,6 @@ ob_start();
     <h2>How we use your data</h2>
     <p>Your information is used solely to operate the matching and username-swap features of this service. We do not sell or share your data with third parties.</p>
 
-    <h2>Directory Summary (optional AI)</h2>
-    <p>When you tap <strong>Summary</strong> on someone else&apos;s expanded profile in the Directory, we send structured profile preference data (trait labels and your Prefer / Prefer not choices — not your login username) to an AI service if configured, or generate a short text summary on our server. Nothing is generated until you click. Summaries may be cached per viewer and profile. Limit: 5 new summaries per hour.</p>
-
     <h2>Messenger usernames</h2>
     <p>You may optionally save WhatsApp or Signal usernames on your profile for convenience when starting a swap. During a swap, when you and a match both submit, usernames are encrypted at rest. After both submit, they remain available for up to 24 hours, then are deleted automatically from the swap record. Revealing a match&apos;s username requires your authenticator code. Phone numbers are never collected or accepted.</p>
 

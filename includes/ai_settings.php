@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** @return list<string> */
 function ai_feature_setting_keys(): array
 {
-    return ['ai_profile_summary', 'ai_field_suggestions'];
+    return ['ai_field_suggestions'];
 }
 
 function app_settings_table_exists(): bool
@@ -47,21 +47,15 @@ function ai_feature_enabled(string $key): bool
     return (bool) ($GLOBALS['ai_settings_cache'][$key] ?? true);
 }
 
-function ai_profile_summary_enabled(): bool
-{
-    return ai_feature_enabled('ai_profile_summary');
-}
-
 function ai_field_suggestions_enabled(): bool
 {
     return ai_feature_enabled('ai_field_suggestions');
 }
 
-/** @return array{ai_profile_summary:bool,ai_field_suggestions:bool} */
+/** @return array{ai_field_suggestions:bool} */
 function ai_settings_all(): array
 {
     return [
-        'ai_profile_summary' => ai_profile_summary_enabled(),
         'ai_field_suggestions' => ai_field_suggestions_enabled(),
     ];
 }

@@ -16,20 +16,12 @@ function profile_field_rules_usage(string $fieldKey): array
     $field = profile_catalog_admin_fetch_field($fieldKey);
     $allowModes = $field !== null && (int) ($field['allow_match_modes'] ?? 0) === 1;
 
-    if ($fieldKey !== '' && profile_matching_rules_table_exists()) {
-        foreach (profile_catalog_admin_fetch_matching_rules() as $rule) {
-            $type = (string) ($rule['rule_type'] ?? '');
-            $keys = $rule['field_keys'] ?? [];
-            if (!is_array($keys)) {
-                $keys = [];
-            }
-            $hideConfig = $rule['hide_config'] ?? [];
-            $hideField = is_array($hideConfig) ? (string) ($hideConfig['field'] ?? '') : '';
-            $uses = in_array($fieldKey, $keys, true) || $hideField === $fieldKey;
-            if ($type === 'interests' && $fieldKey === 'interests') {
-                $uses = true;
-            }
-            if ($allowModes && in_array($type, ['match_prefer_overlap', 'user_essential', 'user_never'], true)) {
+    if ($fieldKey !== '' && profile_catalog_tables_exist()) {
+        foreach (profile_catalog_admin_fetch_hard_rules() as $rule) {
+            $config = is_array($rule['config_json'] ?? null) ? $rule['config_json'] : [];
+            $type = profile_hard_rule_type($config);
+            $uses = $type === 'field_pair_conflict' && (string) ($config['field'] ?? '') === $fieldKey;
+            if ($allowModes && in_array($type, ['user_essential', 'user_never'], true)) {
                 $uses = true;
             }
             if (!$uses) {
@@ -39,16 +31,7 @@ function profile_field_rules_usage(string $fieldKey): array
         }
     }
 
-    $compatibility = [];
-    if ($fieldKey !== '' && profile_catalog_tables_exist() && db_table_columns('profile_compat_rules') !== []) {
-        foreach (profile_catalog_admin_fetch_compat_rules() as $row) {
-            if ((string) ($row['field_key'] ?? '') === $fieldKey) {
-                $compatibility[] = $row;
-            }
-        }
-    }
-
-    return ['matching' => $matching, 'compatibility' => $compatibility];
+    return ['matching' => $matching, 'compatibility' => []];
 }
 
 function profile_field_ai_store(string $fieldKey, array $suggestions): void
@@ -75,7 +58,7 @@ function profile_field_ai_deepseek_configured(): bool
     if ($configured !== null) {
         return $configured;
     }
-    $path = __DIR__ . '/profile_summary_ai.php';
+    $path = __DIR__ . '/deepseek.php';
     if (!is_file($path)) {
         $configured = false;
         return false;
@@ -154,43 +137,28 @@ function profile_field_ai_suggest(string $fieldKey): array
 function profile_field_ai_system_prompt(): string
 {
     return <<<'PROMPT'
-You are a matchmaking-configuration expert advising the admin of a small dating site. The admin just saved a profile field and needs specific, actionable advice for two admin screens: MATCHING RULES and COMPATIBILITY RULES.
+You are a matchmaking-configuration expert advising the admin of a small dating site. The admin just saved a profile field and needs specific, actionable advice for HARD RULES (Admin → Hard rules).
 
 How the site works:
 - Members answer profile fields (enum = pick one or more options; chip = multi-select list).
-- Matching rules produce the match %. Each scoring rule has a weight; active scoring weights must sum to exactly 1.000, so any new weight means rebalancing others.
-- A matching rule can also HIDE people: a field_pair_conflict rule (or conflict pairs on a field_score rule) removes both people from each other's Directory when one has option A and the other option B. Pairs are written one per line as: slug_a, slug_b.
-- Compatibility rules only shape the 0–1 score for one enum field: exact (same answer good, different bad), behaviour_ordinal (ordered steps, adjacent answers score mid), personality_matrix (a grid where opposites can still score well).
-- Chip fields score by overlap count and cannot have compatibility rules.
+- Hard rules always filter the Directory: gender/looking-for, max distance, member Essential (must-have), member Deal breaker (Never), and field_pair_conflict (option A vs option B on one field). Pairs are one per line: slug_a, slug_b.
+- There is no match % or ranking sort. Prefer / Prefer not only show as coloured tally chips on cards — they do not hide anyone.
 - The option slug prefer_not_say is neutral and must never appear in conflict pairs.
 
 Rules for your answer:
-- Reply with JSON only, no markdown fences. Shape: {"matching":[{"title":"","detail":""}],"compatibility":[{"title":"","detail":""}]}.
-- Give 1–3 matching items and 1–2 compatibility items. Fewer, better items beat filler.
-- Each title is a short imperative action (e.g. "Add dont_want / want to a Field clash").
-- Each detail must name exact slugs, rule types, weights, or pair lines the admin can type in, plus one sentence on the dating outcome it produces (who ranks higher, who gets hidden, and why members would care).
-- Look at existing_matching_rules and existing_compatibility_rules first (including each rule's config_json: scores, ordinal order, matrix pairs). If something is already configured well, say so briefly instead of re-suggesting it; suggest a change only when the current setup conflicts with the options.
-- If the field is opinion-neutral (e.g. transport), say a low weight or no rule is fine — do not invent importance.
+- Reply with JSON only, no markdown fences. Shape: {"matching":[{"title":"","detail":""}],"compatibility":[]}.
+- Give 1–3 matching items (hard-rule actions). Leave compatibility as an empty array.
+- Each title is a short imperative action (e.g. "Add dont_want / want field clash").
+- Each detail must name exact slugs, rule types, or pair lines the admin can type in, plus one sentence on who gets hidden and why members would care.
+- Look at existing_hard_rules and existing_conflict_pairs_on_this_field first. If something is already configured well, say so briefly instead of re-suggesting it.
+- If the field is opinion-neutral (e.g. transport), say no hard rule is fine — do not invent deal-breakers.
 - Never suggest hiding on mild preference differences; hiding is only for true deal-breakers (children, smoking, etc.).
 PROMPT;
 }
 
 function profile_field_ai_active_scoring_weight_total(): float
 {
-    if (!profile_matching_rules_table_exists()) {
-        return 0.0;
-    }
-    $sum = 0.0;
-    foreach (profile_catalog_admin_fetch_matching_rules() as $rule) {
-        if ((int) ($rule['active'] ?? 0) !== 1) {
-            continue;
-        }
-        $weight = (float) ($rule['weight'] ?? 0);
-        if ($weight > 0) {
-            $sum += $weight;
-        }
-    }
-    return round($sum, 3);
+    return 0.0;
 }
 
 /** @return list<string> */
@@ -212,20 +180,20 @@ function profile_field_ai_other_catalog_fields(string $fieldKey): array
  */
 function profile_field_ai_conflict_pairs_on_field(string $fieldKey): array
 {
-    if (!profile_matching_rules_table_exists()) {
+    if (!profile_catalog_tables_exist()) {
         return [];
     }
     $seen = [];
     $pairs = [];
-    foreach (profile_catalog_admin_fetch_matching_rules() as $rule) {
-        if ((string) ($rule['hide_mode'] ?? 'none') !== 'conflict_pairs') {
+    foreach (profile_catalog_admin_fetch_hard_rules() as $rule) {
+        $config = is_array($rule['config_json'] ?? null) ? $rule['config_json'] : [];
+        if (profile_hard_rule_type($config) !== 'field_pair_conflict') {
             continue;
         }
-        $hideConfig = $rule['hide_config'] ?? [];
-        if (!is_array($hideConfig) || (string) ($hideConfig['field'] ?? '') !== $fieldKey) {
+        if ((string) ($config['field'] ?? '') !== $fieldKey) {
             continue;
         }
-        foreach ($hideConfig['pairs'] ?? [] as $pair) {
+        foreach ($config['pairs'] ?? [] as $pair) {
             if (!is_array($pair) || count($pair) < 2) {
                 continue;
             }
@@ -269,22 +237,14 @@ function profile_field_ai_user_prompt(array $field, array $options, array $usage
     }
     $matching = [];
     foreach ($usage['matching'] as $rule) {
-        $entry = [
+        $config = is_array($rule['config_json'] ?? null) ? $rule['config_json'] : [];
+        $matching[] = [
             'key' => (string) $rule['rule_key'],
             'label' => (string) $rule['label'],
-            'type' => (string) $rule['rule_type'],
-            'weight' => (float) ($rule['weight'] ?? 0),
-            'hide_mode' => (string) ($rule['hide_mode'] ?? 'none'),
+            'type' => profile_hard_rule_type($config),
             'active' => (int) ($rule['active'] ?? 0),
+            'config_json' => $config,
         ];
-        if (is_array($rule['field_keys'] ?? null) && $rule['field_keys'] !== []) {
-            $entry['field_keys'] = $rule['field_keys'];
-        }
-        $matching[] = $entry;
-    }
-    $compat = [];
-    foreach ($usage['compatibility'] as $row) {
-        $compat[] = profile_field_ai_compat_entry_for_prompt($row);
     }
     $payload = [
         'field' => [
@@ -296,13 +256,10 @@ function profile_field_ai_user_prompt(array $field, array $options, array $usage
             'max_selections' => (int) ($field['max_selections'] ?? 0),
         ],
         'options' => $optionLines,
-        'existing_matching_rules' => $matching,
-        'existing_compatibility_rules' => $compat,
-        'current_active_scoring_weight_total' => profile_field_ai_active_scoring_weight_total(),
+        'existing_hard_rules' => $matching,
         'other_catalog_fields' => profile_field_ai_other_catalog_fields($fieldKey),
         'existing_conflict_pairs_on_this_field' => profile_field_ai_conflict_pairs_on_field($fieldKey),
-        'addable_matching' => ['field_score', 'field_pair_conflict'],
-        'compatibility_types' => ['exact', 'personality_matrix', 'behaviour_ordinal'],
+        'addable_hard_rule_types' => profile_hard_rule_types(),
     ];
     return json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 }
@@ -378,25 +335,16 @@ function profile_field_ai_fallback(array $field, array $options, array $usage): 
         $slugs[] = (string) $opt['value_slug'];
     }
 
-    $scoring = [];
+    $hardRules = [];
     foreach ($usage['matching'] as $rule) {
-        if (profile_matching_rule_is_scoring_type((string) $rule['rule_type']) && (float) ($rule['weight'] ?? 0) > 0) {
-            $scoring[] = (string) $rule['label'];
-        }
+        $hardRules[] = (string) $rule['label'];
     }
 
     $matching = [];
-    if ($scoring === []) {
+    if ($hardRules !== []) {
         $matching[] = [
-            'title' => 'Add this field to a scoring matching rule',
-            'detail' => $type === 'chip'
-                ? 'Chip lists score by overlap. Tick this field on a Field score rule, or give it its own rule if it should be weighted separately.'
-                : 'Tick this field on an existing Field score rule (often Advanced) or add a new Field score rule on Matching, then rebalance weights to 1.000.',
-        ];
-    } else {
-        $matching[] = [
-            'title' => 'Already in a scoring rule',
-            'detail' => 'Used for match % in: ' . implode(', ', $scoring) . '. After option changes, check conflict pairs still use current slugs.',
+            'title' => 'Hard rules already reference this field',
+            'detail' => 'Configured: ' . implode(', ', $hardRules) . '. After option changes, check field-clash pairs still use current slugs.',
         ];
     }
 
@@ -407,40 +355,21 @@ function profile_field_ai_fallback(array $field, array $options, array $usage): 
             $lines[] = $pair[0] . ', ' . $pair[1];
         }
         $matching[] = [
-            'title' => 'Consider a Field clash (hide)',
+            'title' => 'Consider a field clash hard rule',
             'detail' => 'These option pairs look like deal-breakers: ' . implode('; ', $lines)
-                . '. Add a Field clash rule or tick Hide these option pairs on a scoring rule.',
+                . '. Add a Field clash rule on Admin → Hard rules with one pair per line.',
         ];
-    }
-
-    $compatibility = [];
-    if ($type === 'chip') {
-        $compatibility[] = [
-            'title' => 'No compatibility rule needed',
-            'detail' => 'Chip fields use shared-chip overlap. Exact / matrix / ordinal rules apply to enum fields only.',
-        ];
-    } elseif (profile_field_ai_looks_ordinal($slugs)) {
-        $compatibility[] = [
-            'title' => 'Use Behaviour ordinal',
-            'detail' => 'Options look stepped (e.g. none → some → a lot). On Matching, set this field’s compatibility rule to Behaviour ordinal and list slugs in order.',
-        ];
-    } elseif (profile_field_ai_looks_matrix($key, $slugs)) {
-        $compatibility[] = [
-            'title' => 'Use Personality matrix',
-            'detail' => 'Opposites can still work. On Matching, set a Personality matrix and fill the grid for each pair of options.',
-        ];
-    } else {
-        $hasCompat = $usage['compatibility'] !== [];
-        $compatibility[] = [
-            'title' => $hasCompat ? 'Keep Exact match unless opposites matter' : 'Add an Exact match compatibility rule',
-            'detail' => 'Same answer scores high, different answers lower. Change to ordinal or matrix on Matching only if mid-range differences should score in between.',
+    } elseif ($hardRules === []) {
+        $matching[] = [
+            'title' => 'No hard rule required',
+            'detail' => 'Members can still set Prefer / Essential on Profile. Add a field clash only if opposite answers should never see each other in the Directory.',
         ];
     }
 
     return [
         'source' => 'fallback',
         'matching' => $matching,
-        'compatibility' => $compatibility,
+        'compatibility' => [],
     ];
 }
 
@@ -518,23 +447,16 @@ function profile_catalog_admin_render_field_rules_panel(string $fieldKey, bool $
 
     echo '<div class="profile-edit-rules">';
     echo '<div class="profile-edit-rules-col">';
-    echo '<h3 class="profile-edit-rules-title">Matching rules using this field</h3>';
+    echo '<h3 class="profile-edit-rules-title">Hard rules using this field</h3>';
     if ($usage['matching'] === []) {
-        echo '<p class="muted">None yet. Tick this field on a Field score rule or add a Field clash on Matching.</p>';
+        echo '<p class="muted">None yet. Add a field clash on Hard rules if opposite options should never see each other.</p>';
     } else {
         echo '<ul class="profile-edit-rules-list">';
         foreach ($usage['matching'] as $rule) {
             $key = (string) $rule['rule_key'];
-            $type = profile_matching_rule_type_label((string) $rule['rule_type']);
-            $weight = (float) ($rule['weight'] ?? 0);
-            $hide = (string) ($rule['hide_mode'] ?? 'none');
+            $config = is_array($rule['config_json'] ?? null) ? $rule['config_json'] : [];
+            $type = profile_hard_rule_type_label(profile_hard_rule_type($config));
             $bits = [$type];
-            if ($weight > 0) {
-                $bits[] = 'weight ' . number_format($weight, 3);
-            }
-            if ($hide !== 'none') {
-                $bits[] = 'hides';
-            }
             if ((int) ($rule['active'] ?? 0) !== 1) {
                 $bits[] = 'inactive';
             }
@@ -545,28 +467,13 @@ function profile_catalog_admin_render_field_rules_panel(string $fieldKey, bool $
     }
     echo '</div>';
 
-    echo '<div class="profile-edit-rules-col">';
-    echo '<h3 class="profile-edit-rules-title">Compatibility rules using this field</h3>';
-    if ($usage['compatibility'] === []) {
-        echo '<p class="muted">None. Enum fields can have Exact, Matrix, or Ordinal on Matching.</p>';
-    } else {
-        echo '<ul class="profile-edit-rules-list">';
-        foreach ($usage['compatibility'] as $row) {
-            $fk = (string) $row['field_key'];
-            echo '<li><a href="' . e($matchUrl . '#compat-' . rawurlencode($fk)) . '">'
-                . e(profile_field_compat_type_label((string) $row['rule_type'])) . '</a></li>';
-        }
-        echo '</ul>';
-    }
-    echo '</div>';
-
     if (is_array($suggestions)) {
         $source = (string) ($suggestions['source'] ?? 'fallback');
         $sourceLabel = profile_field_ai_suggestions_source_label($source);
         echo '<div class="profile-edit-rules-suggest">';
         echo '<h3 class="profile-edit-rules-title">' . e($sourceLabel) . '</h3>';
-        echo '<p class="muted">Review on Matching before changing live weights or hide pairs.</p>';
-        foreach (['matching' => 'Matching', 'compatibility' => 'Compatibility'] as $bucket => $label) {
+        echo '<p class="muted">Review on Hard rules before changing live clash pairs.</p>';
+        foreach (['matching' => 'Hard rules', 'compatibility' => 'Compatibility'] as $bucket => $label) {
             $items = $suggestions[$bucket] ?? [];
             if (!is_array($items) || $items === []) {
                 continue;

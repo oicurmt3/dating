@@ -6,7 +6,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
 $user = require_profile_complete();
 $userId = (int) $user['id'];
 $tab = $_GET['tab'] ?? 'matches';
-if (!in_array($tab, ['requests', 'sent', 'matches'], true)) {
+if (!in_array($tab, ['requests', 'sent', 'matches', 'blocks'], true)) {
     $tab = 'matches';
 }
 
@@ -66,6 +66,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         flash_set('success', 'Unmatched.');
         redirect('matches.php?tab=matches');
+    } elseif ($action === 'unblock') {
+        $targetId = (int) ($_POST['target_id'] ?? 0);
+        if ($targetId > 0 && user_unblock($userId, $targetId)) {
+            flash_set('success', 'User unblocked.');
+        } else {
+            flash_set('error', 'Unable to unblock that user.');
+        }
+        redirect('matches.php?tab=blocks');
     }
 }
 
@@ -104,15 +112,29 @@ $stmt = db()->prepare(
 );
 $stmt->execute([$userId, $userId, $userId, $userId]);
 $matches = $stmt->fetchAll();
+$blockedUsers = user_blocked_list($userId);
 
 ob_start();
 ?>
 <div class="card">
     <h1>Matches &amp; requests</h1>
-    <div class="tabs">
-        <a href="?tab=requests" class="<?= $tab === 'requests' ? 'active' : '' ?>">Requests</a>
-        <a href="?tab=sent" class="<?= $tab === 'sent' ? 'active' : '' ?>">Sent</a>
-        <a href="?tab=matches" class="<?= $tab === 'matches' ? 'active' : '' ?>">Matches</a>
+    <div class="tabs tabs--dashboard">
+        <a href="?tab=requests" class="<?= $tab === 'requests' ? 'active' : '' ?>" aria-label="Requests"<?= $tab === 'requests' ? ' aria-current="page"' : '' ?>>
+            <span class="material-symbols-outlined tabs-icon" aria-hidden="true">inbox</span>
+            <span class="tabs-label">Requests</span>
+        </a>
+        <a href="?tab=sent" class="<?= $tab === 'sent' ? 'active' : '' ?>" aria-label="Sent"<?= $tab === 'sent' ? ' aria-current="page"' : '' ?>>
+            <span class="material-symbols-outlined tabs-icon" aria-hidden="true">send</span>
+            <span class="tabs-label">Sent</span>
+        </a>
+        <a href="?tab=matches" class="<?= $tab === 'matches' ? 'active' : '' ?>" aria-label="Matches"<?= $tab === 'matches' ? ' aria-current="page"' : '' ?>>
+            <span class="material-symbols-outlined tabs-icon" aria-hidden="true">favorite</span>
+            <span class="tabs-label">Matches</span>
+        </a>
+        <a href="?tab=blocks" class="<?= $tab === 'blocks' ? 'active' : '' ?>" aria-label="Blocked"<?= $tab === 'blocks' ? ' aria-current="page"' : '' ?>>
+            <span class="material-symbols-outlined tabs-icon" aria-hidden="true">block</span>
+            <span class="tabs-label">Blocked</span>
+        </a>
     </div>
 
     <?php if ($tab === 'requests'): ?>
@@ -162,7 +184,7 @@ ob_start();
         </div>
         <?php endif; ?>
 
-    <?php else: ?>
+    <?php elseif ($tab === 'matches'): ?>
         <?php if (empty($matches)): ?>
         <p class="muted">No matches yet. Browse the <a href="<?= e(APP_PATH) ?>/directory.php">directory</a> to send requests.</p>
         <?php else: ?>
@@ -177,6 +199,32 @@ ob_start();
                     <input type="hidden" name="action" value="unmatch">
                     <input type="hidden" name="match_id" value="<?= (int) $m['id'] ?>">
                     <button type="submit" class="btn btn-danger btn-sm" data-confirm="End this match permanently?">Unmatch</button>
+                </form>
+            </div>
+        </div>
+        <?php endforeach; ?>
+        <?php endif; ?>
+
+    <?php else: ?>
+        <p class="muted">People you blocked stay hidden from your Directory until you unblock them.</p>
+        <?php if ($blockedUsers === []): ?>
+        <p class="muted">You have not blocked anyone.</p>
+        <?php else: ?>
+        <?php foreach ($blockedUsers as $blocked): ?>
+        <div class="card match-request-card blocked-user-card">
+            <strong><?= e($blocked['username']) ?></strong>
+            <?php if ($blocked['age'] > 0 || $blocked['suburb'] !== ''): ?>
+            <span class="muted"> — <?= $blocked['age'] > 0 ? (int) $blocked['age'] : '' ?><?= $blocked['age'] > 0 && $blocked['suburb'] !== '' ? ', ' : '' ?><?= e($blocked['suburb']) ?></span>
+            <?php endif; ?>
+            <?php if ($blocked['blocked_at']): ?>
+            <div class="muted" style="font-size:0.85rem">Blocked <?= e(format_datetime($blocked['blocked_at'])) ?></div>
+            <?php endif; ?>
+            <div class="btn-row">
+                <form method="post" class="inline-form">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="unblock">
+                    <input type="hidden" name="target_id" value="<?= (int) $blocked['id'] ?>">
+                    <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Unblock <?= e($blocked['username']) ?>? They can appear in your Directory again.">Unblock</button>
                 </form>
             </div>
         </div>

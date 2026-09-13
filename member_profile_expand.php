@@ -48,12 +48,10 @@ if ($targetId !== $viewerId) {
         echo 'Unable to view profile.';
         exit;
     }
-    if (!looking_for_compatible(
-        (string) $viewer['gender'],
-        (string) $viewer['looking_for'],
-        (string) $row['gender'],
-        (string) $row['looking_for']
-    )) {
+    $viewerFull = profile_attach_extras($viewer);
+    $matchPrefs = $viewerFull['match_options'] ?? profile_load_match_option_prefs($viewerId);
+    $targetCandidate = matching_prepare_candidate($row);
+    if (!directory_passes_hard_rules($viewerFull, $targetCandidate, $matchPrefs)) {
         http_response_code(403);
         header('Content-Type: text/plain; charset=utf-8');
         echo 'Unable to view profile.';
@@ -70,7 +68,7 @@ if ($targetId !== $viewerId) {
 
 $target = matching_prepare_candidate($row);
 $target = profile_attach_extras($target);
-$viewerFull = profile_attach_extras($viewer);
+$viewerFull = $viewerFull ?? profile_attach_extras($viewer);
 
 header('Content-Type: text/html; charset=utf-8');
 header('X-Content-Type-Options: nosniff');

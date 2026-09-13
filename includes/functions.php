@@ -215,6 +215,63 @@ function is_blocked(int $userA, int $userB): bool
     return (bool) $stmt->fetch();
 }
 
+function viewer_has_blocked(int $blockerId, int $blockedId): bool
+{
+    if ($blockerId <= 0 || $blockedId <= 0 || $blockerId === $blockedId) {
+        return false;
+    }
+    $stmt = db()->prepare('SELECT 1 FROM blocks WHERE blocker_id = ? AND blocked_id = ? LIMIT 1');
+    $stmt->execute([$blockerId, $blockedId]);
+    return (bool) $stmt->fetch();
+}
+
+function user_block(int $blockerId, int $blockedId): bool
+{
+    if ($blockerId <= 0 || $blockedId <= 0 || $blockerId === $blockedId) {
+        return false;
+    }
+    $stmt = db()->prepare('INSERT IGNORE INTO blocks (blocker_id, blocked_id) VALUES (?, ?)');
+    $stmt->execute([$blockerId, $blockedId]);
+    return $stmt->rowCount() > 0 || viewer_has_blocked($blockerId, $blockedId);
+}
+
+function user_unblock(int $blockerId, int $blockedId): bool
+{
+    if ($blockerId <= 0 || $blockedId <= 0) {
+        return false;
+    }
+    $stmt = db()->prepare('DELETE FROM blocks WHERE blocker_id = ? AND blocked_id = ?');
+    $stmt->execute([$blockerId, $blockedId]);
+    return $stmt->rowCount() > 0;
+}
+
+/** @return list<array{id:int,username:string,age:int,suburb:string,blocked_at:?string}> */
+function user_blocked_list(int $blockerId): array
+{
+    if ($blockerId <= 0) {
+        return [];
+    }
+    $sql = 'SELECT u.id, u.username, u.age, u.suburb, b.created_at AS blocked_at
+        FROM blocks b
+        JOIN users u ON u.id = b.blocked_id
+        WHERE b.blocker_id = ? AND u.deleted_at IS NULL'
+        . sql_exclude_admin_users('u')
+        . ' ORDER BY b.created_at DESC, u.username ASC';
+    $stmt = db()->prepare($sql);
+    $stmt->execute([$blockerId]);
+    $rows = [];
+    foreach ($stmt->fetchAll() ?: [] as $row) {
+        $rows[] = [
+            'id' => (int) $row['id'],
+            'username' => (string) $row['username'],
+            'age' => (int) ($row['age'] ?? 0),
+            'suburb' => (string) ($row['suburb'] ?? ''),
+            'blocked_at' => isset($row['blocked_at']) ? (string) $row['blocked_at'] : null,
+        ];
+    }
+    return $rows;
+}
+
 /**
  * @param list<int> $targetIds
  * @return array<int, string> target_id => status
@@ -373,6 +430,21 @@ function looking_for_compatible(string $userGender, string $userLooking, string 
     $userWantsOther = $userLooking === 'any' || $userLooking === $otherGender;
     $otherWantsUser = $otherLooking === 'any' || $otherLooking === $userGender;
     return $userWantsOther && $otherWantsUser;
+}
+
+/** Hide when candidate age is outside viewer pref_age_min–pref_age_max (inclusive). */
+function age_range_blocks_candidate(array $viewer, array $candidate): bool
+{
+    $min = max(18, (int) ($viewer['pref_age_min'] ?? 18));
+    $max = min(99, (int) ($viewer['pref_age_max'] ?? 99));
+    if ($min > $max) {
+        [$min, $max] = [$max, $min];
+    }
+    $age = (int) ($candidate['age'] ?? 0);
+    if ($age < 18) {
+        return false;
+    }
+    return $age < $min || $age > $max;
 }
 
 function excerpt(string $text, int $len = 120): string

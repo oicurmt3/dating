@@ -39,8 +39,8 @@ function admin_ie_section_hint(string $section): string
     return match ($section) {
         'all' => 'Downloads one JSON file with fields, matching, AI toggles, users (no secrets), reports, and audit. Import applies each section that is in the file. Full SQL backup (including passwords and TOTP) is still Download backup.',
         'profile_fields' => 'Replaces the field catalog and options. Member answers for removed field keys stay in the database but are unused. Compatibility rules for removed fields are deleted.',
-        'matching' => 'Replaces matching rules, compatibility rules, and the Match % on/off setting. Scoring weights in the file must sum to 1.000.',
-        'ai_settings' => 'Exports DeepSeek on/off toggles for Directory Summary and Profile fields suggestions. Import updates both toggles.',
+        'matching' => 'Replaces hard rules (Directory filters). Legacy scoring/compat keys in old exports are ignored.',
+        'ai_settings' => 'Exports the DeepSeek on/off toggle for Profile fields suggestions. Import updates that toggle.',
         'users' => 'Exports member profiles and match colours. Passwords, authenticator secrets, and messenger usernames are never included. Import updates existing usernames only — it does not create accounts or change admin flags.',
         'reports' => 'Exports all reports with usernames. Import adds missing reports when both members still exist; it does not delete current reports.',
         'audit' => 'Exports the audit log with admin usernames. Import appends missing rows; it does not delete current entries.',
@@ -384,7 +384,6 @@ function admin_ie_export_ai_settings(): array
 {
     $settings = ai_settings_all();
     return [
-        'ai_profile_summary' => !empty($settings['ai_profile_summary']) ? 1 : 0,
         'ai_field_suggestions' => !empty($settings['ai_field_suggestions']) ? 1 : 0,
     ];
 }
@@ -409,153 +408,86 @@ function admin_ie_import_ai_settings(array $data): array
 /** @return array<string,mixed> */
 function admin_ie_export_matching(): array
 {
-    $settings = ['matching_enabled' => profile_matching_enabled() ? 1 : 0];
-    $rules = profile_matching_rules_table_exists() ? profile_catalog_admin_fetch_matching_rules() : [];
-    $compat = [];
-    if (profile_catalog_tables_exist() && db_table_columns('profile_compat_rules') !== []) {
-        foreach (profile_catalog_admin_fetch_compat_rules() as $row) {
-            $compat[] = [
-                'field_key' => (string) $row['field_key'],
-                'rule_type' => (string) $row['rule_type'],
-                'priority' => (int) ($row['priority'] ?? 0),
+    $hardRules = [];
+    if (profile_catalog_tables_exist()) {
+        foreach (profile_catalog_admin_fetch_hard_rules() as $row) {
+            $hardRules[] = [
+                'rule_key' => (string) $row['rule_key'],
+                'label' => (string) $row['label'],
+                'active' => (int) ($row['active'] ?? 0),
                 'config_json' => is_array($row['config_json'] ?? null) ? $row['config_json'] : [],
             ];
         }
     }
     return [
-        'settings' => $settings,
-        'rules' => $rules,
-        'compat' => $compat,
+        'version' => 2,
+        'hard_rules' => $hardRules,
     ];
 }
 
 /** @return array{ok:bool,error?:string,summary?:string} */
 function admin_ie_import_matching(array $data): array
 {
-    if (!profile_matching_rules_table_exists()) {
-        return ['ok' => false, 'error' => 'Run migration_profile_matching_rules.sql before importing matching.'];
+    if (!profile_catalog_tables_exist()) {
+        return ['ok' => false, 'error' => 'Run migration_profile_catalog.sql before importing hard rules.'];
     }
-    $rules = $data['rules'] ?? null;
-    $compat = $data['compat'] ?? [];
-    $settings = $data['settings'] ?? [];
-    if (!is_array($rules) || $rules === []) {
-        return ['ok' => false, 'error' => 'Matching export has no rules.'];
-    }
-    if (!is_array($compat)) {
-        return ['ok' => false, 'error' => 'Matching export has invalid compatibility rules.'];
+    $hardRules = $data['hard_rules'] ?? null;
+    if (!is_array($hardRules) || $hardRules === []) {
+        return ['ok' => false, 'error' => 'Matching export has no hard_rules array. Re-export from Admin → Hard rules.'];
     }
 
-    $cleanRules = [];
-    $weights = [];
-    $singletonSeen = [];
-    foreach ($rules as $rule) {
+    $clean = [];
+    foreach ($hardRules as $rule) {
         if (!is_array($rule)) {
-            return ['ok' => false, 'error' => 'Invalid matching rule row.'];
+            return ['ok' => false, 'error' => 'Invalid hard rule row.'];
         }
-        $normalized = profile_matching_rules_normalize_row($rule);
-        $key = $normalized['rule_key'];
-        if (!profile_catalog_slug_valid($key) || $normalized['label'] === '') {
-            return ['ok' => false, 'error' => 'Each matching rule needs a valid key and label.'];
+        $key = trim((string) ($rule['rule_key'] ?? ''));
+        $label = trim((string) ($rule['label'] ?? ''));
+        $active = !empty($rule['active']) ? 1 : 0;
+        $config = $rule['config_json'] ?? [];
+        if (!profile_catalog_slug_valid($key) || $label === '') {
+            return ['ok' => false, 'error' => 'Each hard rule needs a valid key and label.'];
         }
-        if (isset($cleanRules[$key])) {
-            return ['ok' => false, 'error' => 'Duplicate matching rule key: ' . $key];
-        }
-        $type = $normalized['rule_type'];
-        if (in_array($type, profile_matching_rule_singleton_types(), true)) {
-            if (isset($singletonSeen[$type])) {
-                return ['ok' => false, 'error' => 'Duplicate seeded rule type: ' . $type];
-            }
-            $singletonSeen[$type] = true;
-        }
-        if (profile_matching_rule_is_hide_only_type($type)) {
-            $normalized['weight'] = 0.0;
-        }
-        if ($normalized['active'] === 1 && $normalized['weight'] > 0) {
-            $weights[$key] = $normalized['weight'];
-        }
-        $cleanRules[$key] = $normalized;
-    }
-    if ($weights !== [] && !profile_catalog_weights_valid($weights)) {
-        return ['ok' => false, 'error' => 'Imported scoring weights must sum to 1.000.'];
-    }
-
-    $allowedCompat = ['exact', 'personality_matrix', 'behaviour_ordinal', 'default_mismatch'];
-    $cleanCompat = [];
-    foreach ($compat as $row) {
-        if (!is_array($row)) {
-            return ['ok' => false, 'error' => 'Invalid compatibility rule row.'];
-        }
-        $fieldKey = trim((string) ($row['field_key'] ?? ''));
-        $ruleType = (string) ($row['rule_type'] ?? 'exact');
-        if (!profile_catalog_slug_valid($fieldKey) || !in_array($ruleType, $allowedCompat, true)) {
-            return ['ok' => false, 'error' => 'Invalid compatibility rule for ' . $fieldKey];
-        }
-        $config = $row['config_json'] ?? [];
         if (!is_array($config)) {
-            return ['ok' => false, 'error' => 'Compatibility config for ' . $fieldKey . ' must be an object.'];
+            return ['ok' => false, 'error' => 'Hard rule config for ' . $key . ' must be an object.'];
         }
-        $cleanCompat[$fieldKey] = [
-            'field_key' => $fieldKey,
-            'rule_type' => $ruleType,
-            'priority' => (int) ($row['priority'] ?? 0),
+        if (isset($clean[$key])) {
+            return ['ok' => false, 'error' => 'Duplicate hard rule key: ' . $key];
+        }
+        $type = profile_hard_rule_type($config);
+        if ($type === 'field_pair_conflict') {
+            $field = trim((string) ($config['field'] ?? ''));
+            $pairs = $config['pairs'] ?? [];
+            if ($field === '' || !is_array($pairs) || $pairs === []) {
+                return ['ok' => false, 'error' => 'Field clash rule ' . $key . ' needs a field and pairs.'];
+            }
+        }
+        $clean[$key] = [
+            'rule_key' => $key,
+            'label' => $label,
+            'active' => $active,
             'config_json' => $config,
         ];
     }
 
     $pdo = db();
-    $pdo->exec('DELETE FROM profile_matching_rules');
-    foreach ($cleanRules as $rule) {
-        $pdo->prepare(
-            'INSERT INTO profile_matching_rules
-                (rule_key, label, rule_type, sort_order, active, weight, field_keys, score_config, hide_mode, hide_config)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
+    $pdo->exec('DELETE FROM profile_hard_rules');
+    $insert = $pdo->prepare(
+        'INSERT INTO profile_hard_rules (rule_key, label, active, config_json) VALUES (?, ?, ?, ?)'
+    );
+    foreach ($clean as $rule) {
+        $insert->execute([
             $rule['rule_key'],
             $rule['label'],
-            $rule['rule_type'],
-            $rule['sort_order'],
             $rule['active'],
-            $rule['weight'],
-            json_encode($rule['field_keys'], JSON_THROW_ON_ERROR),
-            json_encode($rule['score_config'], JSON_THROW_ON_ERROR),
-            $rule['hide_mode'],
-            json_encode($rule['hide_config'], JSON_THROW_ON_ERROR),
+            json_encode($rule['config_json'], JSON_THROW_ON_ERROR),
         ]);
     }
-
-    if (db_table_columns('profile_compat_rules') !== []) {
-        $pdo->exec('DELETE FROM profile_compat_rules');
-        $knownFields = [];
-        if (profile_catalog_tables_exist()) {
-            $knownFields = $pdo->query('SELECT field_key FROM profile_fields')->fetchAll(PDO::FETCH_COLUMN) ?: [];
-            $knownFields = array_flip($knownFields);
-        }
-        $insertCompat = $pdo->prepare(
-            'INSERT INTO profile_compat_rules (field_key, rule_type, config_json, priority) VALUES (?, ?, ?, ?)'
-        );
-        foreach ($cleanCompat as $row) {
-            if ($knownFields !== [] && !isset($knownFields[$row['field_key']])) {
-                continue;
-            }
-            $insertCompat->execute([
-                $row['field_key'],
-                $row['rule_type'],
-                json_encode($row['config_json'], JSON_THROW_ON_ERROR),
-                $row['priority'],
-            ]);
-        }
-    }
-
-    if (is_array($settings) && array_key_exists('matching_enabled', $settings) && profile_matching_settings_table_exists()) {
-        $pdo->prepare(
-            'INSERT INTO profile_matching_settings (setting_key, setting_value) VALUES (?, ?)
-             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)'
-        )->execute(['matching_enabled', !empty($settings['matching_enabled']) ? 1 : 0]);
-    }
+    profile_catalog_clear_cache();
 
     return [
         'ok' => true,
-        'summary' => count($cleanRules) . ' matching rules, ' . count($cleanCompat) . ' compatibility rules',
+        'summary' => count($clean) . ' hard rules',
     ];
 }
 

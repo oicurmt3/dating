@@ -23,7 +23,7 @@ ob_start();
             <li><strong>Register</strong> — choose a profile name and password (12+ characters).</li>
             <li><strong>Set up an authenticator app</strong> — scan the QR code (Google Authenticator, Microsoft Authenticator, Authy, 1Password, etc.) and confirm with a 6-digit code.</li>
             <li><strong>Complete your profile</strong> — one setup page: basics, <strong>Me</strong> traits, and <strong>Match</strong> preferences (age, distance, and optional filters).</li>
-            <li><strong>Browse the Directory</strong> — profiles sorted by compatibility %; switch to Nearest to sort by distance.</li>
+            <li><strong>Browse the Directory</strong> — profiles sorted by recent activity; switch to New or Nearest when you want.</li>
         </ol>
     </div>
 
@@ -49,9 +49,9 @@ ob_start();
         <p><strong>What the match colours mean</strong></p>
         <ul>
             <li><strong>No preference</strong> — not used when finding or scoring matches (default).</li>
-            <li><strong>Prefer</strong> — boosts compatibility % when a person has that trait.</li>
+            <li><strong>Prefer</strong> — counts toward the blue tally chip when they have that trait (they still appear in your Directory).</li>
             <li><strong>Essential</strong> — they must have that trait or they won&apos;t appear in your Directory.</li>
-            <li><strong>Prefer not</strong> — lowers compatibility % when a person has that trait (they still appear in your Directory).</li>
+            <li><strong>Prefer not</strong> — counts toward the amber tally chip when they have that trait (they still appear in your Directory).</li>
             <li><strong>Deal breaker</strong> — hide anyone who has that trait. On the same field you can combine <strong>Essential</strong> on one option and <strong>Deal breaker</strong> on another (e.g. must be non-smoker, never a regular smoker).</li>
         </ul>
         <p><strong>Profile setup (one page)</strong></p>
@@ -61,17 +61,15 @@ ob_start();
             <li><strong>Age &amp; distance</strong> — sliders at the top of the traits section; set match colours only where it matters (grey <strong>No preference</strong> is fine for the rest).</li>
         </ul>
         <p>After setup, edit everything anytime on <strong>Profile</strong>. Optional fields (education, religion, pets, etc.) are under <strong>Add more detail</strong>. From Profile → Authenticator app you can change your authenticator or turn on <strong>Require authenticator code when logging in</strong>.</p>
-        <p><strong>Age &amp; distance</strong> — use the dual-thumb age slider for min/max age (people outside the range still appear, but rank lower). Distance hides people farther away than your slider. The distance slider uses an exponential scale (fine control from 5 km upward; up to 5000 km at the far end).</p>
+        <p><strong>Age &amp; distance</strong> — the dual-thumb age slider hides people outside your min–max range. Distance hides people farther away than your max-distance slider. The distance slider uses an exponential scale (fine control from 5 km upward; up to 5000 km at the far end).</p>
         <p>Your town must be a <strong>WA locality</strong>. Search the list or tap <strong>Use my location</strong> — we use <a href="https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Boundaries/MapServer/16" target="_blank" rel="noopener">WA SLIP Localities</a> to match GPS to the nearest gazetted town.</p>
     </div>
 
     <div class="faq-section">
         <h2>Directory &amp; matching</h2>
-        <p>The Directory shows profiles sorted by <strong>compatibility score</strong> (0–100%) by default. Each card shows match % and straight-line distance in km. Use <strong>Nearest</strong> to sort by distance instead.</p>
-        <p>Who you see is filtered by the site&apos;s <strong>matching rules</strong> (gender, distance, Essential, Deal breaker, and any site-defined clashes). Scores combine your <strong>Prefer</strong> and <strong>Prefer not</strong> choices, shared interests, lifestyle overlap, personality, smoking/alcohol fit, and age range.</p>
-        <p>Tap <strong>View profile</strong> on a card to expand their traits. In the Directory only (not on your own preview), an optional <strong>Summary</strong> button appears at the top of the expanded profile. Nothing is generated until you tap it.</p>
-        <p>The summary focuses on how their traits relate to your <strong>Prefer</strong> and <strong>Prefer not</strong> choices (for example, traits you Prefer that they list, or cases where you both have a trait but you Prefer not that in a match). <strong>Essential</strong> and <strong>Deal breaker</strong> are not mentioned — those already filter who appears in your Directory.</p>
-        <p>Summaries are cached and limited to <strong>5 per hour</strong> per member (cached repeats do not count). If a summary cannot be built, a short fallback text is still shown from the same rules.</p>
+        <p>The Directory lists active members sorted by <strong>Active</strong> (recently online) by default. Use <strong>New</strong> for recently joined profiles or <strong>Nearest</strong> for distance.</p>
+        <p>Who you see is filtered by <strong>hard rules</strong> (gender, age range, distance, your Essential and Deal breaker choices, and any site-defined field clashes). Each card shows small coloured <strong>number chips</strong>: green = Essential matches, blue = Prefer matches, amber = Prefer not matches (hidden when zero). Straight-line distance in km appears beside them.</p>
+        <p>Tap <strong>Show details</strong> to expand their traits. Matching options you set are highlighted on their values: green Essential, blue Prefer, amber Prefer not. Tap <strong>Hide details</strong> to collapse.</p>
         <p>Tip: grey <strong>No preference</strong> on most rows is fine — only set <strong>Essential</strong>, <strong>Deal breaker</strong>, <strong>Prefer</strong>, or <strong>Prefer not</strong> where it matters.</p>
     </div>
 
@@ -114,7 +112,7 @@ ob_start();
 
     <div class="faq-section">
         <h2>Blocking and reporting</h2>
-        <p>From the Directory you can <strong>block</strong> someone (they disappear from your view). <strong>Report</strong> users from your Profile page. Reports are reviewed by the site admin.</p>
+        <p>From the Directory or <strong>Profile</strong> you can <strong>block</strong> someone (they disappear from your view). Open <strong>Dashboard → Blocked</strong> to see that list and <strong>unblock</strong> them. <strong>Report</strong> users from your Profile page. Reports are reviewed by the site admin.</p>
     </div>
 
     <div class="faq-section">
@@ -132,8 +130,6 @@ ob_start();
         Both of you must submit first. Then enter your authenticator code on the swap page. The swap must still be within the 24-hour window.</p>
         <p><strong>Why didn&apos;t my messenger usernames save on Profile?</strong><br>
         The server may need a database upgrade (<code>user_messenger_handles</code> table). You will see an error or red notice on Profile if storage is not set up. Also check username format (WhatsApp lowercase; Signal must end with <code>.01</code> style digits) and that optional share links are valid.</p>
-        <p><strong>What does the Summary button do?</strong><br>
-        On Directory expand only, tap <strong>Summary</strong> for a short paragraph about how their traits relate to your Prefer / Prefer not choices. Nothing runs until you click. Limited to 5 new summaries per hour.</p>
         <p><strong>Is my data private?</strong><br>
         See our <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy Policy</a>. We collect minimal information and never store email.</p>
     </div>

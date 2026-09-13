@@ -6,14 +6,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
 $user = require_profile_complete();
 $userId = (int) $user['id'];
 
-$matchingEnabled = profile_matching_enabled();
-$sort = 'match';
-if (($_POST['sort'] ?? $_GET['sort'] ?? '') === 'distance') {
-    $sort = 'distance';
-}
-if (!$matchingEnabled && $sort === 'match') {
-    $sort = 'recent';
-}
+$sort = directory_normalize_sort((string) ($_POST['sort'] ?? $_GET['sort'] ?? 'active'));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
@@ -34,12 +27,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('error', 'Unable to send request.');
         } else {
             $targetStmt = db()->prepare(
-                'SELECT id, gender, looking_for, is_admin FROM users WHERE id = ? AND deleted_at IS NULL'
+                'SELECT id, gender, looking_for, is_admin, suburb, profile_tier, deleted_at, last_active
+                 FROM users WHERE id = ? AND deleted_at IS NULL'
             );
             $targetStmt->execute([$targetId]);
             $target = $targetStmt->fetch();
+            $viewerFull = profile_attach_extras($user);
+            $matchPrefs = $viewerFull['match_options'] ?? profile_load_match_option_prefs($userId);
+            $targetCandidate = $target ? matching_prepare_candidate($target) : null;
             if (!$target || !user_is_matchable_member($target)
-                || !looking_for_compatible($user['gender'], $user['looking_for'], $target['gender'], $target['looking_for'])) {
+                || $targetCandidate === null
+                || !directory_passes_hard_rules($viewerFull, $targetCandidate, $matchPrefs)) {
                 flash_set('error', 'Unable to send request.');
             } else {
                 $cooldown = db()->prepare(
@@ -75,9 +73,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         redirect('directory.php' . $sortQuery);
     } elseif ($action === 'block' && $targetId > 0) {
-        db()->prepare('INSERT IGNORE INTO blocks (blocker_id, blocked_id) VALUES (?, ?)')
-            ->execute([$userId, $targetId]);
-        flash_set('success', 'User blocked.');
+        user_block($userId, $targetId);
+        flash_set('success', 'User blocked. Unblock them from Dashboard → Blocked.');
         redirect('directory.php' . $sortQuery);
     }
 }
@@ -85,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $page = max(1, (int) ($_GET['page'] ?? 1));
 
 $listSql = 'SELECT u.id, u.username, u.age, u.suburb, u.lat, u.lng, u.gender, u.looking_for,
-    u.profile_tier, u.pref_age_min, u.pref_age_max, u.pref_distance_km
+    u.profile_tier, u.pref_age_min, u.pref_age_max, u.pref_distance_km, u.created_at, u.last_active
     FROM users u
     WHERE u.id != ?
     AND u.deleted_at IS NULL
@@ -95,15 +92,17 @@ $listSql = 'SELECT u.id, u.username, u.age, u.suburb, u.lat, u.lng, u.gender, u.
     ' . sql_exclude_admin_users('u') . '
     AND NOT EXISTS (
         SELECT 1 FROM blocks b
-        WHERE b.blocker_id = u.id AND b.blocked_id = ?
+        WHERE (b.blocker_id = u.id AND b.blocked_id = ?)
+           OR (b.blocker_id = ? AND b.blocked_id = u.id)
     )
     ORDER BY u.last_active DESC';
 
 $listStmt = db()->prepare($listSql);
-$listStmt->execute([$userId, INACTIVE_HIDE_DAYS, $userId]);
+$listStmt->execute([$userId, INACTIVE_HIDE_DAYS, $userId, $userId]);
 $candidates = $listStmt->fetchAll();
 
-$users = matching_filter_and_score($user, $candidates, $sort);
+$users = directory_filter_candidates($user, $candidates);
+$users = directory_sort_candidates($users, $sort);
 
 $total = count($users);
 $totalPages = max(1, (int) ceil($total / DIRECTORY_PAGE_SIZE));
@@ -129,28 +128,20 @@ render_activity_banner($user, $activityCounts);
 ?>
 <div class="card">
     <h1>Directory</h1>
-    <p class="muted">Active WA members in the last <?= INACTIVE_HIDE_DAYS ?> days.</p>
-    <?php if ($matchingEnabled): ?>
+    <p class="muted">Active WA members in the last <?= INACTIVE_HIDE_DAYS ?> days. Hard rules filter who you see; coloured numbers show how your match preferences line up.</p>
     <div class="directory-sort">
         <span class="muted">Sorted by:</span>
         <a href="<?= e(APP_PATH) ?>/directory.php"
-            class="btn btn-sm <?= $sort === 'match' ? 'btn-primary' : 'btn-secondary' ?>">Best match</a>
+            class="btn btn-sm <?= $sort === 'active' ? 'btn-primary' : 'btn-secondary' ?>">Active</a>
+        <a href="<?= e(APP_PATH) ?>/directory.php?sort=new"
+            class="btn btn-sm <?= $sort === 'new' ? 'btn-primary' : 'btn-secondary' ?>">New</a>
         <a href="<?= e(APP_PATH) ?>/directory.php?sort=distance"
             class="btn btn-sm <?= $sort === 'distance' ? 'btn-primary' : 'btn-secondary' ?>">Nearest</a>
     </div>
-    <?php else: ?>
-    <div class="directory-sort">
-        <span class="muted">Sorted by:</span>
-        <a href="<?= e(APP_PATH) ?>/directory.php"
-            class="btn btn-sm <?= $sort === 'recent' ? 'btn-primary' : 'btn-secondary' ?>">Recently active</a>
-        <a href="<?= e(APP_PATH) ?>/directory.php?sort=distance"
-            class="btn btn-sm <?= $sort === 'distance' ? 'btn-primary' : 'btn-secondary' ?>">Nearest</a>
-    </div>
-    <?php endif; ?>
 </div>
 
 <?php if (empty($users)): ?>
-<div class="card"><p class="muted"><?php if ($matchingEnabled): ?>No matching profiles. Update your preferences on your <a href="<?= e(APP_PATH) ?>/profile.php">profile</a>.<?php else: ?>No active profiles in the directory right now.<?php endif; ?></p></div>
+<div class="card"><p class="muted">No profiles match your filters right now. Try widening distance or relaxing Essential / Deal breaker choices on your <a href="<?= e(APP_PATH) ?>/profile.php">profile</a>.</p></div>
 <?php else: ?>
 <div class="card-grid">
     <?php foreach ($users as $u):

@@ -24,7 +24,7 @@ define('SETUP_TOKEN', 'REPLACE_WITH_RANDOM_SETUP_TOKEN');
 // Optional — error log directory outside public_html (recommended on cPanel).
 // define('LOG_DIR', '/home/USER/logs/date');
 
-// DeepSeek API — optional; powers Directory Summary button (PHP fallback if omitted). Never commit the real key.
+// DeepSeek API — optional; powers admin Profile fields suggestions (heuristic fallback if omitted). Never commit the real key.
 define('DEEPSEEK_API_KEY', 'REPLACE_WITH_DEEPSEEK_API_KEY');
 // Optional overrides:
 // define('DEEPSEEK_API_BASE', 'https://api.deepseek.com');

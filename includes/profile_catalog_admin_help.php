@@ -6,15 +6,33 @@ require_once __DIR__ . '/profile_matching_rules.php';
 
 function profile_catalog_admin_page_intro_html(): string
 {
-    return '<p><strong>This page controls who appears in the Directory and how match % is calculated.</strong></p>'
-        . '<ol class="admin-help-list">'
-        . '<li><strong>Match % feature</strong> — site-wide on/off. When off, members see eligible people with no %, no matching hide, and no Best match sort. Everything below stays saved.</li>'
-        . '<li><strong>Matching rules</strong> — one list. Weight above 0 scores. Hide options remove people. A rule can do both.</li>'
-        . '<li><strong>Compatibility rules</strong> — how two answers on one field become a 0–1 score. They change match % only.</li>'
-        . '<li><strong>New fields</strong> — add them on Profile fields, then tick them on a field-score rule here (and add a compatibility rule if the field is an enum).</li>'
-        . '</ol>'
-        . '<p>Active scoring weights must add up to <strong>1.000</strong>. Hide-only rules (weight 0) are not counted. '
-        . 'If someone left a field blank, that scoring rule is skipped for that pair rather than counting as zero.</p>';
+    return profile_catalog_admin_hard_rules_page_intro_html();
+}
+
+function profile_catalog_admin_hard_rules_page_intro_html(): string
+{
+    $cards = '';
+    foreach (profile_hard_rule_category_order() as $category) {
+        $cards .= '<div class="hard-rule-category-card hard-rule-category-card--' . e($category) . '">'
+            . '<h3 class="hard-rule-category-card-title">' . e(profile_hard_rule_category_label($category)) . '</h3>'
+            . '<p class="muted">' . e(profile_hard_rule_category_description($category)) . '</p>'
+            . '</div>';
+    }
+
+    return '<p><strong>Hard rules control who appears in the Directory.</strong> They are always on — there is no match % or ranking sort.</p>'
+        . '<div class="hard-rule-category-grid">' . $cards . '</div>'
+        . '<p class="muted">Prefer / Prefer not on Profile only affect coloured tally chips and expanded trait highlights — they do not hide anyone.</p>';
+}
+
+function profile_catalog_admin_hard_rules_intro_html(): string
+{
+    return '<p>Three rule categories, six rule types. Each active rule can remove someone from a viewer&apos;s Directory. Inactive rules are ignored but kept for later.</p>'
+        . '<ul class="admin-help-list">'
+        . '<li><strong>Gender, age &amp; distance</strong> — seeded rules for built-in member fields. Toggle Active only.</li>'
+        . '<li><strong>Essential &amp; Deal breaker</strong> — seeded rules driven by member match toggles. Toggle Active only.</li>'
+        . '<li><strong>Field clash</strong> — add your own rules; one pair per line as <code>slug_a, slug_b</code>. Works both ways.</li>'
+        . '<li><strong>Active</strong> — off skips the rule. Delete removes it (field-clash rules only are normally added/deleted).</li>'
+        . '</ul>';
 }
 
 function profile_catalog_admin_scoring_intro(): string
@@ -48,13 +66,15 @@ function profile_catalog_admin_matching_rules_intro(): string
 
 function profile_catalog_admin_fields_intro_html(): string
 {
-    return '<p>Fields and options appear on member Profile / setup. They do <strong>not</strong> score or hide anyone until you attach them on <strong>Matching</strong>.</p>'
+    return '<p>Fields and options appear on member Profile / setup. They do <strong>not</strong> hide anyone until you add a <strong>field clash</strong> hard rule on <strong>Hard rules</strong>.</p>'
         . '<ul class="admin-help-list">'
-        . '<li>Tick a field on a <strong>field-score</strong> matching rule so it counts toward match %.</li>'
-        . '<li>Add a <strong>compatibility rule</strong> for enum fields (exact, matrix, or ordinal).</li>'
-        . '<li>To hide option combinations, add a <strong>field clash</strong> rule or tick <strong>Hide these option pairs</strong> on a scoring rule. Use option slugs, one pair per line.</li>'
-        . '<li>Saving a field or option refreshes <strong>AI suggestions</strong> for matching and compatibility (heuristic fallback if DeepSeek is unset).</li>'
-        . '<li>Deactivating a field hides it from Profile. Untick it from matching rules if you also want it out of scoring.</li>'
+        . '<li>To hide option combinations, add a <strong>field clash</strong> hard rule. Use option slugs, one pair per line.</li>'
+        . '<li>Member Essential / Deal breaker choices are enforced by seeded hard rules — no per-field admin setup needed.</li>'
+        . '<li>Saving a field or option refreshes <strong>AI suggestions</strong> for hard rules (heuristic fallback if DeepSeek is unset).</li>'
+        . '<li>Deactivating a field hides it from Profile. Update field-clash slugs if you rename options.</li>'
+        . '<li><strong>Delete option</strong> — allowed even when members use it; you get a warning with counts and stored profile / match values are removed.</li>'
+        . '<li><strong>Field type</strong> — edit a field to switch between <strong>Enum</strong> (single choice + match modes) and <strong>Chip</strong> (multi-select). Changing to Enum adds <em>Prefer not to say</em> if missing.</li>'
+        . '<li><strong>Batch import</strong> — on a field&apos;s options page, paste one option per line: <code>Label</code> or <code>Label: slug</code>.</li>'
         . '</ul>';
 }
 
@@ -65,6 +85,7 @@ function profile_catalog_admin_matching_rule_help(string $type, string $ruleKey)
         'match_prefer_overlap' => profile_catalog_admin_component_help('match_prefer_overlap'),
         'interests' => profile_catalog_admin_component_help('interests'),
         'gender_looking_for' => 'Hides people where gender and looking-for do not match both ways.',
+        'age_range' => 'Hides people outside each viewer’s min–max age slider on Profile.',
         'distance' => 'Hides people farther away than each viewer’s distance slider on Profile.',
         'user_never' => 'Hides anyone who has a trait you marked Deal breaker (Never) on Profile.',
         'user_essential' => 'Hides anyone missing a trait you marked Essential on Profile.',
@@ -75,8 +96,7 @@ function profile_catalog_admin_matching_rule_help(string $type, string $ruleKey)
 
 function profile_catalog_admin_hard_filters_intro(): string
 {
-    return 'Hide rules remove someone from the Directory — they never appear in the list. '
-        . 'Hide lives on matching rules (seeded types, field clash, or optional conflict pairs). '
+    return 'Hard rules remove someone from the Directory — they never appear in the list. '
         . 'Turn a rule off or delete it to stop that check. '
         . 'Inactive rules are ignored but kept for later.';
 }
@@ -86,6 +106,8 @@ function profile_catalog_admin_hard_rule_type_help_html(string $type): string
     return match ($type) {
         'gender_looking_for' => '<p>Hides people where gender and looking-for don&apos;t match both ways.</p>'
             . '<p><strong>Example:</strong> you are a man looking for women — a woman looking for men appears; a woman looking for women does not.</p>',
+        'age_range' => '<p>Hides people whose age is outside your min–max age slider on Profile.</p>'
+            . '<p><strong>Example:</strong> you want 30–45 and they are 28 — hidden from your Directory.</p>',
         'distance' => '<p>Hides people farther away than each viewer&apos;s distance slider on Profile.</p>'
             . '<p><strong>Example:</strong> your max is 50 km and they live 120 km away — hidden from your Directory.</p>',
         'user_never' => '<p>Hides anyone who has a trait you marked <strong>Deal breaker</strong> (red) on Profile.</p>'
@@ -127,13 +149,12 @@ function profile_catalog_admin_compat_intro(): string
 function profile_catalog_admin_component_help_map(): array
 {
     return [
-        'age' => 'Compares their age to your min–max age slider on Profile. '
-            . 'Inside your range = full score (1.0). Outside your range = lower score (0.3) — they can still appear in the Directory, just ranked lower. '
-            . 'Example: you want 30–45 and they are 42 → strong age score.',
+        'age' => 'Legacy scoring note: age is now enforced by the <strong>Within age range</strong> hard rule (Gender, age &amp; distance). '
+            . 'Members set min–max on Profile; people outside that range are hidden when the rule is active.',
         'match_prefer_overlap' => 'Checks your Prefer and Prefer not buttons against their profile. '
             . 'Example: you Prefer “Fitness” — if they marked Fitness under Me, this part scores well. '
             . 'Prefer not “Smoker” — score is better if they did not mark Smoker. '
-            . 'Essential and Deal breaker hiding is controlled by the Essential / Never matching rules (when active).',
+            . 'Essential and Deal breaker hiding is controlled by the Essential / Never hard rules (when active).',
         'lifestyle_alignment' => 'Combines fields like activity level, homebody/outgoing, and personality. '
             . 'Example: both “moderate” activity and similar lifestyle pattern → higher match %.',
         'interests' => 'Counts shared interest chips. '

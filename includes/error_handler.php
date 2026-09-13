@@ -56,7 +56,7 @@ function app_wants_json_response(): bool
     }
 
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
-    return in_array($script, ['nearest_suburb.php', 'reveal_username.php', 'member_profile_expand.php', 'profile_match_summary.php'], true)
+    return in_array($script, ['nearest_suburb.php', 'reveal_username.php', 'member_profile_expand.php'], true)
         || str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/api/');
 }
 

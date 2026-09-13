@@ -22,35 +22,31 @@
 - Tables: `messenger_swaps`, `messenger_swap_entries`, `user_messenger_handles`.
 - Removed: preset messages, meetups, handoffs, `messages.php`, `meetup.php`.
 
-## Directory profiles & Summary
+## Directory profiles
 
-- Cards show **View profile** (not auto trait teaser). Expand loads traits via `member_profile_expand.php` — plain list, **no signal dots**.
-- **Summary** button (Directory only, someone else): lazy AI via `profile_match_summary.php` → `includes/profile_summary_ai.php`. Cache table `profile_match_summaries`. Rate limit 5/hour; cached repeats free.
-- Optional `DEEPSEEK_API_KEY`; PHP fallback sentences if unset or API fails.
-- **Admin → Dashboard → AI features** toggles DeepSeek per feature (`app_settings` table, `migration_ai_settings.sql`). Off = fallbacks only.
+- Cards show **Show details** / **Hide details** (not auto trait teaser). Expand loads traits via `member_profile_expand.php` — plain list, **no signal dots**.
+- **Admin → Dashboard → AI features** toggles DeepSeek for Profile fields suggestions (`app_settings` table, `migration_ai_settings.sql`). Off = heuristic fallback.
 
-## Profile matching (admin)
+## Hard rules (admin)
 
-- Page: **Admin → Matching** (`admin/profile_matching.php`). Help text lives in `includes/profile_catalog_admin_help.php`.
-- One **Matching rules** list in `profile_matching_rules` — a rule can score (weight), hide, or both. Old `profile_score_components` / `profile_hard_rules` tables are still seeded for fallback; runtime prefers the unified table.
-- **Compatibility rules** stay per-field (exact / matrix / ordinal) and change match % only.
-- Site toggle: **Enable Match % and profile matching** (`profile_matching_settings`). Off = no %, no matching hide, no Best match sort.
-- After adding or renaming fields/options on **Profile fields**, tick the field on a scoring rule and update clash-pair slugs if needed.
-- Saving a field or option runs AI suggestions (`includes/profile_field_ai.php`, DeepSeek + heuristic fallback). The field/option edit grid lists matching and compatibility rules that use that field.
-- Addable rule types: **Field score** and **Field clash**. Gender, distance, Essential, Never, age, and Prefer overlap are seeded singletons.
-- Active scoring weights must sum to **1.000**. Hide-only rules (weight 0) are exempt.
-- Full algorithm and admin steps: **[MATCHING.md](MATCHING.md)**.
-- **Import / export** — each admin page plus Dashboard (**all admin data**) via `admin/import_export.php` + `includes/admin_import_export.php`. JSON format `sandgroper-admin` v1. Users files omit passwords, TOTP, and messenger handles. User import updates existing usernames only. SQL **Download backup** remains the full-database dump.
+- Page: **Admin → Hard rules** (`admin/profile_matching.php`). Help text lives in `includes/profile_catalog_admin_help.php`.
+- Runtime filter uses **`profile_hard_rules`** only (`includes/directory_prefs.php` + `includes/profile_hard_rules.php`). Always on — no match %, no ranking sort.
+- Seeded types: gender/looking-for, age range, distance, Essential, Deal breaker, plus default children clash. Add **field clash** rules for option pairs.
+- After adding or renaming options on **Profile fields**, update clash-pair slugs on Hard rules if needed.
+- Saving a field or option runs AI suggestions (`includes/profile_field_ai.php`, DeepSeek + heuristic fallback). The field/option edit grid lists hard rules that reference that field.
+- Legacy tables (`profile_matching_rules`, `profile_compat_rules`, `profile_matching_settings`) may remain in DB but are not used for the member Directory.
+- Full reference: **[MATCHING.md](MATCHING.md)**.
+- **Import / export** — matching section exports/imports `hard_rules` only (version 2). Users files omit passwords, TOTP, and messenger handles.
 
 ## Distance preference
 
-- Stored as `pref_distance_km` (5–5000). UI slider is **exponential** — fine control nearby, coarse at long range (`includes/distance.php` + `assets/script.js`). Default hide is the `distance` matching rule (can be turned off).
+- Stored as `pref_distance_km` (5–5000). UI slider is **exponential** — fine control nearby, coarse at long range (`includes/distance.php` + `assets/script.js`). Enforced by the `distance` hard rule (can be deactivated in admin).
 
 ## Deploy (live upgrade)
 
 1. Backup
 2. `tools/wipe_non_admin_users.php` (optional fresh start)
-3. Migrations (skip applied): `migration_user_totp.sql`, `migration_login_totp_optional.sql`, `migration_profile_score_age_component.sql`, `migration_profile_hard_rules_defaults.sql`, `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, `migration_messenger_swap.sql`, `migration_user_messenger_handles.sql`, `migration_profile_match_prefer_not.sql`, `migration_profile_match_summaries.sql`, `migration_ai_settings.sql`, plus any older profile migrations
+3. Migrations (skip applied): `migration_user_totp.sql`, `migration_login_totp_optional.sql`, `migration_profile_score_age_component.sql`, `migration_profile_hard_rules_defaults.sql`, `migration_hard_rules_age_range.sql` (existing installs), `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, `migration_messenger_swap.sql`, `migration_user_messenger_handles.sql`, `migration_profile_match_prefer_not.sql`, `migration_ai_settings.sql`, plus any older profile migrations
 4. Upload code; bump `ASSET_VERSION` when CSS/JS change
 5. Admin TOTP enroll if needed
 6. `migration_drop_recovery_words.sql`
@@ -63,8 +59,9 @@
 | TOTP | `includes/totp.php`, `includes/totp_ui.php`, `totp_enroll.php` |
 | Messenger profile | `includes/user_messenger.php`, `includes/messenger_profile_fields.php` |
 | Swap | `includes/messenger_swap.php`, `swap.php`, `reveal_username.php` |
-| Profile expand / Summary | `includes/profile_fields.php`, `member_profile_expand.php`, `profile_match_summary.php`, `includes/profile_summary_ai.php` |
-| Matching | `admin/profile_matching.php`, `includes/matching.php`, `includes/profile_matching_rules.php`, `includes/profile_catalog_admin_help.php` |
+| Profile expand | `includes/profile_fields.php`, `member_profile_expand.php` |
+| Hard rules / Directory | `admin/profile_matching.php`, `includes/directory_prefs.php`, `includes/profile_hard_rules.php`, `directory.php` |
+| Blocks | `matches.php?tab=blocks`, `user_block()` / `user_unblock()` / `user_blocked_list()` in `includes/functions.php` |
 | Admin import / export | `admin/import_export.php`, `includes/admin_import_export.php`, `admin/_import_export_panel.php` |
 | AI toggles | `includes/ai_settings.php`, `admin/index.php#ai-settings` |
 | Distance slider | `includes/distance.php`, `assets/script.js` |
@@ -86,7 +83,6 @@
 - `PREF_DISTANCE_MIN_KM` (5), `PREF_DISTANCE_MAX_KM` (5000)
 - `ADMIN_IMPORT_RATE_LIMIT` (10/hour), `ADMIN_IMPORT_MAX_BYTES` (8 MB)
 - `ADMIN_FIELD_AI_RATE_LIMIT` (20/hour) for field matching suggestions
-- `PROFILE_SUMMARY_RATE_LIMIT`, `PROFILE_SUMMARY_RATE_WINDOW`, `PROFILE_SUMMARY_MAX_WORDS`
 - `HANDOFF_ENCRYPTION_KEY` in config.local — AES-256-GCM for TOTP secrets, swap payloads, and profile messenger handles
 
 ## Data security model
@@ -98,4 +94,4 @@
 
 ## Legacy / unused DB columns
 
-- `users.profile_summary*`, `profile_card_mode`, `user_card_profile_fields` — not used by current Summary feature (uses `profile_match_summaries` instead).
+- `users.profile_summary*`, `profile_card_mode`, `user_card_profile_fields`, `profile_match_summaries` — leftover from removed Directory Summary feature.

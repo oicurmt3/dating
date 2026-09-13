@@ -29,13 +29,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$username, $user['id']]);
         $target = $stmt->fetch();
         if ($target) {
-            db()->prepare('INSERT IGNORE INTO blocks (blocker_id, blocked_id) VALUES (?, ?)')
-                ->execute([$user['id'], $target['id']]);
-            flash_set('success', 'User blocked.');
+            user_block((int) $user['id'], (int) $target['id']);
+            flash_set('success', 'User blocked. Manage your list on Dashboard → Blocked.');
         } else {
             flash_set('error', 'User not found.');
         }
-        redirect('profile.php');
+        redirect('profile.php#block-user');
     } elseif ($action === 'report') {
         $username = trim($_POST['username'] ?? '');
         $reason = $_POST['reason'] ?? 'other';
@@ -256,8 +255,9 @@ ob_start();
 </div>
 <script src="<?= e(APP_PATH) ?>/assets/qrcode.min.js?v=<?= e(ASSET_VERSION) ?>"></script>
 
-<div class="card">
+<div class="card" id="block-user">
     <h2>Block a user</h2>
+    <p class="muted">Blocked people disappear from your Directory. Unblock them from <a href="<?= e(APP_PATH) ?>/matches.php?tab=blocks">Dashboard → Blocked</a>.</p>
     <form method="post">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="block">

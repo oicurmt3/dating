@@ -1,6 +1,6 @@
 # Sandgroper Date
 
-A private, no-email dating web app for Western Australia. Members browse a compatibility-ranked Directory, send match requests, and — when ready — mutually swap WhatsApp or Signal usernames (encrypted, 24-hour visibility, TOTP-gated reveal).
+A private, no-email dating web app for Western Australia. Members browse a hard-rule-filtered Directory with preference tally chips, send match requests, and — when ready — mutually swap WhatsApp or Signal usernames (encrypted, 24-hour visibility, TOTP-gated reveal).
 
 Production URL: `https://sandgroper.net/date/`
 
@@ -12,11 +12,12 @@ Source: [github.com/oicurmt3/dating](https://github.com/oicurmt3/dating) — dep
 
 - **No email or phone numbers** — registration uses username + password + authenticator app (TOTP); login is password-only with optional TOTP in Profile settings
 - **Structured profiles** — Me toggles and match preferences (No preference → Prefer → Essential → Prefer not → Deal breaker) across a configurable field catalog
-- **Compatibility scoring** — weighted match % from a single **Matching rules** list (age, Prefer overlap, lifestyle, interests, personality, behavioural, advanced)
-- **Directory** — hide via matching rules (gender, distance, Essential, Never, field clashes), sort by best match or nearest; max distance 5–5000 km
-- **Expandable profile cards** — tap **View profile** for traits; optional lazy **Summary** on Directory expand (AI with PHP fallback, click-only)
+- **Hard rules** — always filter the Directory (gender, distance, Essential, Deal breaker, field clashes)
+- **Preference highlights** — green / blue / amber tally chips on cards; coloured Me-value chips when expanded
+- **Directory** — sort by Active (default), New, or Nearest; max distance 5–5000 km
+- **Expandable profile cards** — tap **Show details** / **Hide details** for traits
 - **Messenger usernames** — optional encrypted storage on Profile; mutual swap with 24h window; TOTP required to reveal partner username
-- **Admin panel** — users, reports, profile catalog, **Matching** (site toggle + unified rules + compatibility), JSON import/export per section or all admin data, SQL backups, demo/test seed
+- **Admin panel** — users, reports, profile catalog, **Hard rules**, JSON import/export per section or all admin data, SQL backups, demo/test seed
 
 ---
 
@@ -29,7 +30,7 @@ Source: [github.com/oicurmt3/dating](https://github.com/oicurmt3/dating) — dep
 | Frontend | Vanilla HTML, CSS, JavaScript |
 | Hosting | cPanel + HTTPS (`.htaccess` forces SSL) |
 | Maps / locality | WA SLIP Localities API + bundled centroid data |
-| Optional AI | DeepSeek API for Directory Summary + admin field suggestions; per-feature toggles on Admin dashboard |
+| Optional AI | DeepSeek API for admin field suggestions; toggle on Admin dashboard |
 
 No framework, no npm build step. Upload PHP/CSS/JS directly to the server.
 
@@ -44,7 +45,6 @@ date/
 ├── totp_enroll.php            # One-time admin TOTP after deploy
 ├── swap.php                   # Messenger username swap
 ├── reveal_username.php        # TOTP-gated reveal API
-├── profile_match_summary.php  # Lazy Summary API (Directory expand)
 ├── member_profile_expand.php  # Profile trait HTML fragment
 ├── directory.php              # Browse matches
 ├── profile.php                # Edit profile + messenger usernames + authenticator
@@ -55,12 +55,12 @@ date/
 ├── assets/                    # style.css, script.js, qrcode.min.js
 ├── includes/                  # App logic (not web-accessible)
 │   ├── bootstrap.php
-│   ├── matching.php           # Hide + score pipeline
-│   ├── profile_matching_rules.php
+│   ├── directory_prefs.php    # Hard-rule filter, tally, sort
+│   ├── matching.php           # Thin wrappers for legacy callers
 │   ├── admin_import_export.php
 │   ├── totp.php
 │   ├── user_messenger.php
-│   ├── profile_summary_ai.php
+│   ├── deepseek.php
 │   ├── distance.php
 │   └── config.local.php       # Secrets (not in git)
 ├── migration_*.sql            # Incremental DB upgrades
@@ -94,7 +94,7 @@ Edit `includes/config.local.php`:
 - `HANDOFF_ENCRYPTION_KEY` — encrypts TOTP secrets, swap payloads, and profile messenger handles
 - `RECOVERY_HMAC_SECRET` — activity banner cookie signing
 - `SETUP_TOKEN` — for one-time first admin at `setup.php?token=...`
-- `DEEPSEEK_API_KEY` (optional) — AI text for Directory Summary and Profile fields suggestions; toggle each on Admin dashboard
+- `DEEPSEEK_API_KEY` (optional) — AI text for Profile fields suggestions; toggle on Admin dashboard
 - `LOG_DIR` (optional) — path **outside** `public_html` for `app.log`
 
 ### 3. First admin
@@ -109,7 +109,7 @@ Point the site at the `date/` folder. Ensure `includes/` is blocked (`.htaccess`
 
 ## Upgrading an existing database
 
-See **[DEPLOY.md](DEPLOY.md)** for migration order (including `profile_matching_rules`, `user_messenger_handles`, `profile_match_summaries`), smoke tests, and cron setup.
+See **[DEPLOY.md](DEPLOY.md)** for migration order (including `profile_matching_rules`, `user_messenger_handles`), smoke tests, and cron setup.
 
 ---
 
@@ -153,8 +153,8 @@ Seeded test accounts use password `TestProfile2026!` and shared TOTP secret `JBS
 
 **Access controls**
 
-- CSRF on all POST forms (including Summary API); session idle/max 30 minutes
-- Rate limits on login, TOTP, register, swap submit, match requests, and profile Summary (5/hour)
+- CSRF on all POST forms; session idle/max 30 minutes
+- Rate limits on login, TOTP, register, swap submit, and match requests
 - `.htaccess` blocks `includes/`, `tools/`, `backups/`, `logs/`, `data/`, all `.sql`/`.log`/`.md`/`.bak` files, and dotfiles; HSTS enabled
 - Seed backups and error logs also self-protect with a `Require all denied` `.htaccess` in their folder
 - `config.local.php` must never be committed; never upload real DB dumps to the webroot

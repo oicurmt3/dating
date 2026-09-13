@@ -195,52 +195,63 @@ function render_match_sliders_section(array $user): void
     <?php
 }
 
-function render_match_badge(int $score): void
+function render_pref_tally_chips(array $tally): void
 {
-    $class = 'match-badge';
-    if ($score >= 80) {
-        $class .= ' match-high';
-    } elseif ($score >= 60) {
-        $class .= ' match-mid';
-    } else {
-        $class .= ' match-low';
+    $items = [
+        'hard' => ['class' => 'pref-tally-hard', 'label' => 'Essential matches'],
+        'prefer' => ['class' => 'pref-tally-prefer', 'label' => 'Prefer matches'],
+        'prefer_not' => ['class' => 'pref-tally-prefer-not', 'label' => 'Prefer not matches'],
+    ];
+    foreach ($items as $key => $meta) {
+        $count = (int) ($tally[$key] ?? 0);
+        if ($count <= 0) {
+            continue;
+        }
+        echo '<span class="pref-tally-chip ' . e($meta['class']) . '" title="' . e($meta['label']) . '" aria-label="' . e($count . ' ' . $meta['label']) . '">' . $count . '</span>';
     }
-    echo '<span class="' . e($class) . '">' . $score . '% match</span>';
 }
 
-function render_distance_badge(?float $km): void
+function directory_pref_tally_has_any(array $tally): bool
 {
-    echo '<span class="distance-badge">' . e(format_distance_km($km)) . '</span>';
+    return ($tally['hard'] ?? 0) > 0
+        || ($tally['prefer'] ?? 0) > 0
+        || ($tally['prefer_not'] ?? 0) > 0;
+}
+
+function render_directory_card_meta(array $u, bool $preview = false): void
+{
+    $ageGender = (int) ($u['age'] ?? 0) . (($u['gender'] ?? '') === 'female' ? 'F' : 'M');
+    $suburb = (string) ($u['suburb'] ?? '');
+    $location = e($suburb);
+    if (!$preview) {
+        $km = $u['distance_km'] ?? null;
+        if ($km !== null) {
+            $location .= ' (' . e(format_distance_km($km)) . ')';
+        }
+    }
+    $tally = $u['pref_tally'] ?? ['hard' => 0, 'prefer' => 0, 'prefer_not' => 0];
+    ?>
+    <div class="meta user-card-meta">
+        <?= e($ageGender) ?> · <?= $location ?><?php if (!$preview && directory_pref_tally_has_any($tally)): ?> · <span class="user-card-tally"><?php
+            render_pref_tally_chips($tally);
+        ?></span><?php endif; ?>
+    </div>
+    <?php
 }
 
 function render_public_profile_field_value_html(array $candidate, array $viewer, string $field): string
 {
+    $matchPrefs = $viewer['match_options'] ?? [];
+    if ($matchPrefs === [] && (int) ($viewer['id'] ?? 0) > 0) {
+        $matchPrefs = profile_load_match_option_prefs((int) $viewer['id']);
+    }
     $parts = [];
     foreach (profile_public_self_slugs($candidate, $field) as $slug) {
-        $parts[] = '<span class="profile-public-option">' . e(profile_option_label($field, $slug)) . '</span>';
+        $chipClass = directory_option_chip_class($matchPrefs, $field, $slug);
+        $class = 'profile-public-option' . ($chipClass !== null ? ' ' . $chipClass : '');
+        $parts[] = '<span class="' . e($class) . '">' . e(profile_option_label($field, $slug)) . '</span>';
     }
     return implode(', ', $parts);
-}
-
-function render_profile_match_summary_block(array $candidate, array $viewer): void
-{
-    if ((int) ($viewer['id'] ?? 0) === (int) ($candidate['id'] ?? 0)) {
-        return;
-    }
-    $targetId = (int) ($candidate['id'] ?? 0);
-    if ($targetId <= 0) {
-        return;
-    }
-    ?>
-    <div class="profile-summary-block">
-        <button type="button"
-            class="btn btn-secondary btn-sm profile-summary-btn"
-            data-target-id="<?= $targetId ?>">
-            Summary
-        </button>
-        <div class="profile-summary-result muted" aria-live="polite" hidden></div>
-    </div>
-    <?php
 }
 
 function render_public_profile_field_rows(array $fields, array $candidate, array $viewer): void
@@ -258,8 +269,6 @@ function render_public_profile_field_rows(array $fields, array $candidate, array
 
 function render_public_profile_expand_body(array $candidate, array $viewer): void
 {
-    render_profile_match_summary_block($candidate, $viewer);
-
     $core = profile_core_fields();
     $advanced = profile_advanced_fields();
     $hasCore = false;
@@ -299,10 +308,8 @@ function render_public_profile_expand_body(array $candidate, array $viewer): voi
 function render_profile_expand_trigger(array $user, bool $preview = false): void
 {
     $userId = (int) ($user['id'] ?? 0);
-    $teaser = $preview ? '' : 'View profile';
-    if ($preview && profile_public_display_has_any($user)) {
-        $teaser = 'View profile';
-    } elseif ($preview) {
+    $teaser = 'Show details';
+    if ($preview && !profile_public_display_has_any($user)) {
         $teaser = 'No highlights yet — turn on Me toggles below.';
     }
     ?>
@@ -342,23 +349,15 @@ function render_profile_highlights(array $user, bool $showEmptyHint = false, boo
 function render_directory_user_card(array $u, array $options = []): void
 {
     $preview = (bool) ($options['preview'] ?? false);
-    $sort = (string) ($options['sort'] ?? 'match');
+    $sort = (string) ($options['sort'] ?? 'active');
     $cardClass = 'card user-card' . ($preview ? ' user-card-preview' : '');
     $userId = (int) ($u['id'] ?? 0);
     ?>
     <div class="<?= e($cardClass) ?>" data-user-id="<?= $userId ?>">
         <div class="user-card-header">
             <h3><?= e($u['username']) ?></h3>
-            <?php if (!$preview): ?>
-            <div class="user-card-badges">
-                <?php if (profile_matching_enabled() && isset($u['match_score'])): ?>
-                <?php render_match_badge((int) $u['match_score']); ?>
-                <?php endif; ?>
-                <?php render_distance_badge($u['distance_km'] ?? null); ?>
-            </div>
-            <?php endif; ?>
         </div>
-        <div class="meta"><?= (int) $u['age'] ?><?= e(($u['gender'] ?? '') === 'female' ? 'F' : 'M') ?> · <?= e($u['suburb']) ?></div>
+        <?php render_directory_card_meta($u, $preview); ?>
         <?php render_profile_expand_trigger($u, $preview); ?>
         <?php if (!$preview): ?>
         <?php
@@ -400,7 +399,7 @@ function render_public_profile_preview(array $user): void
     ?>
     <section class="profile-section public-preview-section">
         <h2 class="section-title">Public preview</h2>
-        <p class="muted">How your profile looks to others. Tap <strong>View profile</strong> to expand traits. Others see a <strong>Summary</strong> button (not shown here) when they expand your card in the Directory.</p>
+        <p class="muted">How your profile looks to others. Tap <strong>Show details</strong> to expand traits.</p>
         <div class="public-preview-frame">
             <?php render_directory_user_card($user, ['preview' => true]); ?>
         </div>

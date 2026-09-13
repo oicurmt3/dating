@@ -102,6 +102,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         flash_set('error', $result['error'] ?? 'Could not create option.');
         redirect('admin/profile_fields.php?field=' . urlencode($fieldKey));
+    } elseif ($action === 'batch_create_options') {
+        $fieldKey = trim((string) ($_POST['field_key'] ?? ''));
+        $batchText = (string) ($_POST['options_batch'] ?? '');
+        $result = profile_catalog_admin_batch_create_options($fieldKey, $batchText);
+        if ($result['ok']) {
+            audit_log($adminId, 'profile_option_batch_create', 'profile_option', 0);
+            if ($fieldKey !== '' && function_exists('profile_field_ai_refresh')) {
+                profile_field_ai_refresh($fieldKey);
+            }
+            $msg = 'Imported ' . (int) ($result['created'] ?? 0) . ' option(s).';
+            $batchErrors = $result['errors'] ?? [];
+            if (is_array($batchErrors) && $batchErrors !== []) {
+                $msg .= ' Skipped: ' . implode(' ', $batchErrors);
+            }
+            flash_set($batchErrors === [] ? 'success' : 'info', $msg);
+        } else {
+            flash_set('error', $result['error'] ?? 'Could not import options.');
+        }
+        redirect('admin/profile_fields.php?field=' . urlencode($fieldKey));
     } elseif ($action === 'update_option') {
         $id = (int) ($_POST['id'] ?? 0);
         $fieldKey = trim((string) ($_POST['field_key'] ?? ''));
@@ -126,7 +145,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = profile_catalog_admin_delete_option($id);
         if ($result['ok']) {
             audit_log($adminId, 'profile_option_delete', 'profile_option', $id);
-            flash_set('success', 'Option deleted.');
+            $msg = 'Option deleted.';
+            $removedProfiles = (int) ($result['removed_profiles'] ?? 0);
+            $removedPrefs = (int) ($result['removed_prefs'] ?? 0);
+            if ($removedProfiles > 0 || $removedPrefs > 0) {
+                $msg .= ' Removed ' . $removedProfiles . ' profile choice(s) and ' . $removedPrefs . ' match preference(s).';
+            }
+            flash_set('success', $msg);
         } else {
             flash_set('error', $result['error'] ?? 'Could not delete option.');
         }
@@ -268,6 +293,13 @@ ob_start();
                                 <input type="text" name="label" value="<?= e($f['label']) ?>" required maxlength="100">
                             </div>
                             <div class="form-group">
+                                <label>Type</label>
+                                <select name="field_type">
+                                    <option value="enum"<?= ($f['field_type'] ?? '') === 'enum' ? ' selected' : '' ?>>Enum (Me + match modes)</option>
+                                    <option value="chip"<?= ($f['field_type'] ?? '') === 'chip' ? ' selected' : '' ?>>Chip (multi-select)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
                                 <label>Tier</label>
                                 <select name="tier">
                                     <option value="core"<?= $f['tier'] === 'core' ? ' selected' : '' ?>>Core</option>
@@ -370,6 +402,26 @@ ob_start();
         <button type="submit" class="btn btn-primary btn-sm">Add option</button>
     </form>
 
+    <details class="section-divider option-batch-import">
+        <summary><strong>Batch import options</strong></summary>
+        <form method="post" class="profile-admin-form">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="batch_create_options">
+            <input type="hidden" name="field_key" value="<?= e($manageField) ?>">
+            <div class="form-group">
+                <label for="options_batch">One option per line</label>
+                <textarea id="options_batch" name="options_batch" rows="8" placeholder="Non-smoker: none&#10;Social smoker&#10;Regular smoker: regular"></textarea>
+            </div>
+            <p class="admin-field-hint admin-field-hint--below">
+                Use <code>Label</code> for an auto slug, or <code>Label: slug</code> when you need a specific slug
+                (lowercase letters, numbers, underscores; must start with a letter).
+                Blank lines and lines starting with <code>#</code> are ignored.
+                Duplicate slugs in the database are skipped; auto slugs get a numeric suffix if needed.
+            </p>
+            <button type="submit" class="btn btn-primary btn-sm">Import options</button>
+        </form>
+    </details>
+
     <div class="section-divider">
         <div class="table-scroll">
         <table class="data-table data-table--profile-options">
@@ -445,17 +497,19 @@ ob_start();
                             <?= (int) $opt['active'] ? 'Hide' : 'Unhide' ?>
                         </button>
                         <?php
-                        $optInUse = profile_catalog_admin_option_in_use($manageField, $opt['value_slug']);
-                        $deleteConfirm = $optInUse
-                            ? 'Delete this option? Users who selected it will have that choice removed from their profiles.'
-                            : 'Delete this option?';
+                        $deleteConfirm = profile_catalog_admin_option_delete_confirm_message(
+                            $manageField,
+                            (string) $opt['value_slug'],
+                            (string) $opt['label']
+                        );
+                        $optInUse = profile_catalog_admin_option_in_use($manageField, (string) $opt['value_slug']);
                         ?>
                         <form method="post" class="inline-form">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="delete_option">
                             <input type="hidden" name="id" value="<?= (int) $opt['id'] ?>">
                             <input type="hidden" name="field_key" value="<?= e($manageField) ?>">
-                            <button type="submit" class="btn btn-danger btn-sm" data-confirm="<?= e($deleteConfirm) ?>">Delete</button>
+                            <button type="submit" class="btn btn-danger btn-sm" data-confirm="<?= e($deleteConfirm) ?>"<?= $optInUse ? ' title="In use — confirm to delete and remove member data"' : '' ?>>Delete</button>
                         </form>
                         <?php endif; ?>
                     </div>

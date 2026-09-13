@@ -35,20 +35,44 @@ function profile_catalog_admin_field_in_use(string $fieldKey): bool
     return (bool) $stmt->fetch();
 }
 
+/** @return array{profiles:int,prefs:int} */
+function profile_catalog_admin_option_usage_counts(string $fieldKey, string $valueSlug): array
+{
+    $profiles = db()->prepare(
+        'SELECT COUNT(*) FROM user_profile_values WHERE field_key = ? AND value_slug = ?'
+    );
+    $profiles->execute([$fieldKey, $valueSlug]);
+    $prefs = db()->prepare(
+        'SELECT COUNT(*) FROM user_match_option_prefs WHERE field_key = ? AND value_slug = ?'
+    );
+    $prefs->execute([$fieldKey, $valueSlug]);
+    return [
+        'profiles' => (int) $profiles->fetchColumn(),
+        'prefs' => (int) $prefs->fetchColumn(),
+    ];
+}
+
 function profile_catalog_admin_option_in_use(string $fieldKey, string $valueSlug): bool
 {
-    $stmt = db()->prepare(
-        'SELECT 1 FROM user_profile_values WHERE field_key = ? AND value_slug = ? LIMIT 1'
-    );
-    $stmt->execute([$fieldKey, $valueSlug]);
-    if ($stmt->fetch()) {
-        return true;
+    $usage = profile_catalog_admin_option_usage_counts($fieldKey, $valueSlug);
+    return $usage['profiles'] > 0 || $usage['prefs'] > 0;
+}
+
+function profile_catalog_admin_option_delete_confirm_message(string $fieldKey, string $valueSlug, string $label): string
+{
+    $usage = profile_catalog_admin_option_usage_counts($fieldKey, $valueSlug);
+    if ($usage['profiles'] === 0 && $usage['prefs'] === 0) {
+        return 'Delete option "' . $label . '"?';
     }
-    $stmt = db()->prepare(
-        'SELECT 1 FROM user_match_option_prefs WHERE field_key = ? AND value_slug = ? LIMIT 1'
-    );
-    $stmt->execute([$fieldKey, $valueSlug]);
-    return (bool) $stmt->fetch();
+    $parts = [];
+    if ($usage['profiles'] > 0) {
+        $parts[] = $usage['profiles'] . ' profile choice' . ($usage['profiles'] === 1 ? '' : 's');
+    }
+    if ($usage['prefs'] > 0) {
+        $parts[] = $usage['prefs'] . ' match preference' . ($usage['prefs'] === 1 ? '' : 's');
+    }
+    return 'WARNING: "' . $label . '" is in use (' . implode(', ', $parts) . '). '
+        . 'Delete anyway? Those stored values will be removed from member profiles.';
 }
 
 function profile_catalog_admin_active_core_count(?string $excludeFieldKey = null): int
@@ -101,11 +125,41 @@ function profile_catalog_admin_fetch_option(int $id): ?array
     return $row ?: null;
 }
 
+function profile_catalog_admin_normalize_field_type(string $type): string
+{
+    return $type === 'chip' ? 'chip' : 'enum';
+}
+
+function profile_catalog_admin_ensure_enum_field_setup(string $fieldKey): void
+{
+    $stmt = db()->prepare(
+        'SELECT 1 FROM profile_field_options WHERE field_key = ? AND value_slug = ? LIMIT 1'
+    );
+    $stmt->execute([$fieldKey, 'prefer_not_say']);
+    if (!$stmt->fetch()) {
+        db()->prepare(
+            'INSERT INTO profile_field_options (field_key, value_slug, label, sort_order, active, is_sentinel)
+             VALUES (?, ?, ?, 99, 1, 1)'
+        )->execute([$fieldKey, 'prefer_not_say', 'Prefer not to say']);
+    }
+    $stmt = db()->prepare('SELECT 1 FROM profile_compat_rules WHERE field_key = ? LIMIT 1');
+    $stmt->execute([$fieldKey]);
+    if (!$stmt->fetch()) {
+        db()->prepare(
+            'INSERT INTO profile_compat_rules (field_key, rule_type, config_json, priority) VALUES (?, ?, ?, 0)'
+        )->execute([
+            $fieldKey,
+            'exact',
+            json_encode(['match_score' => 1.0, 'mismatch_score' => 0.4, 'sentinel_score' => 0.5], JSON_THROW_ON_ERROR),
+        ]);
+    }
+}
+
 function profile_catalog_admin_create_field(array $data): array
 {
     $fieldKey = trim((string) ($data['field_key'] ?? ''));
     $label = trim((string) ($data['label'] ?? ''));
-    $fieldType = ($data['field_type'] ?? '') === 'chip' ? 'chip' : 'enum';
+    $fieldType = profile_catalog_admin_normalize_field_type((string) ($data['field_type'] ?? ''));
     $tier = ($data['tier'] ?? '') === 'advanced' ? 'advanced' : 'core';
     $sortOrder = (int) ($data['sort_order'] ?? 0);
     $maxSelections = max(0, (int) ($data['max_selections'] ?? 0));
@@ -127,18 +181,7 @@ function profile_catalog_admin_create_field(array $data): array
     )->execute([$fieldKey, $label, $fieldType, $tier, $sortOrder, $maxSelections, $allowMatch]);
 
     if ($fieldType === 'enum') {
-        db()->prepare(
-            'INSERT INTO profile_field_options (field_key, value_slug, label, sort_order, active, is_sentinel)
-             VALUES (?, ?, ?, 99, 1, 1)'
-        )->execute([$fieldKey, 'prefer_not_say', 'Prefer not to say']);
-        db()->prepare(
-            'INSERT INTO profile_compat_rules (field_key, rule_type, config_json, priority)
-             VALUES (?, ?, ?, 0)'
-        )->execute([
-            $fieldKey,
-            'exact',
-            json_encode(['match_score' => 1.0, 'mismatch_score' => 0.4, 'sentinel_score' => 0.5], JSON_THROW_ON_ERROR),
-        ]);
+        profile_catalog_admin_ensure_enum_field_setup($fieldKey);
     }
 
     profile_catalog_clear_cache();
@@ -153,26 +196,35 @@ function profile_catalog_admin_update_field(string $fieldKey, array $data): arra
     }
 
     $label = trim((string) ($data['label'] ?? ''));
+    $fieldType = profile_catalog_admin_normalize_field_type(
+        (string) ($data['field_type'] ?? ($field['field_type'] ?? 'enum'))
+    );
     $tier = ($data['tier'] ?? '') === 'advanced' ? 'advanced' : 'core';
     $sortOrder = (int) ($data['sort_order'] ?? 0);
     $maxSelections = max(0, (int) ($data['max_selections'] ?? 0));
     $active = !empty($data['active']) ? 1 : 0;
     $allowMatch = !empty($data['allow_match_modes']) ? 1 : 0;
+    $oldType = (string) ($field['field_type'] ?? 'enum');
 
     if ($label === '') {
         return ['ok' => false, 'error' => 'Label is required.'];
     }
-    if ($active === 0
-        && ($field['field_type'] ?? '') === 'enum'
+
+    $wasCoreEnum = $oldType === 'enum'
         && ($field['tier'] ?? '') === 'core'
-        && profile_catalog_admin_active_core_count($fieldKey) < 1
-    ) {
+        && (int) ($field['active'] ?? 0) === 1;
+    $willBeCoreEnum = $fieldType === 'enum' && $tier === 'core' && $active === 1;
+    if ($wasCoreEnum && !$willBeCoreEnum && profile_catalog_admin_active_core_count($fieldKey) < 1) {
         return ['ok' => false, 'error' => 'At least one active core enum field is required.'];
     }
 
+    if ($fieldType === 'enum' && $oldType !== 'enum') {
+        profile_catalog_admin_ensure_enum_field_setup($fieldKey);
+    }
+
     db()->prepare(
-        'UPDATE profile_fields SET label=?, tier=?, sort_order=?, active=?, max_selections=?, allow_match_modes=? WHERE field_key=?'
-    )->execute([$label, $tier, $sortOrder, $active, $maxSelections, $allowMatch, $fieldKey]);
+        'UPDATE profile_fields SET label=?, field_type=?, tier=?, sort_order=?, active=?, max_selections=?, allow_match_modes=? WHERE field_key=?'
+    )->execute([$label, $fieldType, $tier, $sortOrder, $active, $maxSelections, $allowMatch, $fieldKey]);
 
     profile_catalog_clear_cache();
     return ['ok' => true];
@@ -210,6 +262,141 @@ function profile_catalog_admin_delete_field(string $fieldKey): array
     db()->prepare('DELETE FROM profile_fields WHERE field_key = ?')->execute([$fieldKey]);
     profile_catalog_clear_cache();
     return ['ok' => true];
+}
+
+function profile_catalog_admin_slug_from_label(string $label): string
+{
+    $slug = strtolower($label);
+    $slug = preg_replace('/[^a-z0-9]+/', '_', $slug) ?? '';
+    $slug = trim($slug, '_');
+    if ($slug === '') {
+        return 'option';
+    }
+    if (!preg_match('/^[a-z]/', $slug)) {
+        $slug = 'opt_' . $slug;
+    }
+    return mb_substr($slug, 0, 40);
+}
+
+function profile_catalog_admin_option_slug_taken(string $fieldKey, string $slug, array $pendingSlugs = []): bool
+{
+    if (in_array($slug, $pendingSlugs, true)) {
+        return true;
+    }
+    $stmt = db()->prepare('SELECT 1 FROM profile_field_options WHERE field_key = ? AND value_slug = ?');
+    $stmt->execute([$fieldKey, $slug]);
+    return (bool) $stmt->fetch();
+}
+
+function profile_catalog_admin_unique_option_slug(string $fieldKey, string $baseSlug, array $pendingSlugs): string
+{
+    $baseSlug = mb_substr(trim($baseSlug), 0, 40);
+    if ($baseSlug === '') {
+        $baseSlug = 'option';
+    }
+    $slug = $baseSlug;
+    $n = 2;
+    while (!profile_catalog_slug_valid($slug) || profile_catalog_admin_option_slug_taken($fieldKey, $slug, $pendingSlugs)) {
+        $suffix = '_' . $n;
+        $slug = mb_substr($baseSlug, 0, max(1, 40 - mb_strlen($suffix))) . $suffix;
+        $n++;
+        if ($n > 999) {
+            break;
+        }
+    }
+    return $slug;
+}
+
+/**
+ * @return array{label:string, slug:?string}|null
+ */
+function profile_catalog_admin_parse_option_batch_line(string $line): ?array
+{
+    $line = trim($line);
+    if ($line === '' || str_starts_with($line, '#')) {
+        return null;
+    }
+    if (str_contains($line, ':')) {
+        [$label, $slug] = array_map('trim', explode(':', $line, 2));
+        if ($label === '') {
+            return null;
+        }
+        return ['label' => $label, 'slug' => $slug !== '' ? $slug : null];
+    }
+    return ['label' => $line, 'slug' => null];
+}
+
+function profile_catalog_admin_batch_create_options(string $fieldKey, string $text): array
+{
+    $field = profile_catalog_admin_fetch_field($fieldKey);
+    if ($field === null) {
+        return ['ok' => false, 'error' => 'Field not found.'];
+    }
+    $lines = preg_split('/\r\n|\r|\n/', $text) ?: [];
+    $maxStmt = db()->prepare('SELECT COALESCE(MAX(sort_order), 0) FROM profile_field_options WHERE field_key = ?');
+    $maxStmt->execute([$fieldKey]);
+    $sortOrder = (int) $maxStmt->fetchColumn();
+
+    $pendingSlugs = [];
+    $toInsert = [];
+    $errors = [];
+    $lineNo = 0;
+
+    foreach ($lines as $line) {
+        $lineNo++;
+        $parsed = profile_catalog_admin_parse_option_batch_line((string) $line);
+        if ($parsed === null) {
+            continue;
+        }
+        $label = mb_substr(trim($parsed['label']), 0, 100);
+        if ($label === '') {
+            $errors[] = 'Line ' . $lineNo . ': label is required.';
+            continue;
+        }
+        $baseSlug = $parsed['slug'] !== null
+            ? strtolower(trim($parsed['slug']))
+            : profile_catalog_admin_slug_from_label($label);
+        if ($parsed['slug'] !== null && !profile_catalog_slug_valid($baseSlug)) {
+            $errors[] = 'Line ' . $lineNo . ': invalid slug "' . $baseSlug . '".';
+            continue;
+        }
+        $slug = profile_catalog_admin_unique_option_slug($fieldKey, $baseSlug, $pendingSlugs);
+        if (!profile_catalog_slug_valid($slug)) {
+            $errors[] = 'Line ' . $lineNo . ': could not derive a valid slug.';
+            continue;
+        }
+        if ($parsed['slug'] !== null && profile_catalog_admin_option_slug_taken($fieldKey, $slug, $pendingSlugs)) {
+            $errors[] = 'Line ' . $lineNo . ': slug "' . $slug . '" already exists.';
+            continue;
+        }
+        $sortOrder++;
+        $pendingSlugs[] = $slug;
+        $toInsert[] = ['label' => $label, 'slug' => $slug, 'sort_order' => $sortOrder];
+    }
+
+    if ($toInsert === [] && $errors === []) {
+        return ['ok' => false, 'error' => 'No options to import. Add one option per line.'];
+    }
+    if ($toInsert === []) {
+        return ['ok' => false, 'error' => implode(' ', $errors)];
+    }
+
+    $insert = db()->prepare(
+        'INSERT INTO profile_field_options (field_key, value_slug, label, sort_order, active, is_sentinel)
+         VALUES (?, ?, ?, ?, 1, 0)'
+    );
+    $created = 0;
+    foreach ($toInsert as $row) {
+        $insert->execute([$fieldKey, $row['slug'], $row['label'], $row['sort_order']]);
+        $created++;
+    }
+    profile_catalog_clear_cache();
+
+    return [
+        'ok' => true,
+        'created' => $created,
+        'errors' => $errors,
+    ];
 }
 
 function profile_catalog_admin_create_option(string $fieldKey, array $data): array
@@ -286,12 +473,33 @@ function profile_catalog_admin_delete_option(int $id): array
     if ((int) ($option['is_sentinel'] ?? 0) === 1) {
         return ['ok' => false, 'error' => 'Cannot delete the prefer-not-to-say sentinel option.'];
     }
-    if (profile_catalog_admin_option_in_use((string) $option['field_key'], (string) $option['value_slug'])) {
-        return ['ok' => false, 'error' => 'Option has user data. Deactivate instead.'];
+
+    $fieldKey = (string) $option['field_key'];
+    $valueSlug = (string) $option['value_slug'];
+    $usage = profile_catalog_admin_option_usage_counts($fieldKey, $valueSlug);
+
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('DELETE FROM user_profile_values WHERE field_key = ? AND value_slug = ?')
+            ->execute([$fieldKey, $valueSlug]);
+        $pdo->prepare('DELETE FROM user_match_option_prefs WHERE field_key = ? AND value_slug = ?')
+            ->execute([$fieldKey, $valueSlug]);
+        $pdo->prepare('DELETE FROM profile_field_options WHERE id = ?')->execute([$id]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        return ['ok' => false, 'error' => 'Could not delete option.'];
     }
-    db()->prepare('DELETE FROM profile_field_options WHERE id = ?')->execute([$id]);
+
     profile_catalog_clear_cache();
-    return ['ok' => true];
+    return [
+        'ok' => true,
+        'removed_profiles' => $usage['profiles'],
+        'removed_prefs' => $usage['prefs'],
+    ];
 }
 
 function profile_catalog_admin_fetch_components(): array
@@ -877,11 +1085,19 @@ function profile_catalog_admin_pairs_to_text(array $pairs): string
     return implode("\n", $lines);
 }
 
-function profile_catalog_admin_render_hard_rule_type_select(string $selectedType, string $formKey, string $layout = 'group'): void
-{
+function profile_catalog_admin_render_hard_rule_type_select(
+    string $selectedType,
+    string $formKey,
+    string $layout = 'group',
+    ?array $allowedTypes = null
+): void {
     $selectId = 'hard-type-' . preg_replace('/[^a-z0-9_-]/i', '-', $formKey);
+    $types = $allowedTypes ?? profile_hard_rule_types();
     $optionsHtml = '';
-    foreach (profile_hard_rule_types() as $type) {
+    foreach ($types as $type) {
+        if (!in_array($type, profile_hard_rule_types(), true)) {
+            continue;
+        }
         $sel = $type === $selectedType ? ' selected' : '';
         $optionsHtml .= '<option value="' . e($type) . '"' . $sel . '>' . e(profile_hard_rule_type_label($type)) . '</option>';
     }

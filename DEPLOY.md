@@ -15,7 +15,6 @@ Deploy to `https://sandgroper.net/date/` on cPanel.
    - `migration_messenger_swap.sql` (drops preset/meetup/handoff tables)
    - `migration_user_messenger_handles.sql` — **required** for Profile messenger username storage
    - `migration_profile_match_prefer_not.sql` — restores `prefer_not` on match option ENUM (if missing)
-   - `migration_profile_match_summaries.sql` — lazy AI Summary cache (Directory expand)
    - Older profile migrations as needed (`migration_profile_v2.sql`, `migration_profile_v3.sql`, `migration_profile_catalog.sql`, `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, etc.)
      - `migration_profile_matching_rules.sql` is **three statements**. Run each separately in phpMyAdmin if a multi-statement import fails (`CREATE TABLE`, then two `INSERT … ON DUPLICATE KEY UPDATE`).
 4. **Upload** all changed PHP/CSS/JS files. Hard-refresh after deploy (`ASSET_VERSION` in `includes/config.php`).
@@ -61,7 +60,7 @@ php -r "echo 'SETUP_TOKEN=' . bin2hex(random_bytes(32)) . PHP_EOL;"
 4. Set `SETUP_TOKEN` in `config.local.php` (see example file).
 5. Never commit `config.local.php`.
 6. Optional — `LOG_DIR` in `config.local.php`: absolute path **outside** `public_html` for error logs.
-7. Optional — `DEEPSEEK_API_KEY` for Directory **Summary** button AI text (PHP fallback works without it). Run `migration_ai_settings.sql` to enable per-feature AI toggles on **Admin → Dashboard**.
+7. Optional — `DEEPSEEK_API_KEY` for admin Profile fields suggestions (heuristic fallback works without it). Run `migration_ai_settings.sql` to enable the AI toggle on **Admin → Dashboard**.
 
 ## 2a. Scheduled maintenance (cron)
 
@@ -79,7 +78,7 @@ Upload all files to `public_html/date/` maintaining the folder structure.
 
 **Removed pages** (do not upload): `messages.php`, `meetup.php`, `check_reveal.php`, `admin/presets.php`
 
-**Key public endpoints**: `swap.php`, `reveal_username.php`, `totp_enroll.php`, `member_profile_expand.php`, `profile_match_summary.php`
+**Key public endpoints**: `swap.php`, `reveal_username.php`, `totp_enroll.php`, `member_profile_expand.php`
 
 ## 4. HTTPS
 
@@ -108,11 +107,11 @@ For an **existing admin after TOTP deploy**: log in (password only if no TOTP ye
 - [ ] Reset password with username + TOTP + new password
 - [ ] Profile: save optional WhatsApp / Signal usernames (requires `user_messenger_handles` table)
 - [ ] Distance slider: fine steps nearby, up to 5000 km at far end
-- [ ] Directory: **View profile** expand → traits only (no coloured dots)
-- [ ] Directory: **Summary** button generates text on click only (not on expand)
-- [ ] Admin → Matching: site toggle saves; scoring weights show a live 1.000 total; hide-only rules are not counted
-- [ ] Admin → Profile fields: new field note points to Matching; tick the field on a scoring rule before expecting it in match %
-- [ ] Directory shows match % and hides gender / distance / Essential / Never when matching is on; lists without % when matching is off
+- [ ] Directory: **Show details** / **Hide details** expand → coloured chips for your Essential / Prefer / Prefer not hits
+- [ ] Directory: tally chips (green / blue / amber numbers), sort Active · New · Nearest
+- [ ] Admin → Hard rules: add/edit/delete field clash; seeded gender / age / distance / Essential / Never active
+- [ ] Admin → Profile fields: new field note points to Hard rules for field clashes
+- [ ] Directory hides gender / age range / distance / Essential / Never per hard rules (always on)
 - [ ] Send / accept match request
 - [ ] Swap request → accept → both submit usernames (Signal `signal.me/#eu/…` link accepted)
 - [ ] Reveal partner username with TOTP code
@@ -120,7 +119,7 @@ For an **existing admin after TOTP deploy**: log in (password only if no TOTP ye
 - [ ] Change authenticator on Profile
 - [ ] Admin panel, backup, test user seed
 - [ ] Admin → Dashboard: Export JSON (all) downloads; Import JSON with confirm updates live data
-- [ ] Admin section export/import: Profile fields, Matching, Users (no secrets), Reports, Audit
+- [ ] Admin section export/import: Profile fields, Hard rules (matching section), Users (no secrets), Reports, Audit
 - [ ] Block / report / unmatch / delete account
 - [ ] `php tools/maintenance.php` runs without error
 
@@ -131,4 +130,4 @@ For an **existing admin after TOTP deploy**: log in (password only if no TOTP ye
 - **Delete any stray DB dump files from the live webroot** (e.g. `perthrel_sandgroper_date.sql`, old `seed_profiles.sql` copies) — dumps belong off-server
 - No email fields anywhere in DB or forms
 - TOTP required on register, password reset, username reveal, and optional login (Profile setting)
-- CSRF on all POST forms including `profile_match_summary.php`
+- CSRF on all POST forms

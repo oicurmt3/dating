@@ -6,6 +6,10 @@ SELECT 'gender_looking_for', 'Gender & looking-for must match', 1, '{"type":"gen
 WHERE NOT EXISTS (SELECT 1 FROM profile_hard_rules WHERE rule_key = 'gender_looking_for');
 
 INSERT INTO profile_hard_rules (rule_key, label, active, config_json)
+SELECT 'age_range', 'Within age range', 1, '{"type":"age_range"}'
+WHERE NOT EXISTS (SELECT 1 FROM profile_hard_rules WHERE rule_key = 'age_range');
+
+INSERT INTO profile_hard_rules (rule_key, label, active, config_json)
 SELECT 'distance_max', 'Within max distance', 1, '{"type":"distance"}'
 WHERE NOT EXISTS (SELECT 1 FROM profile_hard_rules WHERE rule_key = 'distance_max');
 
