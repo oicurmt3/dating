@@ -23,35 +23,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('success', $msg);
             redirect('profile.php');
         }
-    } elseif ($action === 'block') {
-        $username = trim($_POST['username'] ?? '');
-        $stmt = db()->prepare('SELECT id FROM users WHERE username = ? AND deleted_at IS NULL AND id != ?');
-        $stmt->execute([$username, $user['id']]);
-        $target = $stmt->fetch();
-        if ($target) {
-            user_block((int) $user['id'], (int) $target['id']);
-            flash_set('success', 'User blocked. Manage your list on Dashboard → Blocked.');
-        } else {
-            flash_set('error', 'User not found.');
-        }
-        redirect('profile.php#block-user');
-    } elseif ($action === 'report') {
-        $username = trim($_POST['username'] ?? '');
-        $reason = $_POST['reason'] ?? 'other';
-        if (!in_array($reason, ['harassment', 'fake', 'other'], true)) {
-            $reason = 'other';
-        }
-        $stmt = db()->prepare('SELECT id FROM users WHERE username = ? AND deleted_at IS NULL AND id != ?');
-        $stmt->execute([$username, $user['id']]);
-        $target = $stmt->fetch();
-        if ($target) {
-            db()->prepare('INSERT INTO reports (reporter_id, reported_id, reason) VALUES (?, ?, ?)')
-                ->execute([$user['id'], $target['id'], $reason]);
-            flash_set('success', 'Report submitted.');
-        } else {
-            flash_set('error', 'User not found.');
-        }
-        redirect('profile.php');
     } elseif ($action === 'totp_verify_current') {
         if (!totp_verify_for_user((int) $user['id'], totp_sanitize_code($_POST['current_totp'] ?? ''))) {
             flash_set('error', 'Current authenticator code is incorrect.');
@@ -184,16 +155,6 @@ ob_start();
 
         <section class="profile-section">
             <h2 class="section-title">About me &amp; match preferences</h2>
-            <p class="muted match-legend">
-                <strong>Me</strong> = describes you.
-                <strong>Match</strong> = what you prefer in your match.
-                Button cycles:
-                <span class="match-legend-ignore">No preference</span> →
-                <span class="match-legend-prefer">Prefer</span> →
-                <span class="match-legend-hard">Essential</span> →
-                <span class="match-legend-prefer-not">Prefer not</span> →
-                <span class="match-legend-never">Deal breaker</span>.
-            </p>
             <?php render_match_sliders_section($user); ?>
             <?php render_core_profile_fields($user, $matchPrefs, true); ?>
         </section>
@@ -229,7 +190,7 @@ ob_start();
         <?php render_totp_code_field('Authenticator code to confirm'); ?>
         <button type="submit" class="btn btn-secondary">Save login setting</button>
     </form>
-    <hr class="section-divider">
+    <hr>
     <?php endif; ?>
     <?php if ($totpChangeReady && $totpNewSecret): ?>
     <?php render_totp_enroll_panel((string) $user['username'], $totpNewSecret, 'Scan new authenticator'); ?>
@@ -254,41 +215,6 @@ ob_start();
     <?php endif; ?>
 </div>
 <script src="<?= e(APP_PATH) ?>/assets/qrcode.min.js?v=<?= e(ASSET_VERSION) ?>"></script>
-
-<div class="card" id="block-user">
-    <h2>Block a user</h2>
-    <p class="muted">Blocked people disappear from your Directory. Unblock them from <a href="<?= e(APP_PATH) ?>/matches.php?tab=blocks">Dashboard → Blocked</a>.</p>
-    <form method="post">
-        <?= csrf_field() ?>
-        <input type="hidden" name="action" value="block">
-        <div class="form-group">
-            <label for="block_username">Username to block</label>
-            <input type="text" id="block_username" name="username" required>
-        </div>
-        <button type="submit" class="btn btn-secondary">Block</button>
-    </form>
-</div>
-
-<div class="card">
-    <h2>Report a user</h2>
-    <form method="post">
-        <?= csrf_field() ?>
-        <input type="hidden" name="action" value="report">
-        <div class="form-group">
-            <label for="report_username">Username to report</label>
-            <input type="text" id="report_username" name="username" required>
-        </div>
-        <div class="form-group">
-            <label for="reason">Reason</label>
-            <select id="reason" name="reason">
-                <option value="harassment">Harassment</option>
-                <option value="fake">Fake profile</option>
-                <option value="other">Other</option>
-            </select>
-        </div>
-        <button type="submit" class="btn btn-secondary" data-confirm="Submit this report to the admin?">Report</button>
-    </form>
-</div>
 
 <div class="card">
     <h2>Delete account</h2>

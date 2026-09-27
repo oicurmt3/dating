@@ -573,12 +573,11 @@
         }
     });
 
-    var messengerForm = document.getElementById('messenger-submit-form');
-    if (messengerForm) {
-        var platformSelect = document.getElementById('platform');
-        var platformHint = document.getElementById('messenger-platform-hint');
-        var usernameInput = document.getElementById('messenger_username');
-        var linkInput = document.getElementById('share_link');
+    document.querySelectorAll('.messenger-submit-form').forEach(function (messengerForm) {
+        var platformSelect = messengerForm.querySelector('[name="platform"]');
+        var platformHint = messengerForm.querySelector('.messenger-platform-hint');
+        var usernameInput = messengerForm.querySelector('[name="messenger_username"]');
+        var linkInput = messengerForm.querySelector('[name="share_link"]');
 
         function profileField(platform, suffix) {
             return messengerForm.getAttribute('data-profile-' + platform + '-' + suffix) || '';
@@ -609,7 +608,7 @@
             });
         }
         updateMessengerHint();
-    }
+    });
 
     function renderQrInto(el, text) {
         if (!el || typeof QRCode === 'undefined' || !text) {
@@ -632,6 +631,7 @@
 
     function showRevealed(box, data) {
         if (!box) return;
+        box.hidden = false;
         box.style.display = 'block';
 
         var username = data.username || data.value || '';
@@ -717,14 +717,16 @@
         });
     });
 
-    var swapRevealForm = document.getElementById('swap-reveal-form');
-    if (swapRevealForm) {
+    document.querySelectorAll('.swap-reveal-form').forEach(function (swapRevealForm) {
         swapRevealForm.addEventListener('submit', function (e) {
             e.preventDefault();
             var revealUrl = swapRevealForm.getAttribute('data-reveal-url');
             var matchId = swapRevealForm.getAttribute('data-match-id');
             var swapId = swapRevealForm.getAttribute('data-swap-id');
             var codeInput = swapRevealForm.querySelector('[name="totp_code"]');
+            var resultBox = swapRevealForm.parentElement
+                ? swapRevealForm.parentElement.querySelector('[data-reveal-result]')
+                : null;
             var body = new FormData();
             body.append('csrf_token', csrfToken());
             body.append('match_id', matchId || '');
@@ -744,7 +746,14 @@
                         return;
                     }
                     swapRevealForm.style.display = 'none';
-                    showRevealed(document.getElementById('reveal-result'), data);
+                    var alertInfo = swapRevealForm.parentElement
+                        ? swapRevealForm.parentElement.querySelector('.alert-info')
+                        : null;
+                    if (alertInfo) alertInfo.style.display = 'none';
+                    if (resultBox) {
+                        resultBox.hidden = false;
+                        showRevealed(resultBox, data);
+                    }
                 })
                 .catch(function () {
                     alert('Could not reveal username. Please try again.');
@@ -753,7 +762,7 @@
                     if (submitBtn) submitBtn.disabled = false;
                 });
         });
-    }
+    });
 
     (function initDirectoryActivityAck() {
         if (window.location.pathname.indexOf('directory.php') === -1) {

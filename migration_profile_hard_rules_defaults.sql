@@ -22,12 +22,13 @@ SELECT 'user_essential', 'Require Essential traits', 1, '{"type":"user_essential
 WHERE NOT EXISTS (SELECT 1 FROM profile_hard_rules WHERE rule_key = 'user_essential');
 
 INSERT INTO profile_hard_rules (rule_key, label, active, config_json)
-SELECT 'children_future_conflict', 'Children future: want vs don''t want', 1,
-  '{"type":"field_pair_conflict","field":"children_future","pairs":[["dont_want","want"]]}'
-WHERE NOT EXISTS (SELECT 1 FROM profile_hard_rules WHERE rule_key = 'children_future_conflict');
+SELECT 'children_conflict', 'Children: want vs don''t want', 1,
+  '{"type":"field_pair_conflict","field":"children","pairs":[["dont_want","want"]]}'
+WHERE NOT EXISTS (SELECT 1 FROM profile_hard_rules WHERE rule_key = 'children_conflict');
 
 -- Normalise legacy children rule config (idempotent).
 UPDATE profile_hard_rules
-SET label = 'Children future: want vs don''t want',
-    config_json = '{"type":"field_pair_conflict","field":"children_future","pairs":[["dont_want","want"]]}'
+SET rule_key = 'children_conflict',
+    label = 'Children: want vs don''t want',
+    config_json = '{"type":"field_pair_conflict","field":"children","pairs":[["dont_want","want"]]}'
 WHERE rule_key = 'children_future_conflict';

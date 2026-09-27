@@ -19,6 +19,26 @@ function messenger_swap_for_match(int $matchId): ?array
     return $row ?: null;
 }
 
+/** @param list<int> $matchIds @return array<int, array> */
+function messenger_swaps_for_matches(array $matchIds): array
+{
+    if (!messenger_swap_table_exists() || $matchIds === []) {
+        return [];
+    }
+    $ids = array_values(array_unique(array_filter(array_map('intval', $matchIds), static fn (int $id): bool => $id > 0)));
+    if ($ids === []) {
+        return [];
+    }
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = db()->prepare("SELECT * FROM messenger_swaps WHERE match_id IN ($placeholders)");
+    $stmt->execute($ids);
+    $map = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $map[(int) $row['match_id']] = $row;
+    }
+    return $map;
+}
+
 function messenger_swap_entries(int $swapId): array
 {
     if (!messenger_swap_table_exists() || $swapId < 1) {

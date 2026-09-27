@@ -198,16 +198,6 @@ ob_start();
 
         <section class="profile-section">
             <h2 class="section-title">About me &amp; match preferences</h2>
-            <p class="muted match-legend">
-                <strong>Me</strong> = describes you.
-                <strong>Match</strong> = what you prefer in your match.
-                Button cycles:
-                <span class="match-legend-ignore">No preference</span> →
-                <span class="match-legend-prefer">Prefer</span> →
-                <span class="match-legend-hard">Essential</span> →
-                <span class="match-legend-prefer-not">Prefer not</span> →
-                <span class="match-legend-never">Deal breaker</span>.
-            </p>
             <?php render_match_sliders_section($merged); ?>
             <?php render_core_profile_fields($merged, $matchPrefs, true); ?>
         </section>

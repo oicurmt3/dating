@@ -7,7 +7,7 @@ function layout_nav_active(string $href, string $currentScript): bool
 {
     $base = basename($href);
     if ($base === 'matches.php') {
-        return in_array($currentScript, ['matches.php', 'swap.php'], true);
+        return $currentScript === 'matches.php';
     }
     return $base === $currentScript;
 }
@@ -72,7 +72,7 @@ function render_header(string $title, ?array $user = null, ?array $seoOverrides 
             </nav>
             <?php else: ?>
             <nav class="main-nav main-nav--guest" aria-label="Main">
-                <a href="<?= e(APP_PATH) ?>/faq.php">Help</a>
+                <a href="<?= e(APP_PATH) ?>/register.php"<?= layout_nav_active(APP_PATH . '/register.php', $currentScript) ? ' class="active" aria-current="page"' : '' ?>>Join</a>
             </nav>
             <?php endif; ?>
         </div>
@@ -90,6 +90,7 @@ function render_footer(): void
     </main>
     <footer class="site-footer">
         <div class="container footer-links">
+            <a href="<?= e(APP_PATH) ?>/articles.php">Why Sandgroper Date</a>
             <a href="<?= e(APP_PATH) ?>/faq.php">FAQ &amp; How to Use</a>
             <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy Policy</a>
         </div>

@@ -89,7 +89,7 @@ function seed_build_match_prefs(int $index, array $profileValues): array
     $modes = ['prefer', 'hard', 'prefer_not', 'never'];
 
     $candidates = [
-        ['children_future', 0, $index % 4 === 0 ? 'prefer' : 'prefer_not'],
+        ['children', 0, $index % 4 === 0 ? 'prefer' : 'prefer_not'],
         ['smoking', 0, $modes[($index + 1) % 4]],
         ['alcohol', 0, $modes[($index + 2) % 4]],
         ['personality', 0, $index % 3 === 0 ? 'prefer' : 'ignore'],

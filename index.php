@@ -82,7 +82,7 @@ ob_start();
 <div class="auth-page">
     <div class="card">
         <h1>Welcome</h1>
-        <p class="muted">A free, private, no-email way to find your match and connect using your anonymous WhatsApp or Signal Messenger username. <a href="<?= e(APP_PATH) ?>/faq.php">Read more</a></p>
+        <p class="card-intro">Find your match here and connect with them anonymously using your WhatsApp or Signal Messenger username (no email or phone number swapping).</p>
         <?php if ($error): ?>
         <div class="alert alert-error"><?= e($error) ?></div>
         <?php endif; ?>
@@ -118,8 +118,7 @@ ob_start();
             <?php if (!setup_pending()): ?>
             <a href="<?= e(APP_PATH) ?>/register.php">Create account</a> ·
             <?php endif; ?>
-            <a href="<?= e(APP_PATH) ?>/recover.php">Reset password</a> ·
-            <a href="<?= e(APP_PATH) ?>/faq.php">FAQ &amp; help</a>
+            <a href="<?= e(APP_PATH) ?>/recover.php">Reset password</a>
         </p>
     </div>
 </div>

@@ -55,8 +55,8 @@ function admin_ie_return_path(string $section): string
         'matching' => 'admin/profile_matching.php',
         'ai_settings' => 'admin/index.php#ai-settings',
         'users' => 'admin/users.php',
-        'reports' => 'admin/reports.php',
-        'audit' => 'admin/audit.php',
+        'reports' => 'admin/safety.php',
+        'audit' => 'admin/safety.php',
         default => 'admin/index.php',
     };
 }
@@ -496,7 +496,7 @@ function admin_ie_user_safe_columns(): array
 {
     $allowed = [
         'age', 'suburb', 'lat', 'lng', 'gender', 'looking_for',
-        'relationship_intent', 'children_current', 'children_future',
+        'relationship_intent', 'children',
         'smoking', 'alcohol', 'activity_level', 'lifestyle_pattern', 'personality',
         'education', 'occupation_category', 'religion', 'politics', 'diet', 'pets',
         'communication_style', 'transport', 'profile_tier',
@@ -796,7 +796,7 @@ function admin_ie_import_reports(array $data): array
     $hasStatus = db_column_exists('reports', 'status');
     $hasReviewedAt = db_column_exists('reports', 'reviewed_at');
     $hasReviewedBy = db_column_exists('reports', 'reviewed_by');
-    $allowedReasons = ['harassment', 'fake', 'other'];
+    $allowedReasons = report_reason_codes();
     $added = 0;
     $skipped = 0;
     $pdo = db();

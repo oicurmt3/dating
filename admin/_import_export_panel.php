@@ -11,7 +11,8 @@ $ieTitle = $ieTitle ?? ('Import / export — ' . admin_ie_section_label($ieSecti
 $ieHint = $ieHint ?? admin_ie_section_hint($ieSection);
 $ieExportUrl = APP_PATH . '/admin/import_export.php?section=' . rawurlencode($ieSection);
 ?>
-<div class="section-divider import-export-panel" id="import-export">
+<hr>
+<div class="import-export-panel" id="import-export">
     <h2><?= e($ieTitle) ?></h2>
     <p class="admin-field-hint"><?= e($ieHint) ?></p>
     <div class="import-export-actions">

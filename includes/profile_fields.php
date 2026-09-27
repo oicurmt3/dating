@@ -151,7 +151,6 @@ function render_distance_slider(int $km): void
             aria-valuenow="<?= $km ?>">
         <input type="hidden" name="pref_distance_km" id="pref_distance_km" value="<?= $km ?>">
         <p class="range-display muted"><span class="distance-range-display"><?= $km ?></span> km</p>
-        <p class="muted distance-slider-hint">Fine control nearby; larger steps at long range (5–<?= (int) PREF_DISTANCE_MAX_KM ?> km).</p>
     </div>
     <?php
 }
@@ -181,6 +180,23 @@ function render_advanced_profile_fields(array $user, array $matchPrefs, bool $co
     <?php
 }
 
+function render_profile_match_legend(): void
+{
+    ?>
+    <p class="match-legend profile-pref-divider-note">
+        <strong>Me</strong> = describes you.<br>
+        <strong>Match</strong> = what you prefer in your match.
+        Button cycles:
+        <span class="match-legend-ignore">No preference</span> →
+        <span class="match-legend-prefer">Prefer</span> →
+        <span class="match-legend-hard">Essential</span> →
+        <span class="match-legend-prefer-not">Prefer not</span> →
+        <span class="match-legend-never">Deal breaker</span>.
+    </p>
+    <p class="profile-fields-hint">Choose all the options that apply to you and your match preferences below.</p>
+    <?php
+}
+
 function render_match_sliders_section(array $user): void
 {
     ?>
@@ -191,6 +207,8 @@ function render_match_sliders_section(array $user): void
         render_range_slider('age_range', (int) ($user['pref_age_min'] ?? 18), (int) ($user['pref_age_max'] ?? 99));
         render_distance_slider((int) ($user['pref_distance_km'] ?? 50));
         ?>
+        <hr class="profile-pref-divider">
+        <?php render_profile_match_legend(); ?>
     </div>
     <?php
 }

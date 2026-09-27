@@ -319,7 +319,7 @@ function render_activity_banner(array $user, array $counts): void
         $parts[] = '<a href="' . e(APP_PATH) . '/matches.php?tab=matches"><strong>Username swap request waiting</strong></a>';
     }
     if ($counts['swap_open'] > 0 && $counts['swap_open_partner'] !== '') {
-        $parts[] = '<a href="' . e(APP_PATH) . '/swap.php?match_id=' . (int) $counts['swap_open_match_id'] . '"><strong>Username swap with ' . e($counts['swap_open_partner']) . '</strong></a>';
+        $parts[] = '<a href="' . e(APP_PATH) . '/matches.php?tab=matches#match-' . (int) $counts['swap_open_match_id'] . '"><strong>Username swap with ' . e($counts['swap_open_partner']) . '</strong></a>';
     }
     if ($counts['incoming_requests'] > 0) {
         $n = (int) $counts['incoming_requests'];

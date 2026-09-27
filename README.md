@@ -43,7 +43,7 @@ date/
 ├── index.php                  # Login (username + password; optional TOTP step)
 ├── register.php               # Sign-up + TOTP enroll
 ├── totp_enroll.php            # One-time admin TOTP after deploy
-├── swap.php                   # Messenger username swap
+├── swap.php                   # Redirect to matches (legacy URL)
 ├── reveal_username.php        # TOTP-gated reveal API
 ├── member_profile_expand.php  # Profile trait HTML fragment
 ├── directory.php              # Browse matches
@@ -120,6 +120,7 @@ See **[DEPLOY.md](DEPLOY.md)** for migration order (including `profile_matching_
 | **[DEPLOY.md](DEPLOY.md)** | cPanel deployment, migrations, backups, smoke tests |
 | **[MATCHING.md](MATCHING.md)** | Matching algorithm + admin how-to (includes JSON import/export) |
 | **[faq.php](faq.php)** | End-user guide |
+| **[articles.php](articles.php)** | Public “Why us” promo series (6 short articles) |
 | **[privacy.php](privacy.php)** | Privacy policy |
 | **[handover.md](handover.md)** | Developer handover notes |
 

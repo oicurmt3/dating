@@ -5,8 +5,7 @@ $adminPage = $adminPage ?? '';
 $navItems = [
     'dashboard' => ['label' => 'Dashboard', 'href' => APP_PATH . '/admin/index.php'],
     'users' => ['label' => 'Users', 'href' => APP_PATH . '/admin/users.php'],
-    'reports' => ['label' => 'Reports', 'href' => APP_PATH . '/admin/reports.php'],
-    'audit' => ['label' => 'Audit log', 'href' => APP_PATH . '/admin/audit.php'],
+    'safety' => ['label' => 'Safety', 'href' => APP_PATH . '/admin/safety.php'],
     'profile_fields' => ['label' => 'Profile fields', 'href' => APP_PATH . '/admin/profile_fields.php'],
     'profile_matching' => ['label' => 'Hard rules', 'href' => APP_PATH . '/admin/profile_matching.php'],
 ];

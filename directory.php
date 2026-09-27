@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('directory.php' . $sortQuery);
     } elseif ($action === 'block' && $targetId > 0) {
         user_block($userId, $targetId);
-        flash_set('success', 'User blocked. Unblock them from Dashboard → Blocked.');
+        flash_set('success', 'User blocked. Unblock them from Dashboard → Safety.');
         redirect('directory.php' . $sortQuery);
     }
 }
@@ -128,7 +128,7 @@ render_activity_banner($user, $activityCounts);
 ?>
 <div class="card">
     <h1>Directory</h1>
-    <p class="muted">Active WA members in the last <?= INACTIVE_HIDE_DAYS ?> days. Hard rules filter who you see; coloured numbers show how your match preferences line up.</p>
+    <p class="card-intro">Welcome to SandgroperDate, a better and more secure way to find &amp; get in touch with your match in Western Australia.</p>
     <div class="directory-sort">
         <span class="muted">Sorted by:</span>
         <a href="<?= e(APP_PATH) ?>/directory.php"
@@ -141,7 +141,7 @@ render_activity_banner($user, $activityCounts);
 </div>
 
 <?php if (empty($users)): ?>
-<div class="card"><p class="muted">No profiles match your filters right now. Try widening distance or relaxing Essential / Deal breaker choices on your <a href="<?= e(APP_PATH) ?>/profile.php">profile</a>.</p></div>
+<div class="card"><p class="card-intro">No profiles match your filters right now. Try widening distance or relaxing Essential / Deal breaker choices on your <a href="<?= e(APP_PATH) ?>/profile.php">profile</a>.</p></div>
 <?php else: ?>
 <div class="card-grid">
     <?php foreach ($users as $u):

@@ -78,7 +78,7 @@ Upload all files to `public_html/date/` maintaining the folder structure.
 
 **Removed pages** (do not upload): `messages.php`, `meetup.php`, `check_reveal.php`, `admin/presets.php`
 
-**Key public endpoints**: `swap.php`, `reveal_username.php`, `totp_enroll.php`, `member_profile_expand.php`
+**Key public endpoints**: `matches.php` (swap UI on Matches tab), `reveal_username.php`, `totp_enroll.php`, `member_profile_expand.php`
 
 ## 4. HTTPS
 

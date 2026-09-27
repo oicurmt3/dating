@@ -139,7 +139,7 @@ ob_start();
     </dl>
 
     <?php if ($counts['open_reports'] > 0): ?>
-    <p><a href="<?= e(APP_PATH) ?>/admin/reports.php?status=open" class="btn btn-secondary btn-sm">View open reports</a></p>
+    <p><a href="<?= e(APP_PATH) ?>/admin/safety.php?type=open" class="btn btn-secondary btn-sm">View open reports</a></p>
     <?php endif; ?>
 
     <?php if ($user['deleted_at'] === null): ?>
@@ -157,7 +157,7 @@ ob_start();
     <?php endif; ?>
     <?php endif; ?>
 
-    <div class="section-divider">
+    <hr>
         <h2>Reports involving this user</h2>
         <?php if (empty($reports)): ?>
         <p class="muted">No reports.</p>
@@ -172,7 +172,7 @@ ob_start();
             <tr>
                 <td><?= e(format_datetime($r['created_at'])) ?></td>
                 <td><?= e($r['reporter']) ?></td>
-                <td><?= e($r['reason']) ?></td>
+                <td><?= e(report_reason_label((string) $r['reason'])) ?></td>
                 <td><?= (int) $r['reported_id'] === $userId ? 'Received' : 'Filed' ?></td>
                 <td><?= e($r['status']) ?></td>
             </tr>
@@ -181,7 +181,6 @@ ob_start();
         </table>
         </div>
         <?php endif; ?>
-    </div>
 </div>
 <?php
 render_layout('Admin User', ob_get_clean(), $admin);

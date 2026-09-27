@@ -90,7 +90,8 @@ ob_start();
         <p class="muted">Full reference: <code>MATCHING.md</code> in the project root.</p>
     </div>
 
-    <div class="section-divider" id="add-item">
+    <hr>
+    <div id="add-item">
         <h2>Add field clash rule</h2>
         <p class="muted">Only <strong>Field clash</strong> rules are added here. Gender, age, distance, Essential, and Deal breaker are seeded system rules — toggle them in the sections below.</p>
         <form method="post" class="profile-admin-form">
@@ -116,7 +117,8 @@ ob_start();
         </form>
     </div>
 
-    <div class="section-divider" id="hard-rules">
+    <hr>
+    <div id="hard-rules">
         <h2>Active hard rules</h2>
         <?php profile_catalog_admin_render_help_box(
             profile_catalog_admin_hard_rules_intro_html(),
@@ -208,7 +210,7 @@ ob_start();
     require __DIR__ . '/_import_export_panel.php';
     ?>
 
-    <div class="section-divider">
+    <hr>
         <h2>Reset</h2>
         <p class="muted">Restore all fields, options, and hard rules to factory defaults. User profile data is not deleted.</p>
         <form method="post" onsubmit="return confirm('Reset entire profile catalog to defaults?');">
@@ -216,7 +218,6 @@ ob_start();
             <input type="hidden" name="action" value="reset_defaults">
             <button type="submit" class="btn btn-danger btn-sm">Reset catalog to defaults</button>
         </form>
-    </div>
 
     <?php endif; ?>
 </div>

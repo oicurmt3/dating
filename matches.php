@@ -2,12 +2,22 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/match_swap.php';
 
 $user = require_profile_complete();
 $userId = (int) $user['id'];
 $tab = $_GET['tab'] ?? 'matches';
-if (!in_array($tab, ['requests', 'sent', 'matches', 'blocks'], true)) {
+if ($tab === 'blocks') {
+    $tab = 'safety';
+}
+if (!in_array($tab, ['requests', 'sent', 'matches', 'safety'], true)) {
     $tab = 'matches';
+}
+
+$focusMatchId = (int) ($_GET['match_id'] ?? 0);
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && $tab === 'matches' && $focusMatchId > 0 && (string) ($_GET['request'] ?? '') === '1') {
+    match_swap_auto_request($userId, $focusMatchId);
+    match_swap_redirect($focusMatchId);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -15,6 +25,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $requestId = (int) ($_POST['request_id'] ?? 0);
     $matchId = (int) ($_POST['match_id'] ?? 0);
+
+    $swapActions = ['request', 'accept', 'decline', 'cancel', 'submit'];
+    if ($matchId > 0 && in_array($action, $swapActions, true)) {
+        match_swap_handle_post($userId, $matchId, $action);
+    }
 
     if ($action === 'accept' && $requestId > 0) {
         $pdo = db();
@@ -73,7 +88,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             flash_set('error', 'Unable to unblock that user.');
         }
-        redirect('matches.php?tab=blocks');
+        redirect('matches.php?tab=safety');
+    } elseif ($action === 'block') {
+        $username = trim((string) ($_POST['username'] ?? ''));
+        $stmt = db()->prepare('SELECT id FROM users WHERE username = ? AND deleted_at IS NULL AND id != ?');
+        $stmt->execute([$username, $userId]);
+        $target = $stmt->fetch();
+        if ($target) {
+            user_block($userId, (int) $target['id']);
+            flash_set('success', 'User blocked.');
+        } else {
+            flash_set('error', 'User not found.');
+        }
+        redirect('matches.php?tab=safety');
+    } elseif ($action === 'report') {
+        $username = trim((string) ($_POST['username'] ?? ''));
+        $reason = (string) ($_POST['reason'] ?? 'other');
+        if (!report_reason_valid($reason)) {
+            $reason = 'other';
+        }
+        $stmt = db()->prepare('SELECT id FROM users WHERE username = ? AND deleted_at IS NULL AND id != ?');
+        $stmt->execute([$username, $userId]);
+        $target = $stmt->fetch();
+        if ($target) {
+            db()->prepare('INSERT INTO reports (reporter_id, reported_id, reason) VALUES (?, ?, ?)')
+                ->execute([$userId, $target['id'], $reason]);
+            flash_set('success', 'Report submitted.');
+        } else {
+            flash_set('error', 'User not found.');
+        }
+        redirect('matches.php?tab=safety');
     }
 }
 
@@ -112,7 +156,20 @@ $stmt = db()->prepare(
 );
 $stmt->execute([$userId, $userId, $userId, $userId]);
 $matches = $stmt->fetchAll();
+$swapsByMatchId = messenger_swaps_for_matches(array_column($matches, 'id'));
 $blockedUsers = user_blocked_list($userId);
+$profileMessengers = user_messenger_load($userId);
+$swapDefaults = user_messenger_swap_defaults($profileMessengers);
+$matchesNeedQr = false;
+if ($tab === 'matches' && $matches !== []) {
+    foreach ($matches as $m) {
+        $swap = $swapsByMatchId[(int) $m['id']] ?? null;
+        if ($swap && messenger_swap_is_visible($swap)) {
+            $matchesNeedQr = true;
+            break;
+        }
+    }
+}
 
 ob_start();
 ?>
@@ -131,9 +188,9 @@ ob_start();
             <span class="material-symbols-outlined tabs-icon" aria-hidden="true">favorite</span>
             <span class="tabs-label">Matches</span>
         </a>
-        <a href="?tab=blocks" class="<?= $tab === 'blocks' ? 'active' : '' ?>" aria-label="Blocked"<?= $tab === 'blocks' ? ' aria-current="page"' : '' ?>>
-            <span class="material-symbols-outlined tabs-icon" aria-hidden="true">block</span>
-            <span class="tabs-label">Blocked</span>
+        <a href="?tab=safety" class="<?= $tab === 'safety' ? 'active' : '' ?>" aria-label="Safety"<?= $tab === 'safety' ? ' aria-current="page"' : '' ?>>
+            <span class="material-symbols-outlined tabs-icon" aria-hidden="true">shield</span>
+            <span class="tabs-label">Safety</span>
         </a>
     </div>
 
@@ -188,25 +245,65 @@ ob_start();
         <?php if (empty($matches)): ?>
         <p class="muted">No matches yet. Browse the <a href="<?= e(APP_PATH) ?>/directory.php">directory</a> to send requests.</p>
         <?php else: ?>
-        <?php foreach ($matches as $m): ?>
-        <div class="card match-request-card">
-            <h3><?= e($m['partner_name']) ?></h3>
-            <div class="muted" style="font-size:0.85rem">Matched <?= e(format_datetime($m['created_at'])) ?></div>
-            <div class="btn-row btn-row--spaced">
-                <a href="<?= e(APP_PATH) ?>/swap.php?match_id=<?= (int) $m['id'] ?>" class="btn btn-primary btn-sm">Swap usernames</a>
-                <form method="post" class="inline-form">
+        <?php foreach ($matches as $m):
+            $matchId = (int) $m['id'];
+            $swap = $swapsByMatchId[$matchId] ?? null;
+            $partnerName = (string) $m['partner_name'];
+        ?>
+        <div class="card match-request-card" id="match-<?= $matchId ?>">
+            <div class="match-request-card__header">
+                <div>
+                    <h3><?= e($partnerName) ?></h3>
+                    <div class="muted" style="font-size:0.85rem">Matched <?= e(format_datetime($m['created_at'])) ?></div>
+                </div>
+                <form method="post" class="inline-form match-request-card__unmatch">
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="unmatch">
-                    <input type="hidden" name="match_id" value="<?= (int) $m['id'] ?>">
+                    <input type="hidden" name="match_id" value="<?= $matchId ?>">
                     <button type="submit" class="btn btn-danger btn-sm" data-confirm="End this match permanently?">Unmatch</button>
                 </form>
             </div>
+            <?php require __DIR__ . '/includes/match_swap_panel.php'; ?>
         </div>
         <?php endforeach; ?>
         <?php endif; ?>
 
     <?php else: ?>
-        <p class="muted">People you blocked stay hidden from your Directory until you unblock them.</p>
+        <div class="card safety-action-card" id="block-user">
+            <h2>Block a user</h2>
+            <form method="post">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="block">
+                <div class="form-group">
+                    <label for="block_username">Username to block</label>
+                    <input type="text" id="block_username" name="username" required autocomplete="off">
+                </div>
+                <button type="submit" class="btn btn-secondary btn-sm">Block</button>
+            </form>
+        </div>
+
+        <div class="card safety-action-card">
+            <h2>Report a user</h2>
+            <form method="post">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="report">
+                <div class="form-group">
+                    <label for="report_username">Username to report</label>
+                    <input type="text" id="report_username" name="username" required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="report_reason">Reason</label>
+                    <select id="report_reason" name="reason" required>
+                        <?php foreach (report_reason_options() as $code => $label): ?>
+                        <option value="<?= e($code) ?>"><?= e($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Submit this report to the admin?">Report</button>
+            </form>
+        </div>
+
+        <h2 class="safety-section-heading">People you blocked</h2>
         <?php if ($blockedUsers === []): ?>
         <p class="muted">You have not blocked anyone.</p>
         <?php else: ?>
@@ -233,4 +330,11 @@ ob_start();
     <?php endif; ?>
 </div>
 <?php
-render_layout('Dashboard', ob_get_clean(), $user);
+$matchesContent = ob_get_clean();
+if ($tab === 'matches' && $matches !== []) {
+    if ($matchesNeedQr) {
+        $matchesContent .= '<script src="' . e(APP_PATH) . '/assets/qrcode.min.js?v=' . e(ASSET_VERSION) . '"></script>';
+    }
+    $matchesContent .= '<script>(function(){var el=window.location.hash&&document.querySelector(window.location.hash);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});}})();</script>';
+}
+render_layout('Dashboard', $matchesContent, $user);

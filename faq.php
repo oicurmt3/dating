@@ -9,7 +9,7 @@ ob_start();
 ?>
 <div class="card">
     <h1>FAQ &amp; How to Use</h1>
-    <p class="muted">A quick guide to Sandgroper Date — a private, no-email way to meet people.</p>
+    <p class="muted">A quick guide to Sandgroper Date — a private, no-email way to meet people. New here? Read <a href="<?= e(APP_PATH) ?>/articles.php">why this site is different</a>.</p>
 
     <div class="faq-section">
         <h2>What is this site?</h2>
@@ -21,7 +21,7 @@ ob_start();
         <h2>Getting started</h2>
         <ol>
             <li><strong>Register</strong> — choose a profile name and password (12+ characters).</li>
-            <li><strong>Set up an authenticator app</strong> — scan the QR code (Google Authenticator, Microsoft Authenticator, Authy, 1Password, etc.) and confirm with a 6-digit code.</li>
+            <li><strong>Set up an authenticator app</strong> — scan the QR code (Google Authenticator, Microsoft Authenticator, Authy, 1Password, Apple&apos;s Passwords app, etc.) and confirm with a 6-digit code.</li>
             <li><strong>Complete your profile</strong> — one setup page: basics, <strong>Me</strong> traits, and <strong>Match</strong> preferences (age, distance, and optional filters).</li>
             <li><strong>Browse the Directory</strong> — profiles sorted by recent activity; switch to New or Nearest when you want.</li>
         </ol>
@@ -30,7 +30,8 @@ ob_start();
     <div class="faq-section">
         <h2>Authenticator app — why do I need it?</h2>
         <p>Because we do not use email, your authenticator app protects sensitive actions: signing up, resetting your password, and revealing a match&apos;s messenger username. Day-to-day login uses your password only — you can optionally require a code on login from <strong>Profile → Authenticator app</strong>.</p>
-        <p>If you lose access to your authenticator app, <strong>your account cannot be recovered</strong>. There are no backup codes.</p>
+        <p>Use any authenticator that can scan a QR code or accept a secret key — Google Authenticator, Microsoft Authenticator, Authy, 1Password, or <a href="https://apps.apple.com/us/app/passwords/id6473799789" target="_blank" rel="noopener noreferrer">Apple&apos;s Passwords app</a> (iPhone / iPad, iOS 18+).</p>
+        <p>If you lose access to this app, <strong>your account cannot be recovered</strong>. There are no backup codes.</p>
         <p>To reset your password, go to <a href="<?= e(APP_PATH) ?>/recover.php">Reset password</a> with your username, authenticator code, and new password.</p>
     </div>
 
@@ -96,7 +97,7 @@ ob_start();
     <div class="faq-section">
         <h2>Messenger username swap</h2>
         <ol>
-            <li>From a match, open <strong>Swap usernames</strong> and send a request.</li>
+            <li>On the <strong>Matches</strong> tab, use <strong>Request username swap</strong> on a match card.</li>
             <li>Your match accepts the request.</li>
             <li>Both of you submit your messenger username. Choose <strong>WhatsApp</strong> or <strong>Signal</strong>, enter your username, and optionally paste your share link. Profile-saved usernames pre-fill if you stored them.</li>
             <li>After both submit, usernames stay available for <strong>24 hours</strong>, then are deleted automatically from the swap.</li>
@@ -112,7 +113,7 @@ ob_start();
 
     <div class="faq-section">
         <h2>Blocking and reporting</h2>
-        <p>From the Directory or <strong>Profile</strong> you can <strong>block</strong> someone (they disappear from your view). Open <strong>Dashboard → Blocked</strong> to see that list and <strong>unblock</strong> them. <strong>Report</strong> users from your Profile page. Reports are reviewed by the site admin.</p>
+        <p>From the Directory you can <strong>block</strong> someone (they disappear from your view). On <strong>Dashboard → Safety</strong> you can block or <strong>report</strong> by username, see who you blocked, and <strong>unblock</strong> them.</p>
     </div>
 
     <div class="faq-section">
@@ -137,6 +138,7 @@ ob_start();
     <?php if (!$user): ?>
     <p style="margin-top:1.5rem">
         <a href="<?= e(APP_PATH) ?>/register.php" class="btn btn-primary">Create account</a>
+        <a href="<?= e(APP_PATH) ?>/articles.php" class="btn btn-secondary">Why Sandgroper Date</a>
         <a href="<?= e(APP_PATH) ?>/index.php" class="btn btn-secondary">Log in</a>
     </p>
     <?php endif; ?>

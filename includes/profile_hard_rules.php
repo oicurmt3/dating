@@ -135,12 +135,12 @@ function profile_hard_rules_default_seed(): array
             'config_json' => ['type' => 'user_essential'],
         ],
         [
-            'rule_key' => 'children_future_conflict',
-            'label' => 'Children future: want vs don\'t want',
+            'rule_key' => 'children_conflict',
+            'label' => 'Children: want vs don\'t want',
             'active' => 1,
             'config_json' => [
                 'type' => 'field_pair_conflict',
-                'field' => 'children_future',
+                'field' => 'children',
                 'pairs' => [['dont_want', 'want']],
             ],
         ],

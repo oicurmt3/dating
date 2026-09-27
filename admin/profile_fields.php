@@ -258,7 +258,7 @@ ob_start();
         <button type="submit" class="btn btn-primary">Add field</button>
     </form>
 
-    <div class="section-divider">
+    <hr>
         <h2>Fields</h2>
         <div class="table-scroll">
         <table class="data-table data-table--profile-fields">
@@ -367,7 +367,6 @@ ob_start();
             </tbody>
         </table>
         </div>
-    </div>
 
     <?php else: ?>
     <p><a href="<?= e(APP_PATH) ?>/admin/profile_fields.php">← All fields</a></p>
@@ -402,7 +401,8 @@ ob_start();
         <button type="submit" class="btn btn-primary btn-sm">Add option</button>
     </form>
 
-    <details class="section-divider option-batch-import">
+    <hr>
+    <details class="option-batch-import">
         <summary><strong>Batch import options</strong></summary>
         <form method="post" class="profile-admin-form">
             <?= csrf_field() ?>
@@ -422,7 +422,7 @@ ob_start();
         </form>
     </details>
 
-    <div class="section-divider">
+    <hr>
         <div class="table-scroll">
         <table class="data-table data-table--profile-options">
             <thead>
@@ -520,7 +520,6 @@ ob_start();
             </tbody>
         </table>
         </div>
-    </div>
     <?php endif; ?>
 
     <?php endif; ?>

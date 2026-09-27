@@ -75,15 +75,22 @@ function demo_user_rich_match_prefs(array $values, int $i, array $base): array
         $add('smoking', 'regular', 'prefer_not');
     }
 
-    $future = $slug($values, 'children_future');
-    if ($future === 'want') {
-        $add('children_future', 'want', $i % 5 === 0 ? 'hard' : 'prefer');
-        $add('children_future', 'dont_want', 'never');
-    } elseif ($future === 'dont_want') {
-        $add('children_future', 'dont_want', 'prefer');
-        $add('children_future', 'want', 'prefer_not');
-    } elseif ($future === 'open') {
-        $add('children_future', 'open', 'prefer');
+    $children = $slug($values, 'children');
+    if ($children === '') {
+        $children = $slug($values, 'children_current') === 'have_kids'
+            ? 'have_kids'
+            : $slug($values, 'children_future');
+    }
+    if ($children === 'want') {
+        $add('children', 'want', $i % 5 === 0 ? 'hard' : 'prefer');
+        $add('children', 'dont_want', 'never');
+    } elseif ($children === 'dont_want') {
+        $add('children', 'dont_want', 'prefer');
+        $add('children', 'want', 'prefer_not');
+    } elseif ($children === 'open') {
+        $add('children', 'open', 'prefer');
+    } elseif ($children === 'have_kids') {
+        $add('children', 'have_kids', 'prefer');
     }
 
     $personality = $slug($values, 'personality');
@@ -107,10 +114,6 @@ function demo_user_rich_match_prefs(array $values, int $i, array $base): array
     $lifestyle = $slug($values, 'lifestyle_pattern');
     if ($lifestyle !== '') {
         $add('lifestyle_pattern', $lifestyle, 'prefer');
-    }
-
-    if ($slug($values, 'children_current') === 'have_kids') {
-        $add('children_current', 'have_kids', 'prefer');
     }
 
     $interests = $values['interests'] ?? [];
@@ -160,64 +163,64 @@ function demo_user_personas(): array
 {
     $rows = [
         ['trail_runner_29', 29, 'Perth', -31.9535, 115.8570, 'male', 'female', 25, 38, 40, 'serious',
-            ['children_current' => ['none'], 'children_future' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['fitness', 'outdoors', 'sports', 'travel']],
+            ['children' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['fitness', 'outdoors', 'sports', 'travel']],
             [['smoking', 'none', 'hard'], ['interests', 'fitness', 'prefer'], ['activity_level', 'high', 'prefer']]],
         ['surf_sunrise31', 31, 'Scarborough', -31.8940, 115.7580, 'male', 'female', 27, 40, 35, 'dating',
-            ['children_current' => ['none'], 'children_future' => ['want'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['fitness', 'outdoors', 'sports', 'reading']],
-            [['children_future', 'want', 'hard'], ['smoking', 'none', 'hard'], ['lifestyle_pattern', 'balanced', 'prefer']]],
+            ['children' => ['want'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['fitness', 'outdoors', 'sports', 'reading']],
+            [['children', 'want', 'hard'], ['smoking', 'none', 'hard'], ['lifestyle_pattern', 'balanced', 'prefer']]],
         ['coffee_first_27', 27, 'Cottesloe', -31.9930, 115.7590, 'male', 'female', 24, 35, 50, 'casual',
-            ['children_current' => ['none'], 'children_future' => ['unsure'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['travel', 'cooking', 'music', 'movies']],
+            ['children' => ['unsure'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['travel', 'cooking', 'music', 'movies']],
             [['personality', 'extrovert', 'prefer'], ['alcohol', 'social', 'prefer_not'], ['interests', 'travel', 'prefer']]],
         ['boardgame_night34', 34, 'Joondalup', -31.7440, 115.7660, 'male', 'female', 28, 42, 60, 'unsure',
-            ['children_current' => ['none'], 'children_future' => ['dont_want'], 'smoking' => ['none'], 'alcohol' => ['none'], 'activity_level' => ['low'], 'lifestyle_pattern' => ['homebody'], 'personality' => ['introvert'], 'interests' => ['gaming', 'movies', 'reading', 'music']],
-            [['children_future', 'dont_want', 'prefer_not'], ['personality', 'introvert', 'prefer'], ['alcohol', 'none', 'prefer']]],
+            ['children' => ['dont_want'], 'smoking' => ['none'], 'alcohol' => ['none'], 'activity_level' => ['low'], 'lifestyle_pattern' => ['homebody'], 'personality' => ['introvert'], 'interests' => ['gaming', 'movies', 'reading', 'music']],
+            [['children', 'dont_want', 'prefer_not'], ['personality', 'introvert', 'prefer'], ['alcohol', 'none', 'prefer']]],
         ['live_gig_lucas', 26, 'Fremantle', -32.0569, 115.7470, 'male', 'female', 22, 32, 45, 'dating',
-            ['children_current' => ['none'], 'children_future' => ['open'], 'smoking' => ['social'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['music', 'outdoors', 'sports', 'travel']],
+            ['children' => ['open'], 'smoking' => ['social'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['music', 'outdoors', 'sports', 'travel']],
             [['smoking', 'social', 'prefer_not'], ['interests', 'music', 'prefer'], ['lifestyle_pattern', 'outgoing', 'prefer']]],
         ['ready_for_family32', 32, 'Mandurah', -32.5269, 115.7217, 'male', 'female', 26, 40, 55, 'serious',
-            ['children_current' => ['none'], 'children_future' => ['want'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['fitness', 'sports', 'cooking', 'outdoors']],
-            [['children_future', 'want', 'hard'], ['smoking', 'none', 'hard'], ['activity_level', 'moderate', 'prefer']]],
+            ['children' => ['want'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['fitness', 'sports', 'cooking', 'outdoors']],
+            [['children', 'want', 'hard'], ['smoking', 'none', 'hard'], ['activity_level', 'moderate', 'prefer']]],
         ['gym_and_trails28', 28, 'Subiaco', -31.9474, 115.8264, 'male', 'female', 24, 36, 35, 'dating',
-            ['children_current' => ['none'], 'children_future' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['music', 'outdoors', 'fitness', 'travel']],
+            ['children' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['music', 'outdoors', 'fitness', 'travel']],
             [['interests', 'music', 'prefer'], ['activity_level', 'high', 'prefer'], ['smoking', 'none', 'prefer']]],
         ['single_dad_alex', 30, 'Midland', -31.8893, 116.0039, 'male', 'female', 27, 42, 45, 'serious',
-            ['children_current' => ['have_kids'], 'children_future' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['cooking', 'movies', 'reading', 'outdoors']],
-            [['children_current', 'have_kids', 'prefer'], ['children_future', 'open', 'prefer'], ['personality', 'ambivert', 'prefer']]],
+            ['children' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['cooking', 'movies', 'reading', 'outdoors']],
+            [['children', 'have_kids', 'prefer'], ['children', 'open', 'prefer'], ['personality', 'ambivert', 'prefer']]],
         ['cinema_guy_33', 33, 'Leederville', -31.9346, 115.8412, 'male', 'female', 25, 40, 40, 'casual',
-            ['children_current' => ['none'], 'children_future' => ['unsure'], 'smoking' => ['regular'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['movies', 'music', 'gaming', 'sports']],
+            ['children' => ['unsure'], 'smoking' => ['regular'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['movies', 'music', 'gaming', 'sports']],
             [['smoking', 'regular', 'never'], ['alcohol', 'social', 'prefer'], ['personality', 'extrovert', 'prefer']]],
         ['active_cooper25', 25, 'Claremont', -31.9808, 115.7820, 'male', 'female', 22, 32, 40, 'dating',
-            ['children_current' => ['none'], 'children_future' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['fitness', 'travel', 'sports', 'outdoors']],
+            ['children' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['fitness', 'travel', 'sports', 'outdoors']],
             [['smoking', 'none', 'hard'], ['interests', 'fitness', 'prefer'], ['activity_level', 'high', 'hard']]],
         ['brunch_and_gym28', 28, 'Perth', -31.9535, 115.8570, 'female', 'male', 26, 38, 40, 'serious',
-            ['children_current' => ['none'], 'children_future' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['fitness', 'cooking', 'reading', 'travel']],
+            ['children' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['fitness', 'cooking', 'reading', 'travel']],
             [['smoking', 'none', 'hard'], ['interests', 'fitness', 'prefer'], ['lifestyle_pattern', 'balanced', 'prefer']]],
         ['passport_stamps30', 30, 'Fremantle', -32.0569, 115.7470, 'female', 'male', 28, 40, 50, 'dating',
-            ['children_current' => ['none'], 'children_future' => ['want'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['music', 'travel', 'cooking', 'outdoors']],
-            [['children_future', 'want', 'prefer'], ['personality', 'extrovert', 'prefer'], ['interests', 'music', 'prefer']]],
+            ['children' => ['want'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['music', 'travel', 'cooking', 'outdoors']],
+            [['children', 'want', 'prefer'], ['personality', 'extrovert', 'prefer'], ['interests', 'music', 'prefer']]],
         ['beach_walks_soph', 27, 'Cottesloe', -31.9930, 115.7590, 'female', 'male', 24, 34, 45, 'casual',
-            ['children_current' => ['none'], 'children_future' => ['unsure'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['outdoors', 'sports', 'fitness', 'travel']],
+            ['children' => ['unsure'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['outdoors', 'sports', 'fitness', 'travel']],
             [['personality', 'extrovert', 'prefer_not'], ['activity_level', 'high', 'prefer'], ['smoking', 'none', 'prefer']]],
         ['mum_of_two_29', 29, 'Rockingham', -32.2800, 115.7300, 'female', 'male', 28, 42, 55, 'serious',
-            ['children_current' => ['have_kids'], 'children_future' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['cooking', 'reading', 'movies', 'outdoors']],
-            [['children_current', 'have_kids', 'prefer'], ['children_future', 'open', 'prefer'], ['smoking', 'none', 'hard']]],
+            ['children' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['cooking', 'reading', 'movies', 'outdoors']],
+            [['children', 'have_kids', 'prefer'], ['children', 'open', 'prefer'], ['smoking', 'none', 'hard']]],
         ['indie_bookgirl25', 25, 'Nedlands', -31.9820, 115.8070, 'female', 'male', 22, 32, 40, 'dating',
-            ['children_current' => ['none'], 'children_future' => ['dont_want'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['music', 'movies', 'reading', 'travel']],
-            [['children_future', 'dont_want', 'prefer_not'], ['personality', 'extrovert', 'prefer'], ['alcohol', 'social', 'prefer']]],
+            ['children' => ['dont_want'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['music', 'movies', 'reading', 'travel']],
+            [['children', 'dont_want', 'prefer_not'], ['personality', 'extrovert', 'prefer'], ['alcohol', 'social', 'prefer']]],
         ['coastal_runs_31', 31, 'Mandurah', -32.5269, 115.7217, 'female', 'male', 27, 40, 55, 'serious',
-            ['children_current' => ['none'], 'children_future' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['outdoors', 'travel', 'fitness', 'cooking']],
+            ['children' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['ambivert'], 'interests' => ['outdoors', 'travel', 'fitness', 'cooking']],
             [['smoking', 'none', 'hard'], ['interests', 'outdoors', 'prefer'], ['activity_level', 'high', 'prefer']]],
         ['quiet_nights_26', 26, 'Subiaco', -31.9474, 115.8264, 'female', 'male', 25, 38, 35, 'unsure',
-            ['children_current' => ['none'], 'children_future' => ['want'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['homebody'], 'personality' => ['introvert'], 'interests' => ['cooking', 'reading', 'movies', 'music']],
-            [['personality', 'introvert', 'prefer'], ['children_future', 'want', 'prefer'], ['lifestyle_pattern', 'homebody', 'prefer']]],
+            ['children' => ['want'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['homebody'], 'personality' => ['introvert'], 'interests' => ['cooking', 'reading', 'movies', 'music']],
+            [['personality', 'introvert', 'prefer'], ['children', 'want', 'prefer'], ['lifestyle_pattern', 'homebody', 'prefer']]],
         ['gym_tunes_lily29', 29, 'Midland', -31.8893, 116.0039, 'female', 'male', 24, 36, 45, 'dating',
-            ['children_current' => ['none'], 'children_future' => ['unsure'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['ambivert'], 'interests' => ['fitness', 'music', 'sports', 'outdoors']],
+            ['children' => ['unsure'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['moderate'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['ambivert'], 'interests' => ['fitness', 'music', 'sports', 'outdoors']],
             [['alcohol', 'social', 'prefer'], ['interests', 'fitness', 'prefer'], ['personality', 'ambivert', 'prefer']]],
         ['netflix_is_fine32', 32, 'Leederville', -31.9346, 115.8412, 'female', 'male', 28, 42, 40, 'casual',
-            ['children_current' => ['none'], 'children_future' => ['dont_want'], 'smoking' => ['social'], 'alcohol' => ['social'], 'activity_level' => ['low'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['introvert'], 'interests' => ['movies', 'reading', 'gaming', 'music']],
-            [['smoking', 'social', 'prefer_not'], ['children_future', 'dont_want', 'prefer'], ['activity_level', 'low', 'prefer']]],
+            ['children' => ['dont_want'], 'smoking' => ['social'], 'alcohol' => ['social'], 'activity_level' => ['low'], 'lifestyle_pattern' => ['balanced'], 'personality' => ['introvert'], 'interests' => ['movies', 'reading', 'gaming', 'music']],
+            [['smoking', 'social', 'prefer_not'], ['children', 'dont_want', 'prefer'], ['activity_level', 'low', 'prefer']]],
         ['sports_mad_ava24', 24, 'Claremont', -31.9808, 115.7820, 'female', 'male', 22, 30, 40, 'dating',
-            ['children_current' => ['none'], 'children_future' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['sports', 'outdoors', 'fitness', 'travel']],
+            ['children' => ['open'], 'smoking' => ['none'], 'alcohol' => ['social'], 'activity_level' => ['high'], 'lifestyle_pattern' => ['outgoing'], 'personality' => ['extrovert'], 'interests' => ['sports', 'outdoors', 'fitness', 'travel']],
             [['interests', 'sports', 'prefer'], ['activity_level', 'high', 'prefer'], ['smoking', 'none', 'hard']]],
     ];
 

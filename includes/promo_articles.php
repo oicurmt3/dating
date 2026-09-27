@@ -1,0 +1,167 @@
+<?php
+declare(strict_types=1);
+
+/** @return list<array{slug:string,title:string,teaser:string,description:string,body:string}> */
+function promo_articles(): array
+{
+    return [
+        [
+            'slug' => 'not-a-swipe-app',
+            'title' => 'Not another swipe app',
+            'teaser' => 'Browse real people in WA. No endless swiping. No mystery “match score”.',
+            'description' => 'Sandgroper Date is a private WA dating list — not a swipe game. You browse, you choose, you send a request.',
+            'body' => <<<'HTML'
+<p>Most dating apps want you to swipe for hours. A photo flashes past. You tap. Then another. Then another. You never really know why someone appeared — or why they vanished.</p>
+<p>Sandgroper Date works the other way around. You open a <strong>Directory</strong> of people who already fit your basics. You read their traits. You send a request if you are interested. They accept or decline. That is it.</p>
+<p>There is <strong>no match percentage</strong> and no “best match” ranking. The list is sorted by who has been on recently, who just joined, or who lives nearest. You stay in charge.</p>
+<p>If you are tired of the game, this is a quieter way to meet someone in Western Australia.</p>
+HTML,
+        ],
+        [
+            'slug' => 'no-email-no-phone',
+            'title' => 'No email. No phone number. On purpose.',
+            'teaser' => 'We never ask for your inbox or mobile. Your username is not your real name.',
+            'description' => 'Sandgroper Date never collects email or phone numbers. Sign up with a username, a password, and an authenticator app.',
+            'body' => <<<'HTML'
+<p>We do not want your email. We do not want your mobile number. Those are the two easiest ways to track someone — so we left them out.</p>
+<p>You pick a <strong>profile name</strong> (not your real name) and a strong password. You set up an <strong>authenticator app</strong> on your phone — the same kind of six-digit codes many banks use. That app unlocks sign-up, password reset, and seeing a match’s messenger username.</p>
+<p>Day-to-day login is just your password. You can add a code at login later if you want extra lock-and-key security.</p>
+<p><strong>Fair warning:</strong> if you lose the authenticator app, we cannot send a recovery email. There is no “forgot my phone” inbox. Keep the app safe. That is the trade-off for staying off mailing lists.</p>
+HTML,
+        ],
+        [
+            'slug' => 'you-set-the-rules',
+            'title' => 'You set the rules. We hide the rest.',
+            'teaser' => 'Must-haves and deal breakers actually work. Prefer something? We highlight it — we do not hide people for it.',
+            'description' => 'On Sandgroper Date, Essential and Deal breaker choices hide people from your Directory. Prefer and Prefer not only colour the highlights.',
+            'body' => <<<'HTML'
+<p>On most apps, your “preferences” are a hint. The algorithm still shows whoever it wants.</p>
+<p>Here, each trait has two sides on one row:</p>
+<ul>
+<li><strong>Me</strong> — tap what describes you (non-smoker, wants kids, loves hiking…).</li>
+<li><strong>My match</strong> — tap through colours:
+    <strong>No preference</strong> (grey) →
+    <strong>Prefer</strong> (blue) →
+    <strong>Essential</strong> (green) →
+    <strong>Prefer not</strong> (amber) →
+    <strong>Deal breaker</strong> (red).</li>
+</ul>
+<p>Green and red <strong>change who you see</strong>. If you mark Essential “Non-smoker”, smokers do not appear. If you mark Deal breaker on “Regular smoker”, those profiles stay out of your list.</p>
+<p>Blue and amber are gentler. They add little number chips on cards and colour their traits when you tap <strong>Show details</strong>. They do not hide anyone. Grey means “I don’t mind.”</p>
+<p>You also set an <strong>age range</strong> and a <strong>maximum distance</strong>. People outside those stay hidden. No surprises. No “the app thought you’d like this.”</p>
+HTML,
+        ],
+        [
+            'slug' => 'chat-on-your-terms',
+            'title' => 'Chat on WhatsApp or Signal — not here',
+            'teaser' => 'No inbox to babysit. When you both agree, you swap usernames for 24 hours, then we delete them.',
+            'description' => 'Sandgroper Date has no in-app chat. Matched members swap encrypted WhatsApp or Signal usernames, then talk on apps they already use.',
+            'body' => <<<'HTML'
+<p>We are not trying to keep you scrolling in a chat box. When two people match and both feel ready, they <strong>swap WhatsApp or Signal usernames</strong>.</p>
+<p>How it works:</p>
+<ol>
+<li>You send a match request. They accept.</li>
+<li>Either of you starts a <strong>username swap</strong>.</li>
+<li>Both of you submit a WhatsApp or Signal username (phone numbers and emails are rejected).</li>
+<li>Usernames stay visible for <strong>24 hours</strong>, then they are deleted from the swap.</li>
+<li>To see theirs, you enter your <strong>authenticator code</strong> — so it is really you looking.</li>
+</ol>
+<p>You can save those usernames on your Profile (encrypted) so they pre-fill at swap time. Or leave them blank and type them only when you are ready.</p>
+<p>Talk where you already feel comfortable. We just help you get there.</p>
+HTML,
+        ],
+        [
+            'slug' => 'made-for-wa',
+            'title' => 'Made for Western Australia',
+            'teaser' => 'Real WA towns. Real distances. Not “someone 800 km away who looks nearby.”',
+            'description' => 'Sandgroper Date is built for Western Australia. Towns come from official WA locality lists, and distance is based on those places.',
+            'body' => <<<'HTML'
+<p>This is not a global app with a Perth sticker on it. Towns must be a <strong>real WA locality</strong> — the official gazetted list, not a free-typed suburb that might not exist.</p>
+<p>Search the list, or tap <strong>Use my location</strong> and we match you to the nearest town. Distance on cards is a straight-line kilometre figure from those towns. Your slider can stay tight around home, or stretch a long way if you are open to it.</p>
+<p>The Directory default is people who have been <strong>active recently</strong> — useful in a smaller community. Switch to <strong>New</strong> or <strong>Nearest</strong> whenever you like.</p>
+<p>If you live in WA and want to meet someone who actually lives here too, you are in the right place.</p>
+HTML,
+        ],
+        [
+            'slug' => 'ready-to-join',
+            'title' => 'Ready in a few minutes',
+            'teaser' => 'Username, password, authenticator, profile. Then open the Directory.',
+            'description' => 'Join Sandgroper Date: create a username, set up an authenticator app, fill Me and Match, then browse the Directory.',
+            'body' => <<<'HTML'
+<p>You do not need a photo marathon or a week of setup. A first pass looks like this:</p>
+<ol>
+<li><strong>Create an account</strong> — username and a password of 12+ characters.</li>
+<li><strong>Scan a QR code</strong> with Google Authenticator, Authy, 1Password, or similar. Confirm the 6-digit code.</li>
+<li><strong>Complete your profile</strong> — your WA town, gender, who you are looking for, then Me / Match traits. Pick at least one interest. Set age and distance.</li>
+<li><strong>Browse the Directory</strong> — send a request when someone looks right.</li>
+</ol>
+<p>Leave most match buttons on grey. Only turn green, red, blue, or amber where it truly matters. You can edit everything later on Profile.</p>
+<p>Sessions time out after <strong>30 minutes</strong> of sitting idle — another privacy habit, not a punishment. Save before you walk away from Profile.</p>
+<p>Questions? The <a href="FAQ_HREF">FAQ</a> has the nuts and bolts. If you are ready, create an account and see who is already here.</p>
+HTML,
+        ],
+    ];
+}
+
+/** @return array{slug:string,title:string,teaser:string,description:string,body:string}|null */
+function promo_article(string $slug): ?array
+{
+    foreach (promo_articles() as $article) {
+        if ($article['slug'] === $slug) {
+            return $article;
+        }
+    }
+    return null;
+}
+
+function promo_article_url(?string $slug = null): string
+{
+    $path = APP_PATH . '/articles.php';
+    if ($slug !== null && $slug !== '') {
+        $path .= '?slug=' . rawurlencode($slug);
+    }
+    return $path;
+}
+
+function promo_article_canonical(?string $slug = null): string
+{
+    $base = site_base_url();
+    if ($base === '') {
+        return '';
+    }
+    $url = $base . '/articles.php';
+    if ($slug !== null && $slug !== '') {
+        $url .= '?slug=' . rawurlencode($slug);
+    }
+    return $url;
+}
+
+/** @return array{slug:string,title:string}|null */
+function promo_article_next(string $slug): ?array
+{
+    $list = promo_articles();
+    foreach ($list as $i => $article) {
+        if ($article['slug'] === $slug && isset($list[$i + 1])) {
+            return ['slug' => $list[$i + 1]['slug'], 'title' => $list[$i + 1]['title']];
+        }
+    }
+    return null;
+}
+
+function promo_article_cta_html(): string
+{
+    return '<div class="article-cta">'
+        . '<p><strong>Ready to try a quieter way to meet someone in WA?</strong></p>'
+        . '<div class="btn-row">'
+        . '<a class="btn btn-primary" href="' . e(APP_PATH) . '/register.php">Create a free account</a>'
+        . '<a class="btn btn-secondary" href="' . e(APP_PATH) . '/faq.php">Read the FAQ</a>'
+        . '</div>'
+        . '</div>';
+}
+
+function promo_article_body_html(array $article): string
+{
+    $body = (string) ($article['body'] ?? '');
+    $body = str_replace('FAQ_HREF', e(APP_PATH) . '/faq.php', $body);
+    return $body;
+}

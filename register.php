@@ -142,7 +142,7 @@ ob_start();
         <p><a href="<?= e(APP_PATH) ?>/register.php">Start registration</a></p>
         <?php endif; ?>
 
-        <p style="margin-top:1rem"><a href="<?= e(APP_PATH) ?>/index.php">Back to login</a> · <a href="<?= e(APP_PATH) ?>/faq.php">FAQ &amp; help</a></p>
+        <p style="margin-top:1rem"><a href="<?= e(APP_PATH) ?>/index.php">Back to login</a></p>
     </div>
 </div>
 <script src="<?= e(APP_PATH) ?>/assets/qrcode.min.js?v=<?= e(ASSET_VERSION) ?>"></script>

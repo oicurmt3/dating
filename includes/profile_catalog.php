@@ -62,13 +62,12 @@ function profile_matching_enabled(): bool
 function profile_catalog_legacy_fields(): array
 {
     return [
-        ['field_key' => 'children_current', 'label' => 'Children (now)', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 1, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
-        ['field_key' => 'children_future', 'label' => 'Children (future)', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 2, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
-        ['field_key' => 'smoking', 'label' => 'Smoking', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 3, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
-        ['field_key' => 'alcohol', 'label' => 'Alcohol', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 4, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
-        ['field_key' => 'activity_level', 'label' => 'Activity level', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 5, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
-        ['field_key' => 'lifestyle_pattern', 'label' => 'Lifestyle', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 6, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
-        ['field_key' => 'personality', 'label' => 'Personality', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 7, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
+        ['field_key' => 'children', 'label' => 'Children', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 1, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
+        ['field_key' => 'smoking', 'label' => 'Smoking', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 2, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
+        ['field_key' => 'alcohol', 'label' => 'Alcohol', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 3, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
+        ['field_key' => 'activity_level', 'label' => 'Activity level', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 4, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
+        ['field_key' => 'lifestyle_pattern', 'label' => 'Lifestyle', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 5, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
+        ['field_key' => 'personality', 'label' => 'Personality', 'field_type' => 'enum', 'tier' => 'core', 'sort_order' => 6, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
         ['field_key' => 'education', 'label' => 'Education', 'field_type' => 'enum', 'tier' => 'advanced', 'sort_order' => 8, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
         ['field_key' => 'occupation_category', 'label' => 'Occupation', 'field_type' => 'enum', 'tier' => 'advanced', 'sort_order' => 9, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
         ['field_key' => 'religion', 'label' => 'Religion', 'field_type' => 'enum', 'tier' => 'advanced', 'sort_order' => 10, 'active' => 1, 'max_selections' => 0, 'allow_match_modes' => 1],
@@ -84,8 +83,15 @@ function profile_catalog_legacy_fields(): array
 function profile_catalog_legacy_options(): array
 {
     $enum = [
-        'children_current' => ['none' => 'No children', 'have_kids' => 'Have kids', 'prefer_not_say' => 'Prefer not to say'],
-        'children_future' => ['want' => 'Want children', 'open' => 'Open to children', 'dont_want' => "Don't want children", 'unsure' => 'Unsure', 'prefer_not_say' => 'Prefer not to say'],
+        'children' => [
+            'none' => 'No children',
+            'have_kids' => 'Have children',
+            'want' => 'Want children',
+            'open' => 'Open to children',
+            'dont_want' => "Don't want children",
+            'unsure' => 'Unsure',
+            'prefer_not_say' => 'Prefer not to say',
+        ],
         'smoking' => ['none' => 'Non-smoker', 'social' => 'Social smoker', 'regular' => 'Regular smoker', 'prefer_not_say' => 'Prefer not to say'],
         'alcohol' => ['none' => 'None', 'social' => 'Social', 'regular' => 'Regular', 'prefer_not_say' => 'Prefer not to say'],
         'activity_level' => ['low' => 'Low', 'moderate' => 'Moderate', 'high' => 'High', 'prefer_not_say' => 'Prefer not to say'],
@@ -154,7 +160,7 @@ function profile_catalog_legacy_compat_rules(): array
         ['field_key' => 'alcohol', 'rule_type' => 'behaviour_ordinal', 'config_json' => $behaviour, 'priority' => 0],
     ];
     $exactFields = [
-        'children_current', 'children_future', 'activity_level', 'lifestyle_pattern',
+        'children', 'activity_level', 'lifestyle_pattern',
         'education', 'occupation_category', 'religion', 'politics', 'diet', 'pets',
         'communication_style', 'transport',
     ];

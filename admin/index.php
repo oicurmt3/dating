@@ -59,7 +59,8 @@ ob_start();
     <p class="muted"><?= $stats['incomplete_profile'] ?> active user(s) have incomplete profiles (hidden from Directory).</p>
     <?php endif; ?>
 
-    <div class="section-divider matching-settings-panel" id="ai-settings">
+    <hr>
+    <div class="matching-settings-panel" id="ai-settings">
         <h2>AI features</h2>
         <?php if (!$aiSettingsReady): ?>
         <div class="alert alert-info">Run <code>migration_ai_settings.sql</code> to enable these toggles.</div>
@@ -94,8 +95,7 @@ ob_start();
     <div class="btn-row btn-row--spaced">
         <a href="<?= e(APP_PATH) ?>/admin/users.php" class="btn btn-primary">Manage users</a>
         <a href="<?= e(APP_PATH) ?>/admin/profile_matching.php" class="btn btn-secondary">Matching</a>
-        <a href="<?= e(APP_PATH) ?>/admin/reports.php" class="btn btn-secondary">View reports</a>
-        <a href="<?= e(APP_PATH) ?>/admin/audit.php" class="btn btn-secondary">Audit log</a>
+        <a href="<?= e(APP_PATH) ?>/admin/safety.php" class="btn btn-secondary">Safety</a>
         <a href="<?= e(APP_PATH) ?>/admin/backup.php" class="btn btn-secondary">Download backup</a>
         <a href="<?= e(APP_PATH) ?>/admin/seed_demo.php" class="btn btn-secondary">Demo users</a>
         <a href="<?= e(APP_PATH) ?>/admin/seed_test.php" class="btn btn-secondary">Test users (200)</a>

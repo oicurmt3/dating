@@ -11,6 +11,7 @@ require_once __DIR__ . '/../includes/totp_ui.php';
 require_once __DIR__ . '/../includes/messenger_swap.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/admin_users.php';
+require_once __DIR__ . '/../includes/report_reasons.php';
 require_once __DIR__ . '/../includes/user_activity.php';
 require_once __DIR__ . '/../includes/layout.php';
 

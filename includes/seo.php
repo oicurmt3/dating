@@ -27,7 +27,7 @@ function seo_is_admin_area(): bool
 
 function seo_is_public_page(string $script): bool
 {
-    return in_array($script, ['index.php', 'register.php', 'faq.php', 'privacy.php'], true);
+    return in_array($script, ['index.php', 'register.php', 'faq.php', 'privacy.php', 'articles.php'], true);
 }
 
 /**
@@ -59,6 +59,12 @@ function seo_page_registry(): array
         'privacy.php' => [
             'title' => 'Privacy Policy — ' . $site,
             'description' => 'Sandgroper Date privacy policy. Minimal data collection, no email, encrypted messenger swaps, and compliance with the Australian Privacy Act.',
+            'robots' => 'index,follow',
+            'canonical' => true,
+        ],
+        'articles.php' => [
+            'title' => 'Why Sandgroper Date — ' . $site,
+            'description' => 'A private Western Australian dating site: no email, no swiping, no in-app chat. You set must-haves, browse people who fit, then swap WhatsApp or Signal.',
             'robots' => 'index,follow',
             'canonical' => true,
         ],
@@ -130,7 +136,9 @@ function seo_resolve(string $pageTitle, ?array $overrides = null): array
     }
 
     $canonical = '';
-    if (!empty($meta['canonical'])) {
+    if (is_string($meta['canonical'] ?? null) && $meta['canonical'] !== '') {
+        $canonical = (string) $meta['canonical'];
+    } elseif (!empty($meta['canonical'])) {
         $canonical = seo_canonical_url();
     }
 

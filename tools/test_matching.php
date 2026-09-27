@@ -49,7 +49,7 @@ function base_viewer(): array
         'pref_age_min' => 25,
         'pref_age_max' => 40,
         'pref_distance_km' => 50,
-        'children_future' => ['open'],
+        'children' => ['open'],
         'smoking' => ['none'],
         'alcohol' => ['none'],
         'activity_level' => ['moderate'],
@@ -69,7 +69,7 @@ function base_candidate(): array
         'looking_for' => 'male',
         'lat' => -31.950,
         'lng' => 115.830,
-        'children_future' => ['open'],
+        'children' => ['open'],
         'smoking' => ['none'],
         'alcohol' => ['social'],
         'activity_level' => ['moderate'],
@@ -114,11 +114,11 @@ test_assert_true(
 );
 $candidate = base_candidate();
 
-$viewer['children_future'] = ['want'];
-$candidate['children_future'] = ['dont_want'];
+$viewer['children'] = ['want'];
+$candidate['children'] = ['dont_want'];
 test_assert_true(
     !directory_passes_hard_rules($viewer, $candidate, []),
-    'children_future want vs dont_want hard rule'
+    'children want vs dont_want hard rule'
 );
 $viewer = base_viewer();
 $candidate = base_candidate();

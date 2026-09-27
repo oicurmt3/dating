@@ -17,7 +17,7 @@
 
 - **Profile storage** (optional): `profile.php` / `profile_setup.php` — WhatsApp + Signal fields via `includes/messenger_profile_fields.php`, saved by `user_messenger_save_from_post()` into encrypted `user_messenger_handles`. **Table required** — run `migration_user_messenger_handles.sql` or `php tools/run_messenger_migration.php`.
 - **Validation**: no phones/emails; WhatsApp lowercase `name.smith`; Signal `nickname.01`; Signal share links `https://signal.me/#eu/…` (regex must not use `#` as delimiter — see `messenger_share_link_valid()` in `includes/functions.php`).
-- **Swap flow**: `swap.php` — request → accept → both submit → 24h `visible_until`; pre-fills from profile if stored.
+- **Swap flow**: `matches.php` (Matches tab) — inline panel per match: request → accept → both submit → 24h `visible_until`; pre-fills from profile if stored. `swap.php` redirects here for old links.
 - **Reveal**: `reveal_username.php` — POST JSON; TOTP gate via `includes/messenger_swap.php`.
 - Tables: `messenger_swaps`, `messenger_swap_entries`, `user_messenger_handles`.
 - Removed: preset messages, meetups, handoffs, `messages.php`, `meetup.php`.
@@ -58,10 +58,12 @@
 |------|--------|
 | TOTP | `includes/totp.php`, `includes/totp_ui.php`, `totp_enroll.php` |
 | Messenger profile | `includes/user_messenger.php`, `includes/messenger_profile_fields.php` |
-| Swap | `includes/messenger_swap.php`, `swap.php`, `reveal_username.php` |
+| Swap | `includes/messenger_swap.php`, `includes/match_swap.php`, `includes/match_swap_panel.php`, `reveal_username.php` |
 | Profile expand | `includes/profile_fields.php`, `member_profile_expand.php` |
 | Hard rules / Directory | `admin/profile_matching.php`, `includes/directory_prefs.php`, `includes/profile_hard_rules.php`, `directory.php` |
-| Blocks | `matches.php?tab=blocks`, `user_block()` / `user_unblock()` / `user_blocked_list()` in `includes/functions.php` |
+| Promo articles | `articles.php`, `includes/promo_articles.php` — guest nav **Why us** |
+| Safety (block/report) | `matches.php?tab=safety` (`tab=blocks` redirects), `user_block()` / `user_unblock()` / `user_blocked_list()` in `includes/functions.php` |
+| Admin Safety | `admin/safety.php` — blocks + reports (dismiss/suspend). `admin/reports.php` and `admin/audit.php` redirect here. |
 | Admin import / export | `admin/import_export.php`, `includes/admin_import_export.php`, `admin/_import_export_panel.php` |
 | AI toggles | `includes/ai_settings.php`, `admin/index.php#ai-settings` |
 | Distance slider | `includes/distance.php`, `assets/script.js` |

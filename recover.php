@@ -51,7 +51,7 @@ ob_start();
 <div class="auth-page" style="max-width:600px">
     <div class="card">
         <h1>Reset password</h1>
-        <p class="muted">Enter your username, authenticator code, and a new password. If you lose your authenticator app, your account cannot be recovered.</p>
+        <p class="card-intro">Enter your username, authenticator code, and a new password. If you lose your authenticator app, your account cannot be recovered.</p>
         <?php if ($error): ?>
         <div class="alert alert-error"><?= e($error) ?></div>
         <?php endif; ?>
@@ -72,7 +72,7 @@ ob_start();
             </div>
             <button type="submit" class="btn btn-primary">Reset password</button>
         </form>
-        <p style="margin-top:1rem"><a href="<?= e(APP_PATH) ?>/index.php">Back to login</a> · <a href="<?= e(APP_PATH) ?>/faq.php">FAQ &amp; help</a></p>
+        <p style="margin-top:1rem"><a href="<?= e(APP_PATH) ?>/index.php">Back to login</a></p>
     </div>
 </div>
 <?php

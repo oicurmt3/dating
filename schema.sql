@@ -277,7 +277,7 @@ CREATE TABLE reports (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     reporter_id INT UNSIGNED NOT NULL,
     reported_id INT UNSIGNED NOT NULL,
-    reason ENUM('harassment', 'fake', 'other') NOT NULL,
+    reason ENUM('harassment', 'fake', 'spam', 'inappropriate', 'underage', 'stalking', 'impersonation', 'other') NOT NULL,
     status ENUM('open','dismissed') NOT NULL DEFAULT 'open',
     reviewed_at DATETIME NULL DEFAULT NULL,
     reviewed_by INT UNSIGNED NULL DEFAULT NULL,
