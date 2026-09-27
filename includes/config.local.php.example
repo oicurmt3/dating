@@ -18,8 +18,23 @@ define('RECOVERY_HMAC_SECRET', 'REPLACE_WITH_64_HEX_CHAR_SECRET');
 // Visit /date/setup.php?token=YOUR_TOKEN then remove this line from config.local.php.
 define('SETUP_TOKEN', 'REPLACE_WITH_RANDOM_SETUP_TOKEN');
 
-// Optional — public canonical base URL for SEO (no trailing slash).
-// define('SITE_BASE_URL', 'https://sandgroper.net/date');
+// Required for Google/Facebook OAuth and WebAuthn (no trailing slash).
+// Redirect URIs: {SITE_BASE_URL}/auth/google_callback.php and .../facebook_callback.php
+define('SITE_BASE_URL', 'https://sandgroper.net/date');
+
+// Google OAuth — store only `sub` (no email/name). Set in config.local.php only.
+define('GOOGLE_CLIENT_ID', '');
+define('GOOGLE_CLIENT_SECRET', '');
+
+// Facebook Login — store only `id`. Redirect: {SITE_BASE_URL}/auth/facebook_callback.php
+// define('FACEBOOK_APP_ID', '');
+// define('FACEBOOK_APP_SECRET', '');
+
+// Meta domain verification (Business Suite trusted domains). Public value; rendered in <head>.
+// define('FACEBOOK_DOMAIN_VERIFICATION', 'your_meta_tag_content_value');
+
+// Temporary OAuth troubleshooting: callbacks stop with JSON (has_code, error, etc.). Remove after login works.
+// define('OAUTH_CALLBACK_DEBUG', true);
 
 // Optional — error log directory outside public_html (recommended on cPanel).
 // define('LOG_DIR', '/home/USER/logs/date');

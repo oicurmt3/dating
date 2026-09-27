@@ -1,0 +1,155 @@
+<?php
+declare(strict_types=1);
+
+/** Pre-approved asset: Neutral / pill / Android+Web (Sign in with Google). */
+function google_signin_asset_url(): string
+{
+    $v = defined('ASSET_VERSION') ? ASSET_VERSION : '1';
+
+    return APP_PATH . '/assets/signin/google/btn-neutral-pill.svg?v=' . $v;
+}
+
+function render_google_signin_link(string $href, string $label, bool $block = true): void
+{
+    unset($block);
+    ?>
+    <a class="google-signin-asset-link" href="<?= e($href) ?>" aria-label="<?= e($label) ?>">
+        <img
+            src="<?= e(google_signin_asset_url()) ?>"
+            alt="Sign in with Google"
+            width="180"
+            height="40"
+            decoding="async"
+        >
+    </a>
+    <?php
+}
+
+/** Official f logo (Secondary) from signin-assets/facebook — on #1877F2 pill. */
+function facebook_signin_logo_url(): string
+{
+    $v = defined('ASSET_VERSION') ? ASSET_VERSION : '1';
+
+    return APP_PATH . '/assets/signin/facebook/logo-secondary.png?v=' . $v;
+}
+
+/** Meta brand: #1877F2 pill, approved f logo before label, copy inside the control. */
+function render_facebook_signin_link(string $href, string $label): void
+{
+    ?>
+    <a class="facebook-signin-asset-link" href="<?= e($href) ?>" aria-label="<?= e($label) ?>">
+        <span class="facebook-signin-btn">
+            <img
+                class="facebook-signin-f"
+                src="<?= e(facebook_signin_logo_url()) ?>"
+                alt=""
+                width="20"
+                height="20"
+                decoding="async"
+            >
+            <span class="facebook-signin-label"><?= e($label) ?></span>
+        </span>
+    </a>
+    <?php
+}
+
+/** @param 'login'|'join'|'setup' $mode */
+function render_auth_entry(string $mode = 'login'): void
+{
+    $isSetup = $mode === 'setup';
+    $oauthMode = $isSetup ? 'setup' : 'login';
+    $googleOk = auth_oauth_configured('google');
+    $facebookOk = auth_oauth_configured('facebook');
+    $hasFederated = $googleOk || $facebookOk;
+    ?>
+    <?php if ($hasFederated): ?>
+    <div class="auth-federated stack-tight">
+        <?php if ($googleOk): ?>
+        <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=' . $oauthMode, 'Sign in with Google', true); ?>
+        <?php endif; ?>
+        <?php if ($facebookOk): ?>
+        <?php
+        $fbLabel = $isSetup ? 'Finish with Facebook' : 'Continue with Facebook';
+        render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=' . $oauthMode, $fbLabel);
+        ?>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
+    <div class="auth-passkey-block" hidden>
+        <p class="auth-or">or</p>
+        <?php if ($isSetup): ?>
+        <button type="button" class="btn btn-primary btn-block" id="btn-passkey-setup-admin">
+            <span class="material-symbols-outlined" aria-hidden="true">passkey</span>
+            Create admin with passkey
+        </button>
+        <?php else: ?>
+        <div class="auth-passkey-actions stack-tight">
+            <button type="button" class="btn btn-primary btn-block" id="btn-passkey-login">
+                <span class="material-symbols-outlined" aria-hidden="true">passkey</span>
+                Sign in with passkey
+            </button>
+            <hr class="auth-passkey-divider" aria-hidden="true">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-passkey-signup">
+                <span class="material-symbols-outlined" aria-hidden="true">passkey</span>
+                Create account with passkey
+            </button>
+        </div>
+        <p class="auth-hint">Use Face ID, fingerprint, or your device screen lock. We do not store your name or email from Google or Facebook.</p>
+        <?php endif; ?>
+    </div>
+
+    <?php if (!$hasFederated): ?>
+    <p class="auth-hint">Passkey sign-in appears here when your browser supports it. Configure Google or Facebook login in config.local.php if buttons are missing.</p>
+    <?php endif; ?>
+    <?php
+}
+
+/** Branded step-up controls (profile, matches) — same layout as welcome sign-in. */
+function render_step_up_confirm_actions(
+    string $returnPath,
+    bool $showGoogle,
+    bool $showFacebook,
+    bool $showPasskey = true
+): void {
+    $returnEnc = rawurlencode($returnPath);
+    $hasFederated = $showGoogle || $showFacebook;
+    if (!$hasFederated && !$showPasskey) {
+        return;
+    }
+    ?>
+    <?php if ($hasFederated): ?>
+    <div class="auth-federated stack-tight">
+        <?php if ($showGoogle): ?>
+        <?php render_google_signin_link(
+            APP_PATH . '/auth/google.php?mode=step_up&return=' . $returnEnc,
+            'Confirm with Google',
+            true
+        ); ?>
+        <?php endif; ?>
+        <?php if ($showFacebook): ?>
+        <?php render_facebook_signin_link(
+            APP_PATH . '/auth/facebook.php?mode=step_up&return=' . $returnEnc,
+            'Confirm with Facebook'
+        ); ?>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+    <?php if ($showPasskey): ?>
+    <div class="auth-passkey-block">
+        <?php if ($hasFederated): ?>
+        <p class="auth-or">or</p>
+        <?php endif; ?>
+        <button type="button" class="btn btn-primary btn-block" data-step-up-passkey>
+            <span class="material-symbols-outlined" aria-hidden="true">passkey</span>
+            Confirm with passkey
+        </button>
+    </div>
+    <?php endif; ?>
+    <?php
+}
+
+function auth_entry_script_tags(): array
+{
+    return ['assets/webauthn.js', 'assets/auth.js'];
+}

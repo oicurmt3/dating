@@ -27,8 +27,9 @@ if (!admin_exists()) {
 $toDelete = (int) $pdo->query('SELECT COUNT(*) FROM users WHERE is_admin = 0')->fetchColumn();
 $adminCount = (int) $pdo->query('SELECT COUNT(*) FROM users WHERE is_admin = 1 AND deleted_at IS NULL')->fetchColumn();
 
-echo "Users to delete: {$toDelete}\n";
+echo "Users to delete (non-admin): {$toDelete}\n";
 echo "Admin accounts (kept): {$adminCount}\n";
+echo "Note: CASCADE removes their user_identities, matches, TOTP rows, etc.\n";
 
 if ($toDelete === 0) {
     echo "Nothing to delete.\n";

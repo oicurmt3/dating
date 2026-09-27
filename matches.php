@@ -275,7 +275,7 @@ ob_start();
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="block">
                 <div class="form-group">
-                    <label for="block_username">Username to block</label>
+                    <label for="block_username">Display name to block</label>
                     <input type="text" id="block_username" name="username" required autocomplete="off">
                 </div>
                 <button type="submit" class="btn btn-secondary btn-sm">Block</button>
@@ -288,7 +288,7 @@ ob_start();
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="report">
                 <div class="form-group">
-                    <label for="report_username">Username to report</label>
+                    <label for="report_username">Display name to report</label>
                     <input type="text" id="report_username" name="username" required autocomplete="off">
                 </div>
                 <div class="form-group">
@@ -337,4 +337,5 @@ if ($tab === 'matches' && $matches !== []) {
     }
     $matchesContent .= '<script>(function(){var el=window.location.hash&&document.querySelector(window.location.hash);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});}})();</script>';
 }
-render_layout('Dashboard', $matchesContent, $user);
+$matchesExtraScripts = identity_table_ready() ? auth_entry_script_tags() : null;
+render_layout('Dashboard', $matchesContent, $user, null, $matchesExtraScripts);

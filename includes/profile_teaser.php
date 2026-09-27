@@ -38,6 +38,7 @@ function profile_compatible_candidate_rows(int $userId): array
         WHERE u.id != ?
         AND u.deleted_at IS NULL
         AND u.suburb != ""
+        AND u.username IS NOT NULL AND u.username != ""
         AND u.profile_tier >= 1
         AND u.last_active > DATE_SUB(NOW(), INTERVAL ? DAY)
         ' . sql_exclude_admin_users('u') . '

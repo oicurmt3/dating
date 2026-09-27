@@ -3,6 +3,11 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/bootstrap.php';
 
+if (identity_table_ready()) {
+    flash_set('info', 'Password reset is no longer used. Sign in with Google, Facebook, or a passkey, or link a method from Profile after signing in.');
+    redirect('index.php');
+}
+
 if (current_user()) {
     redirect('directory.php');
 }

@@ -514,6 +514,54 @@ function username_valid(string $username): bool
     return (bool) preg_match('/^[a-zA-Z0-9_]{3,50}$/', $username);
 }
 
+function user_display_name_is_set(array $user): bool
+{
+    return trim((string) ($user['username'] ?? '')) !== '';
+}
+
+/** Directory / matching: display name chosen and core profile wizard finished. */
+function user_profile_is_complete(array $user): bool
+{
+    return (int) ($user['profile_tier'] ?? 0) >= 1 && user_display_name_is_set($user);
+}
+
+/**
+ * Save public display name (stored in users.username). User id is unchanged.
+ *
+ * @return array{ok:bool,errors?:list<string>}
+ */
+function user_save_display_name(int $userId, string $username): array
+{
+    $username = trim($username);
+    if (!username_valid($username)) {
+        return ['ok' => false, 'errors' => ['Choose a display name: 3–50 letters, numbers, or underscores only.']];
+    }
+    $cur = db()->prepare('SELECT username FROM users WHERE id = ? AND deleted_at IS NULL');
+    $cur->execute([$userId]);
+    $row = $cur->fetch();
+    if (!$row) {
+        return ['ok' => false, 'errors' => ['Account not found.']];
+    }
+    $current = trim((string) ($row['username'] ?? ''));
+    if ($current === $username) {
+        return ['ok' => true];
+    }
+    $taken = db()->prepare('SELECT 1 FROM users WHERE username = ? AND deleted_at IS NULL AND id != ?');
+    $taken->execute([$username, $userId]);
+    if ($taken->fetch()) {
+        return ['ok' => false, 'errors' => ['That display name is already taken.']];
+    }
+    db()->prepare('UPDATE users SET username = ? WHERE id = ?')->execute([$username, $userId]);
+
+    return ['ok' => true];
+}
+
+/** @return array{ok:bool,errors?:list<string>} */
+function user_claim_username(int $userId, string $username): array
+{
+    return user_save_display_name($userId, $username);
+}
+
 function password_valid(string $password): bool
 {
     return strlen($password) >= 12;

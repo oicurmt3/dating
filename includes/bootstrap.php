@@ -22,7 +22,13 @@ require_once __DIR__ . '/matching.php';
 require_once __DIR__ . '/user_activity.php';
 require_once __DIR__ . '/rate_limit.php';
 require_once __DIR__ . '/csrf.php';
+require_once __DIR__ . '/api_helpers.php';
+require_once __DIR__ . '/identity.php';
+require_once __DIR__ . '/step_up.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/auth_entry.php';
+require_once __DIR__ . '/login_methods_panel.php';
+require_once __DIR__ . '/setup_admin.php';
 require_once __DIR__ . '/layout.php';
 
 init_session();

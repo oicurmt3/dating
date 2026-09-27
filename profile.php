@@ -74,7 +74,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         redirect('profile.php#authenticator');
+    } elseif ($action === 'unlink_identity') {
+        $identityId = (string) ($_POST['identity_id'] ?? '');
+        try {
+            identity_unlink($identityId, (int) $user['id']);
+            flash_set('success', 'Login method removed.');
+        } catch (RuntimeException $e) {
+            flash_set('error', $e->getMessage());
+        }
+        redirect('profile.php#login-methods');
     } elseif ($action === 'delete') {
+        if (identity_table_ready() && !step_up_recent()) {
+            flash_set('error', 'Confirm your identity under Login methods before deleting your account.');
+            redirect('profile.php#login-methods');
+        }
         $pdo = db();
         $userId = (int) $user['id'];
         delete_user_data($userId);
@@ -91,13 +104,15 @@ $user = profile_attach_extras(require_totp_enrolled());
 $totpChangeReady = !empty($_SESSION['profile_totp_change']);
 $totpNewSecret = $totpChangeReady ? totp_enrollment_secret('profile_totp') : null;
 $matchPrefs = $user['match_options'];
+$modernAuth = identity_table_ready();
+$profileExtraScripts = $modernAuth ? auth_entry_script_tags() : null;
 
 ob_start();
 ?>
 <div class="card">
     <h1>Your profile</h1>
-    <?php if ((int) ($user['profile_tier'] ?? 0) < 1): ?>
-    <div class="alert alert-info">Complete the <a href="<?= e(APP_PATH) ?>/profile_setup.php">profile setup wizard</a> to see matches.</div>
+    <?php if (!user_profile_is_complete($user)): ?>
+    <div class="alert alert-info"><?php if (!user_display_name_is_set($user)): ?>Choose a display name below or in the <a href="<?= e(APP_PATH) ?>/profile_setup.php">profile setup wizard</a><?php else: ?>Complete the <a href="<?= e(APP_PATH) ?>/profile_setup.php">profile setup wizard</a><?php endif; ?> to see matches.</div>
     <?php elseif ((int) $user['profile_tier'] < 2): ?>
     <div class="alert alert-info"><strong>Improve your matches</strong> — add optional details in the section below.</div>
     <?php endif; ?>
@@ -114,8 +129,16 @@ ob_start();
         <section class="profile-section">
             <h2 class="section-title">Basics</h2>
             <div class="form-group">
-                <label>Username</label>
-                <input type="text" value="<?= e($user['username']) ?>" disabled>
+                <label for="username">Display name</label>
+                <input type="text" id="username" name="username" required minlength="3" maxlength="50"
+                    pattern="[a-zA-Z0-9_]{3,50}" autocomplete="nickname" spellcheck="false"
+                    value="<?= e((string) ($user['username'] ?? '')) ?>"
+                    data-original-display-name="<?= e((string) ($user['username'] ?? '')) ?>"
+                    placeholder="e.g. SunnyPerth_42">
+                <p class="muted">Your public profile name — not your real name. Your account id stays the same.</p>
+                <?php if (user_display_name_is_set($user)): ?>
+                <p class="muted display-name-change-warning">If you change your display name, your old name can be taken by someone else and you may not be able to get it back.</p>
+                <?php endif; ?>
             </div>
             <div class="form-group">
                 <label for="age">Age</label>
@@ -171,6 +194,9 @@ ob_start();
     </form>
 </div>
 
+<?php render_login_methods_panel((int) $user['id']); ?>
+
+<?php if (!$modernAuth): ?>
 <div class="card" id="authenticator">
     <h2>Authenticator app</h2>
     <p class="muted">Your authenticator is required to register, reset your password, reveal a match&apos;s messenger username, and change this app. If you lose it, your account cannot be recovered.</p>
@@ -215,6 +241,7 @@ ob_start();
     <?php endif; ?>
 </div>
 <script src="<?= e(APP_PATH) ?>/assets/qrcode.min.js?v=<?= e(ASSET_VERSION) ?>"></script>
+<?php endif; ?>
 
 <div class="card">
     <h2>Delete account</h2>
@@ -226,4 +253,4 @@ ob_start();
     </form>
 </div>
 <?php
-render_layout('Profile', ob_get_clean(), $user);
+render_layout('Profile', ob_get_clean(), $user, null, $profileExtraScripts);

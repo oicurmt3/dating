@@ -60,7 +60,7 @@ ob_start();
     <h2>Account</h2>
     <dl class="detail-list">
         <dt>ID</dt><dd><?= (int) $user['id'] ?></dd>
-        <dt>Username</dt><dd><?= e($user['username']) ?><?php if ((int) $user['is_admin']): ?> <span class="badge badge-admin">Admin</span><?php endif; ?></dd>
+        <dt>Display name</dt><dd><?= e($user['username']) ?><?php if ((int) $user['is_admin']): ?> <span class="badge badge-admin">Admin</span><?php endif; ?></dd>
         <dt>Created</dt><dd><?= e(format_datetime($user['created_at'])) ?></dd>
         <dt>Last active</dt><dd><?= e(format_datetime($user['last_active'])) ?></dd>
         <dt>Profile</dt><dd><?= (int) $user['profile_tier'] >= 1 ? 'Complete' : 'Incomplete' ?></dd>

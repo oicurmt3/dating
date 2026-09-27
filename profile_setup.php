@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 
 $user = require_login();
-if ((int) ($user['profile_tier'] ?? 0) >= 1) {
+if (user_profile_is_complete($user)) {
     redirect('directory.php');
 }
 
@@ -31,6 +31,7 @@ function profile_setup_merge_post(array $setup, array $post): array
 function profile_setup_build_from_post(array $post, array $user): array
 {
     $setup = profile_setup_merge_post([], $post);
+    $setup['username'] = trim((string) ($post['username'] ?? ''));
     $setup['suburb'] = trim((string) ($post['suburb'] ?? ''));
     $setup['gender'] = $post['gender'] ?? $user['gender'];
     $setup['looking_for'] = $post['looking_for'] ?? $user['looking_for'];
@@ -118,14 +119,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'finish') {
         $setup = profile_setup_build_from_post($_POST, $user);
 
-        if ($setup['suburb'] === '' || !wa_suburb_valid($setup['suburb'])) {
+        if ($error === '' && ($setup['suburb'] === '' || !wa_suburb_valid($setup['suburb']))) {
             $error = 'Please select a valid WA town or suburb.';
             profile_setup_persist($setup);
-        } elseif (count($setup['self']['interests'] ?? []) < 1) {
+        } elseif ($error === '' && count($setup['self']['interests'] ?? []) < 1) {
             $error = 'Pick at least 1 interest.';
             profile_setup_persist($setup);
-        } else {
+        } elseif ($error === '') {
+            $user = current_user() ?? $user;
             $post = profile_setup_append_messenger_post(profile_setup_post_from_session($setup, $user), $setup);
+            $post['username'] = (string) ($setup['username'] ?? $user['username'] ?? '');
             $result = profile_save_full((int) $user['id'], $user, $post, true);
             if (!$result['ok']) {
                 $error = implode(' ', $result['errors']);
@@ -164,6 +167,14 @@ ob_start();
 
         <section class="profile-section">
             <h2 class="section-title">Basics</h2>
+            <div class="form-group">
+                <label for="username">Display name</label>
+                <input type="text" id="username" name="username" required minlength="3" maxlength="50"
+                    pattern="[a-zA-Z0-9_]{3,50}" autocomplete="nickname" spellcheck="false"
+                    value="<?= e($setup['username'] ?? (string) ($user['username'] ?? '')) ?>"
+                    placeholder="e.g. SunnyPerth_42">
+                <p class="muted">Your public profile name — not your real name. Letters, numbers, and underscores only.</p>
+            </div>
             <div class="form-group suburb-field">
                 <label for="suburb">Town / suburb (WA)</label>
                 <div class="suburb-row">

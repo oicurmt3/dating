@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_PATH', '/date');
-define('ASSET_VERSION', '114');
+define('ASSET_VERSION', '129');
 define('ADMIN_PAGE_SIZE', 25);
 define('SESSION_NAME', 'SGDATESESSID');
 define('BCRYPT_COST', 12);
@@ -20,6 +20,11 @@ define('SWAP_SUBMIT_WINDOW', 3600);
 define('LOGIN_RATE_LIMIT', 5);
 define('LOGIN_RATE_WINDOW', 900);
 define('LOGIN_PENDING_SEC', 300);
+define('LEGACY_PASSWORD_LOGIN', false);
+define('OAUTH_STATE_TTL', 600);
+define('STEP_UP_SEC', 900);
+define('WEBAUTHN_LOGIN_RATE_LIMIT', 15);
+define('WEBAUTHN_LOGIN_RATE_WINDOW', 60);
 define('REGISTER_RATE_LIMIT', 3);
 define('REGISTER_RATE_WINDOW', 3600);
 define('REQUEST_RATE_LIMIT', 10);

@@ -16,7 +16,7 @@ function init_session(): void
         'path' => APP_PATH . '/',
         'secure' => true,
         'httponly' => true,
-        'samesite' => 'Strict',
+        'samesite' => 'Lax',
     ]);
     session_start();
 }
@@ -81,12 +81,15 @@ function login_pending_set(int $userId, int $sessionVersion, int $profileTier, i
     ];
 }
 
-function login_redirect_for_user(int $profileTier, int $isAdmin): never
+function login_redirect_for_user(int $profileTier, int $isAdmin, ?array $userRow = null): never
 {
     if ($isAdmin) {
         redirect('admin/index.php');
     }
-    redirect($profileTier < 1 ? 'profile_setup.php' : 'directory.php');
+    if ($userRow !== null && user_profile_is_complete($userRow)) {
+        redirect('directory.php');
+    }
+    redirect('profile_setup.php');
 }
 
 function logout_user(): void
@@ -205,9 +208,33 @@ function require_login(): array
     return $user;
 }
 
+function require_login_identity_or_legacy(array $user): array
+{
+    if (!function_exists('identity_table_ready') || !identity_table_ready()) {
+        return $user;
+    }
+    if (user_has_login_identity((int) $user['id'])) {
+        return $user;
+    }
+    if (!identity_user_needs_link((int) $user['id'])) {
+        return $user;
+    }
+    $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $allowed = ['profile.php', 'logout.php', 'index.php', 'register.php', 'api.php'];
+    $inAuth = str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/auth/');
+    if (!in_array($script, $allowed, true) && !$inAuth) {
+        flash_set('error', 'Add Google, Facebook, or a passkey under Login methods to continue.');
+        redirect('profile.php#login-methods');
+    }
+    return $user;
+}
+
 function require_totp_enrolled(): array
 {
     $user = require_login();
+    if (function_exists('identity_table_ready') && identity_table_ready()) {
+        return require_login_identity_or_legacy($user);
+    }
     if (!totp_user_has((int) $user['id'])) {
         $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
         if (!in_array($script, ['totp_enroll.php', 'logout.php'], true)) {
@@ -220,10 +247,12 @@ function require_totp_enrolled(): array
 function require_profile_complete(): array
 {
     $user = require_totp_enrolled();
-    if ((int) ($user['profile_tier'] ?? 0) < 1) {
+    if (!user_profile_is_complete($user)) {
         $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
         if ($script !== 'profile_setup.php' && $script !== 'profile.php' && $script !== 'logout.php' && $script !== 'faq.php') {
-            flash_set('error', 'Please complete your profile first.');
+            flash_set('error', user_display_name_is_set($user)
+                ? 'Please complete your profile first.'
+                : 'Choose a display name and finish profile setup.');
             redirect('profile_setup.php');
         }
     }

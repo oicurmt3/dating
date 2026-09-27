@@ -39,6 +39,9 @@ function render_header(string $title, ?array $user = null, ?array $seoOverrides 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <meta name="app-path" content="<?= e(APP_PATH) ?>">
+    <?php if (defined('FACEBOOK_DOMAIN_VERIFICATION') && FACEBOOK_DOMAIN_VERIFICATION !== ''): ?>
+    <meta name="facebook-domain-verification" content="<?= e(FACEBOOK_DOMAIN_VERIFICATION) ?>">
+    <?php endif; ?>
     <?php seo_render_head($seoMeta); ?>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap">
     <link rel="stylesheet" href="<?= e(APP_PATH) ?>/assets/style.css?v=<?= e(ASSET_VERSION) ?>">
@@ -72,7 +75,8 @@ function render_header(string $title, ?array $user = null, ?array $seoOverrides 
             </nav>
             <?php else: ?>
             <nav class="main-nav main-nav--guest" aria-label="Main">
-                <a href="<?= e(APP_PATH) ?>/register.php"<?= layout_nav_active(APP_PATH . '/register.php', $currentScript) ? ' class="active" aria-current="page"' : '' ?>>Join</a>
+                <?php $joinActive = in_array($currentScript, ['index.php', 'register.php'], true); ?>
+                <a href="<?= e(APP_PATH) ?>/index.php"<?= $joinActive ? ' class="active" aria-current="page"' : '' ?>>Join</a>
             </nav>
             <?php endif; ?>
         </div>
@@ -84,8 +88,11 @@ function render_header(string $title, ?array $user = null, ?array $seoOverrides 
     <?php
 }
 
-function render_footer(): void
+function render_footer(?array $extraScripts = null): void
 {
+    if ($extraScripts === null && isset($GLOBALS['layout_extra_scripts']) && is_array($GLOBALS['layout_extra_scripts'])) {
+        $extraScripts = $GLOBALS['layout_extra_scripts'];
+    }
     ?>
     </main>
     <footer class="site-footer">
@@ -95,15 +102,30 @@ function render_footer(): void
             <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy Policy</a>
         </div>
     </footer>
+    <?php
+    if (is_array($extraScripts)) {
+        foreach ($extraScripts as $script) {
+            $script = ltrim((string) $script, '/');
+            ?>
+    <script src="<?= e(APP_PATH) ?>/<?= e($script) ?>?v=<?= e(ASSET_VERSION) ?>"></script>
+            <?php
+        }
+    }
+    ?>
     <script src="<?= e(APP_PATH) ?>/assets/script.js?v=<?= e(ASSET_VERSION) ?>"></script>
 </body>
 </html>
     <?php
 }
 
-function render_layout(string $title, string $content, ?array $user = null, ?array $seoOverrides = null): void
-{
+function render_layout(
+    string $title,
+    string $content,
+    ?array $user = null,
+    ?array $seoOverrides = null,
+    ?array $extraScripts = null
+): void {
     render_header($title, $user, $seoOverrides);
     echo $content;
-    render_footer();
+    render_footer($extraScripts);
 }

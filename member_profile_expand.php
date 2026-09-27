@@ -36,7 +36,8 @@ if ($targetId !== $viewerId) {
         echo 'Profile not found.';
         exit;
     }
-    if ((int) ($row['profile_tier'] ?? 0) < 1 || trim((string) ($row['suburb'] ?? '')) === '') {
+    if ((int) ($row['profile_tier'] ?? 0) < 1 || trim((string) ($row['suburb'] ?? '')) === ''
+        || !user_display_name_is_set($row)) {
         http_response_code(404);
         header('Content-Type: text/plain; charset=utf-8');
         echo 'Profile not found.';

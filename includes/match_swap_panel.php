@@ -103,6 +103,29 @@ $fieldPrefix = 'swap-m' . $matchId . '-';
         <?php endif; ?>
     </div>
     <?php else: ?>
+    <?php if (function_exists('identity_table_ready') && identity_table_ready()): ?>
+    <?php if (!step_up_recent()): ?>
+    <div class="alert alert-info">Confirm it&apos;s you to reveal <?= e($partnerName) ?>&apos;s username.</div>
+    <div class="step-up-actions btn-row">
+        <button type="button" class="btn btn-primary btn-sm" data-step-up-passkey>Confirm with passkey</button>
+        <?php if (auth_oauth_configured('google')): ?>
+        <a class="btn btn-secondary btn-sm" href="<?= e(APP_PATH) ?>/auth/google.php?mode=step_up&amp;return=<?= e(urlencode(APP_PATH . '/matches.php')) ?>">Google</a>
+        <?php endif; ?>
+        <?php if (auth_oauth_configured('facebook')): ?>
+        <a class="btn btn-secondary btn-sm" href="<?= e(APP_PATH) ?>/auth/facebook.php?mode=step_up&amp;return=<?= e(urlencode(APP_PATH . '/matches.php')) ?>">Facebook</a>
+        <?php endif; ?>
+    </div>
+    <?php else: ?>
+    <form method="post" class="swap-reveal-form swap-reveal-form--step-up"
+          data-reveal-url="<?= e(APP_PATH) ?>/reveal_username.php"
+          data-match-id="<?= (int) $matchId ?>"
+          data-swap-id="<?= (int) $swapId ?>"
+          data-reveal-step-up="1">
+        <?= csrf_field() ?>
+        <button type="submit" class="btn btn-primary btn-sm">Reveal username</button>
+    </form>
+    <?php endif; ?>
+    <?php else: ?>
     <div class="alert alert-info">Enter your authenticator code to reveal <?= e($partnerName) ?>'s username.</div>
     <form method="post" class="swap-reveal-form"
           data-reveal-url="<?= e(APP_PATH) ?>/reveal_username.php"
@@ -112,6 +135,7 @@ $fieldPrefix = 'swap-m' . $matchId . '-';
         <?php render_totp_code_field('Authenticator code', $fieldPrefix . 'totp_code'); ?>
         <button type="submit" class="btn btn-primary btn-sm">Reveal username</button>
     </form>
+    <?php endif; ?>
     <div class="reveal-result reveal-box" data-reveal-result hidden>
         <h3>Partner username revealed</h3>
         <span class="badge reveal-platform" data-reveal-platform></span>

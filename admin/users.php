@@ -87,7 +87,7 @@ ob_start();
         </select>
         <select name="sort">
             <option value="last_active"<?= $sort === 'last_active' ? ' selected' : '' ?>>Last active</option>
-            <option value="username"<?= $sort === 'username' ? ' selected' : '' ?>>Username</option>
+            <option value="username"<?= $sort === 'username' ? ' selected' : '' ?>>Display name</option>
             <option value="reports"<?= $sort === 'reports' ? ' selected' : '' ?>>Open reports</option>
         </select>
         <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
@@ -100,7 +100,7 @@ ob_start();
     <table class="data-table">
         <thead>
             <tr>
-                <th>Username</th>
+                <th>Display name</th>
                 <th>Age</th>
                 <th>Suburb</th>
                 <th>Profile</th>

@@ -3113,3 +3113,191 @@ tr.preset-row--edit > td {
         min-height: 44px;
     }
 }
+
+.stack-tight {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.auth-federated {
+    margin: 1rem 0 0;
+    align-items: center;
+}
+
+.auth-passkey-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.auth-passkey-block .btn,
+.auth-passkey-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 40px;
+    width: auto;
+    max-width: min(100vw - 2rem, 320px);
+}
+
+.auth-passkey-actions {
+    width: 100%;
+    align-items: center;
+}
+
+.auth-passkey-divider {
+    width: min(100%, 320px);
+    margin: 0.15rem 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+.auth-passkey-block .auth-hint {
+    text-align: center;
+    max-width: 22rem;
+}
+
+.auth-or {
+    margin: 1rem 0 0.5rem;
+    text-align: center;
+    font-weight: 600;
+}
+
+.auth-hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.92rem;
+    color: var(--text);
+}
+
+.auth-legacy {
+    margin-top: 1.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+}
+
+.auth-legacy-form {
+    margin-top: 0.75rem;
+}
+
+.auth-provider-btn {
+    min-height: 48px;
+    justify-content: center;
+}
+
+/* Sign in with Google — pre-approved neutral pill asset (assets/signin/google/) */
+a.google-signin-asset-link {
+    display: inline-block;
+    line-height: 0;
+    text-decoration: none;
+    vertical-align: middle;
+}
+
+a.google-signin-asset-link img {
+    display: block;
+    width: auto;
+    height: 40px;
+    max-width: min(100vw - 2rem, 220px);
+    transition: opacity 0.15s ease;
+}
+
+a.google-signin-asset-link:hover img {
+    opacity: 0.92;
+}
+
+a.google-signin-asset-link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    border-radius: 999px;
+}
+
+a.google-signin-asset-link:active img {
+    opacity: 0.88;
+}
+
+/* Continue with Facebook — Meta #1877F2 pill (assets/signin/facebook/) */
+a.facebook-signin-asset-link {
+    display: inline-block;
+    line-height: 0;
+    text-decoration: none;
+    vertical-align: middle;
+}
+
+a.facebook-signin-asset-link .facebook-signin-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 0 1.05rem 0 0.85rem;
+    border-radius: 999px;
+    background: #1877f2;
+    color: #fff;
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+a.facebook-signin-asset-link:hover .facebook-signin-btn {
+    filter: brightness(1.06);
+}
+
+a.facebook-signin-asset-link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    border-radius: 999px;
+}
+
+a.facebook-signin-asset-link:active .facebook-signin-btn {
+    filter: brightness(0.94);
+}
+
+a.facebook-signin-asset-link .facebook-signin-f {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: #fff;
+}
+
+a.facebook-signin-asset-link .facebook-signin-label {
+    line-height: 1.25;
+}
+
+.login-methods-list {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+}
+
+.login-methods-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.login-methods-label {
+    font-weight: 600;
+}
+
+.login-methods-add {
+    margin-top: 0.75rem;
+    align-items: center;
+}
+
+.step-up-actions {
+    align-items: center;
+    margin-top: 0.35rem;
+}
+
+.step-up-ok {
+    color: var(--success);
+}

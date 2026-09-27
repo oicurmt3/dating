@@ -23,13 +23,14 @@ DROP TABLE IF EXISTS messenger_swap_entries;
 DROP TABLE IF EXISTS messenger_swaps;
 DROP TABLE IF EXISTS matches;
 DROP TABLE IF EXISTS match_requests;
+DROP TABLE IF EXISTS user_identities;
 DROP TABLE IF EXISTS user_totp;
 DROP TABLE IF EXISTS users;
 
 CREATE TABLE users (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
+    username VARCHAR(50) NULL DEFAULT NULL,
+    password_hash VARCHAR(255) NULL DEFAULT NULL,
     session_version INT UNSIGNED NOT NULL DEFAULT 1,
     login_totp_required TINYINT UNSIGNED NOT NULL DEFAULT 0,
     age TINYINT UNSIGNED NOT NULL,
@@ -200,6 +201,24 @@ CREATE TABLE user_totp (
     secret_tag VARBINARY(16) NOT NULL,
     enabled_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_totp_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE user_identities (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    provider ENUM('google', 'facebook', 'passkey') NOT NULL,
+    provider_user_id VARCHAR(255) NULL DEFAULT NULL,
+    credential_id VARBINARY(255) NULL DEFAULT NULL,
+    public_key_pem TEXT NULL,
+    sign_count INT UNSIGNED NOT NULL DEFAULT 0,
+    transports_json JSON NULL,
+    metadata_json JSON NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_used_at DATETIME NULL DEFAULT NULL,
+    UNIQUE KEY uq_identity_provider_user (provider, provider_user_id),
+    UNIQUE KEY uq_identity_credential (credential_id),
+    KEY idx_identity_user (user_id),
+    CONSTRAINT fk_identity_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE match_requests (

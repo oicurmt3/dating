@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 
 $user = current_user();
+$modernAuth = identity_table_ready();
 
 ob_start();
 ?>
@@ -20,19 +21,18 @@ ob_start();
     <div class="faq-section">
         <h2>Getting started</h2>
         <ol>
-            <li><strong>Register</strong> — choose a profile name and password (12+ characters).</li>
-            <li><strong>Set up an authenticator app</strong> — scan the QR code (Google Authenticator, Microsoft Authenticator, Authy, 1Password, Apple&apos;s Passwords app, etc.) and confirm with a 6-digit code.</li>
+            <li><strong>Join</strong> — sign in with <strong>Google</strong>, <strong>Facebook</strong>, or a <strong>passkey</strong> (Face ID, fingerprint, or your phone&apos;s screen lock). We do not store your real name or email from those providers — only an anonymous provider ID.</li>
+            <li><strong>Pick a display name</strong> — choose a public profile name during setup (not your real name).</li>
             <li><strong>Complete your profile</strong> — one setup page: basics, <strong>Me</strong> traits, and <strong>Match</strong> preferences (age, distance, and optional filters).</li>
             <li><strong>Browse the Directory</strong> — profiles sorted by recent activity; switch to New or Nearest when you want.</li>
         </ol>
     </div>
 
     <div class="faq-section">
-        <h2>Authenticator app — why do I need it?</h2>
-        <p>Because we do not use email, your authenticator app protects sensitive actions: signing up, resetting your password, and revealing a match&apos;s messenger username. Day-to-day login uses your password only — you can optionally require a code on login from <strong>Profile → Authenticator app</strong>.</p>
-        <p>Use any authenticator that can scan a QR code or accept a secret key — Google Authenticator, Microsoft Authenticator, Authy, 1Password, or <a href="https://apps.apple.com/us/app/passwords/id6473799789" target="_blank" rel="noopener noreferrer">Apple&apos;s Passwords app</a> (iPhone / iPad, iOS 18+).</p>
-        <p>If you lose access to this app, <strong>your account cannot be recovered</strong>. There are no backup codes.</p>
-        <p>To reset your password, go to <a href="<?= e(APP_PATH) ?>/recover.php">Reset password</a> with your username, authenticator code, and new password.</p>
+        <h2>How sign-in works</h2>
+        <p>Day-to-day login is <strong>Google</strong>, <strong>Facebook</strong>, or your <strong>passkey</strong>. You can link more than one method under <strong>Profile → Login methods</strong> (keep at least one).</p>
+        <p>There is <strong>no password reset</strong> and no email recovery. If you lose every linked sign-in method, <strong>your account cannot be recovered</strong> — add a spare passkey or a second provider while you still can.</p>
+        <p>For sensitive actions (revealing a match&apos;s messenger username or deleting your account), you briefly <strong>confirm it&apos;s you</strong> with the same passkey or linked Google/Facebook account. That confirmation lasts about 15 minutes.</p>
     </div>
 
     <div class="faq-section">
@@ -61,7 +61,7 @@ ob_start();
             <li><strong>About me &amp; match</strong> — each row has <strong>Me</strong> (describes you) and <strong>Match</strong> (what you want). Pick at least one <strong>interest</strong> (max 5).</li>
             <li><strong>Age &amp; distance</strong> — sliders at the top of the traits section; set match colours only where it matters (grey <strong>No preference</strong> is fine for the rest).</li>
         </ul>
-        <p>After setup, edit everything anytime on <strong>Profile</strong>. Optional fields (education, religion, pets, etc.) are under <strong>Add more detail</strong>. From Profile → Authenticator app you can change your authenticator or turn on <strong>Require authenticator code when logging in</strong>.</p>
+        <p>After setup, edit everything anytime on <strong>Profile</strong>. Optional fields (education, religion, pets, etc.) are under <strong>Add more detail</strong>. Manage sign-in under <strong>Profile → Login methods</strong>.</p>
         <p><strong>Age &amp; distance</strong> — the dual-thumb age slider hides people outside your min–max range. Distance hides people farther away than your max-distance slider. The distance slider uses an exponential scale (fine control from 5 km upward; up to 5000 km at the far end).</p>
         <p>Your town must be a <strong>WA locality</strong>. Search the list or tap <strong>Use my location</strong> — we use <a href="https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Boundaries/MapServer/16" target="_blank" rel="noopener">WA SLIP Localities</a> to match GPS to the nearest gazetted town.</p>
     </div>
@@ -101,7 +101,11 @@ ob_start();
             <li>Your match accepts the request.</li>
             <li>Both of you submit your messenger username. Choose <strong>WhatsApp</strong> or <strong>Signal</strong>, enter your username, and optionally paste your share link. Profile-saved usernames pre-fill if you stored them.</li>
             <li>After both submit, usernames stay available for <strong>24 hours</strong>, then are deleted automatically from the swap.</li>
-            <li>To see your match&apos;s username, enter your <strong>authenticator code</strong> — this confirms it is really you.</li>
+            <?php if ($modernAuth): ?>
+            <li>To see your match&apos;s username, <strong>confirm it&apos;s you</strong> with your passkey or linked Google/Facebook, then tap <strong>Reveal username</strong>.</li>
+            <?php else: ?>
+            <li>To see your match&apos;s username, enter your authenticator code — this confirms it is really you.</li>
+            <?php endif; ?>
         </ol>
         <p>Submit your username only when you are ready — it is a one-time exchange during the visibility window.</p>
     </div>
@@ -118,7 +122,7 @@ ob_start();
 
     <div class="faq-section">
         <h2>Deleting your account</h2>
-        <p>Go to <strong>Profile → Delete account</strong>. This permanently removes your profile and matches.</p>
+        <p>Go to <strong>Profile → Delete account</strong>.<?php if ($modernAuth): ?> You must confirm your identity under <strong>Login methods</strong> first.<?php endif; ?> This permanently removes your profile and matches.</p>
     </div>
 
     <div class="faq-section">
@@ -128,11 +132,11 @@ ob_start();
         <p><strong>Why can&apos;t I send a request?</strong><br>
         You may have hit the daily limit (10), been blocked, or the person declined you recently.</p>
         <p><strong>Why can&apos;t I see my match&apos;s username?</strong><br>
-        Both of you must submit first. Then enter your authenticator code on the swap page. The swap must still be within the 24-hour window.</p>
+        Both of you must submit first.<?php if ($modernAuth): ?> Then confirm your identity and reveal on the swap page.<?php else: ?> Then enter your authenticator code on the swap page.<?php endif; ?> The swap must still be within the 24-hour window.</p>
         <p><strong>Why didn&apos;t my messenger usernames save on Profile?</strong><br>
         The server may need a database upgrade (<code>user_messenger_handles</code> table). You will see an error or red notice on Profile if storage is not set up. Also check username format (WhatsApp lowercase; Signal must end with <code>.01</code> style digits) and that optional share links are valid.</p>
         <p><strong>Is my data private?</strong><br>
-        See our <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy Policy</a>. We collect minimal information and never store email.</p>
+        See our <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy Policy</a>. We collect minimal information and never store email from sign-in providers.</p>
     </div>
 
     <?php if (!$user): ?>

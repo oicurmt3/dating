@@ -67,6 +67,25 @@
         });
     });
 
+    document.querySelectorAll('form.profile-form').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            var nameInput = form.querySelector('#username[name="username"]');
+            if (!nameInput) {
+                return;
+            }
+            var original = (nameInput.getAttribute('data-original-display-name') || '').trim();
+            var next = (nameInput.value || '').trim();
+            if (original === '' || next === original) {
+                return;
+            }
+            var msg = 'Change display name from “' + original + '” to “' + next + '”? '
+                + 'Your old name may become available to others immediately.';
+            if (!confirm(msg)) {
+                e.preventDefault();
+            }
+        });
+    });
+
     window.copyToClipboard = function (text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             return navigator.clipboard.writeText(text);
@@ -731,7 +750,9 @@
             body.append('csrf_token', csrfToken());
             body.append('match_id', matchId || '');
             body.append('swap_id', swapId || '');
-            body.append('totp_code', codeInput ? codeInput.value : '');
+            if (codeInput && !swapRevealForm.getAttribute('data-reveal-step-up')) {
+                body.append('totp_code', codeInput.value);
+            }
             var submitBtn = swapRevealForm.querySelector('button[type="submit"]');
             if (submitBtn) submitBtn.disabled = true;
             fetchWithCsrf(revealUrl, {
@@ -742,7 +763,11 @@
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
                     if (!data || !data.ok) {
-                        alert((data && data.error) ? data.error : 'Could not reveal username.');
+                        if (data && data.need_step_up) {
+                            alert(data.error || 'Confirm your identity first (Profile → Login methods).');
+                        } else {
+                            alert((data && data.error) ? data.error : 'Could not reveal username.');
+                        }
                         return;
                     }
                     swapRevealForm.style.display = 'none';

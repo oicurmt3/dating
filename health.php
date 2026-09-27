@@ -59,6 +59,7 @@ try {
 }
 
 $tables = [
+    'user_identities' => 'Google / Facebook / passkey auth (run migration_user_identities.sql)',
     'user_messenger_handles' => 'Messenger profile usernames (run migration_user_messenger_handles.sql)',
     'messenger_swaps' => 'Username swap (run migration_messenger_swap.sql)',
     'user_totp' => 'TOTP auth (run migration_user_totp.sql)',

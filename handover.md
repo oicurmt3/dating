@@ -5,20 +5,25 @@
 - Repo: [https://github.com/oicurmt3/dating](https://github.com/oicurmt3/dating)
 - **`main`** — current Sandgroper Date codebase (deploy this)
 
-## Auth (TOTP)
+## Auth (Google / Facebook / passkeys)
 
-- Login: `index.php` — username + password. Optional second step (6-digit TOTP) when user enables **Require authenticator code when logging in** on Profile (`users.login_totp_required`; migration `migration_login_totp_optional.sql`).
-- Register / setup: QR enroll via `includes/totp.php` + `includes/totp_ui.php`.
-- Password reset: `recover.php` — username + TOTP + new password (no backup codes).
-- Username reveal: `reveal_username.php` — TOTP required.
-- Profile → Authenticator: optional login TOTP toggle; change authenticator (verify current TOTP, scan new QR, re-login).
+- **Migration**: `migration_user_identities.sql` (nullable `users.username` / `password_hash`, table `user_identities`). Configure `GOOGLE_*`, `FACEBOOK_*`, and `SITE_BASE_URL` in `config.local.php` (see example).
+- **Google OAuth how-to (step-by-step)**: `MDfiles/google-oauth-setup.md`
+- **Login / join**: `index.php` (passkey sign-in + create account; Google/Facebook auto-register on first use). `register.php` redirects to `index.php`. WebAuthn via `api.php`, `assets/webauthn.js`, `assets/auth.js`. OAuth callbacks under `auth/`.
+- **Profile → Login methods**: link/unlink providers, add/remove passkeys, step-up confirmation (`includes/step_up.php`).
+- **`LEGACY_PASSWORD_LOGIN`** is `false` in `includes/config.php` — no password login. Old installs without `user_identities` still fall back to TOTP in code paths that remain for unmigrated DBs only.
+- **First admin**: `setup.php?token=…` — username + age, then Google/Facebook/passkey (`includes/setup_admin.php`).
+- **Admin locked out (password-only admin, identities never linked)**: `admin_link_recovery.php?token=…` (web) or `tools/transfer_login_to_admin.php` (CLI). Logic in `includes/admin_link_recovery.php`. Remove the web file after recovery.
+- **Promote member to admin and retire old admin**: `promote_admin.php?token=…` or `tools/promote_admin_and_retire.php`. Logic in `includes/promote_admin.php`. Remove the web file after use.
+- **Member fresh start**: `php tools/wipe_non_admin_users.php` or `migration_wipe_non_admin_users.sql` (keeps `is_admin = 1`).
+- **Sensitive actions** (with identities table): swap username reveal and account delete require recent step-up (passkey or linked OAuth), not TOTP. `recover.php` redirects when identities are enabled.
 
 ## Messenger usernames
 
 - **Profile storage** (optional): `profile.php` / `profile_setup.php` — WhatsApp + Signal fields via `includes/messenger_profile_fields.php`, saved by `user_messenger_save_from_post()` into encrypted `user_messenger_handles`. **Table required** — run `migration_user_messenger_handles.sql` or `php tools/run_messenger_migration.php`.
 - **Validation**: no phones/emails; WhatsApp lowercase `name.smith`; Signal `nickname.01`; Signal share links `https://signal.me/#eu/…` (regex must not use `#` as delimiter — see `messenger_share_link_valid()` in `includes/functions.php`).
 - **Swap flow**: `matches.php` (Matches tab) — inline panel per match: request → accept → both submit → 24h `visible_until`; pre-fills from profile if stored. `swap.php` redirects here for old links.
-- **Reveal**: `reveal_username.php` — POST JSON; TOTP gate via `includes/messenger_swap.php`.
+- **Reveal**: `reveal_username.php` — POST JSON; step-up or legacy TOTP via `includes/messenger_swap.php`.
 - Tables: `messenger_swaps`, `messenger_swap_entries`, `user_messenger_handles`.
 - Removed: preset messages, meetups, handoffs, `messages.php`, `meetup.php`.
 

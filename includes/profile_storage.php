@@ -291,6 +291,14 @@ function profile_determine_tier(array $self): int
 
 function profile_save_full(int $userId, array $user, array $post, bool $coreOnly = false): array
 {
+    if (array_key_exists('username', $post)) {
+        $displaySave = user_save_display_name($userId, (string) $post['username']);
+        if (!$displaySave['ok']) {
+            return ['ok' => false, 'errors' => $displaySave['errors'] ?? ['Invalid display name.']];
+        }
+        $user['username'] = trim((string) $post['username']);
+    }
+
     $age = max(18, min(120, (int) ($post['age'] ?? $user['age'])));
     $suburb = trim((string) ($post['suburb'] ?? $user['suburb']));
     $gender = $post['gender'] ?? $user['gender'];
@@ -312,6 +320,9 @@ function profile_save_full(int $userId, array $user, array $post, bool $coreOnly
     $ageDist = profile_parse_post_age_distance($post, $user);
 
     $errors = profile_validate_core(array_merge($user, ['age' => $age]), $self, $suburb);
+    if (!user_display_name_is_set($user)) {
+        $errors[] = 'Display name is required.';
+    }
     if ($errors !== []) {
         return ['ok' => false, 'errors' => $errors];
     }

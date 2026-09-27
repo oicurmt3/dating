@@ -150,7 +150,7 @@ function messenger_swap_delete_for_match(int $matchId): void
     db()->prepare('DELETE FROM messenger_swaps WHERE match_id = ?')->execute([$matchId]);
 }
 
-function messenger_swap_reveal_partner(int $userId, int $matchId, int $swapId, string $totpCode): array
+function messenger_swap_reveal_partner(int $userId, int $matchId, int $swapId, ?string $totpCode = null): array
 {
     if (!user_in_match($userId, $matchId)) {
         return ['ok' => false, 'error' => 'Match not found.'];
@@ -158,9 +158,20 @@ function messenger_swap_reveal_partner(int $userId, int $matchId, int $swapId, s
     if (!rate_limit_check('swap_reveal', 'user_' . $userId . '_swap_' . $swapId, 10, 900)) {
         return ['ok' => false, 'error' => 'Too many attempts. Try again later.'];
     }
-    if (!totp_verify_for_user($userId, $totpCode)) {
-        rate_limit_hit('swap_reveal', 'user_' . $userId . '_swap_' . $swapId, 900);
-        return ['ok' => false, 'error' => 'Invalid authenticator code.'];
+    if (function_exists('identity_table_ready') && identity_table_ready()) {
+        if (!step_up_recent()) {
+            return [
+                'ok' => false,
+                'error' => 'Confirm it\'s you with a passkey or linked sign-in first.',
+                'need_step_up' => true,
+            ];
+        }
+    } else {
+        $code = totp_sanitize_code($totpCode ?? '');
+        if (strlen($code) !== 6 || !totp_verify_for_user($userId, $code)) {
+            rate_limit_hit('swap_reveal', 'user_' . $userId . '_swap_' . $swapId, 900);
+            return ['ok' => false, 'error' => 'Invalid authenticator code.'];
+        }
     }
 
     $swap = messenger_swap_for_match($matchId);
