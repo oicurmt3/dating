@@ -6,10 +6,16 @@ require_once __DIR__ . '/profile_storage.php';
 require_once __DIR__ . '/profile_hard_rules.php';
 require_once __DIR__ . '/distance.php';
 
-function directory_prepare_candidate(array $row): array
+/**
+ * @param array<string, list<string>>|null $selfValues Preloaded from profile_load_self_values_bulk()
+ */
+function directory_prepare_candidate(array $row, ?array $selfValues = null): array
 {
-    $userId = (int) $row['id'];
-    $self = profile_load_self_values_with_enum_fallback($userId, $row);
+    if ($selfValues === null) {
+        $self = profile_load_self_values_with_enum_fallback((int) $row['id'], $row);
+    } else {
+        $self = profile_apply_enum_fallback_to_self($selfValues, $row);
+    }
     foreach ($self as $field => $values) {
         $row[$field] = $values;
     }
@@ -73,12 +79,15 @@ function directory_filter_candidates(array $viewer, array $rows): array
 {
     $viewer = profile_attach_extras($viewer);
     $matchPrefs = $viewer['match_options'] ?? profile_load_match_option_prefs((int) ($viewer['id'] ?? 0));
+    $candidateIds = array_map(static fn (array $row): int => (int) $row['id'], $rows);
+    $selfByUserId = profile_load_self_values_bulk($candidateIds);
     $results = [];
     foreach ($rows as $row) {
         if (!user_is_matchable_member($row)) {
             continue;
         }
-        $candidate = directory_prepare_candidate($row);
+        $uid = (int) $row['id'];
+        $candidate = directory_prepare_candidate($row, $selfByUserId[$uid] ?? null);
         if (!directory_passes_hard_rules($viewer, $candidate, $matchPrefs)) {
             continue;
         }

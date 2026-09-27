@@ -157,6 +157,12 @@ $stmt = db()->prepare(
 $stmt->execute([$userId, $userId, $userId, $userId]);
 $matches = $stmt->fetchAll();
 $swapsByMatchId = messenger_swaps_for_matches(array_column($matches, 'id'));
+if ($swapsByMatchId !== []) {
+    messenger_swap_entries_prefetch(array_map(
+        static fn (array $swap): int => (int) $swap['id'],
+        array_values($swapsByMatchId)
+    ));
+}
 $blockedUsers = user_blocked_list($userId);
 $profileMessengers = user_messenger_load($userId);
 $matchesNeedQr = false;

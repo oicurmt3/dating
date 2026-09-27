@@ -33,6 +33,10 @@
 - Cards show **Show details** / **Hide details** (not auto trait teaser). Expand loads traits via `member_profile_expand.php` — plain list, **no signal dots**.
 - **Admin → Dashboard → AI features** toggles DeepSeek for Profile fields suggestions (`app_settings` table, `migration_ai_settings.sql`). Off = heuristic fallback.
 
+## Performance (admin)
+
+- **Admin → Performance** (`admin/performance.php`) — directory-eligible counts, lightweight DB probes, and scale warnings. Admin login required.
+
 ## Hard rules (admin)
 
 - Page: **Admin → Hard rules** (`admin/profile_matching.php`). Help text lives in `includes/profile_catalog_admin_help.php`.

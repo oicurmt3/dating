@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_PATH', '/date');
-define('ASSET_VERSION', '136');
+define('ASSET_VERSION', '138');
 define('ADMIN_PAGE_SIZE', 25);
 define('SESSION_NAME', 'SGDATESESSID');
 define('BCRYPT_COST', 12);

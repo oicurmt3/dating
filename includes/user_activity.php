@@ -198,8 +198,14 @@ function activity_banner_maybe_ack_on_leave(): void
 
 function user_activity_counts(int $userId, ?string $since = null): array
 {
+    static $resultCache = [];
+    $sinceProvided = $since !== null;
     if ($since === null) {
         $since = activity_ack_at_for_user($userId);
+    }
+    $cacheKey = $userId . '|' . ($since ?? '') . '|' . ($sinceProvided ? '1' : '0');
+    if (isset($resultCache[$cacheKey])) {
+        return $resultCache[$cacheKey];
     }
 
     $incomingSql = "SELECT COUNT(*) FROM match_requests mr
@@ -259,7 +265,14 @@ function user_activity_counts(int $userId, ?string $since = null): array
                AND (m.user_a_id = ? OR m.user_b_id = ?)'
         );
         $stmt->execute([$userId, $userId, $userId]);
-        foreach ($stmt->fetchAll() as $row) {
+        $swapRows = $stmt->fetchAll();
+        if ($swapRows !== [] && function_exists('messenger_swap_entries_prefetch')) {
+            messenger_swap_entries_prefetch(array_map(
+                static fn (array $row): int => (int) $row['swap_id'],
+                $swapRows
+            ));
+        }
+        foreach ($swapRows as $row) {
             $swapId = (int) $row['swap_id'];
             $matchId = (int) $row['match_id'];
             $userSubmitted = messenger_swap_user_has_submitted($swapId, $userId);
@@ -287,7 +300,7 @@ function user_activity_counts(int $userId, ?string $since = null): array
         }
     }
 
-    return [
+    $resultCache[$cacheKey] = [
         'incoming_requests' => $incoming,
         'matches' => $matches,
         'messages_waiting' => $messagesWaiting,
@@ -297,6 +310,7 @@ function user_activity_counts(int $userId, ?string $since = null): array
         'swap_open_partner' => $swapOpenPartner,
         'swap_open_match_id' => $swapOpenMatchId,
     ];
+    return $resultCache[$cacheKey];
 }
 
 function activity_banner_visible(array $counts): bool

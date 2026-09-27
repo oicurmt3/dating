@@ -7,6 +7,19 @@ function rate_limit_cleanup(): void
     $stmt->execute();
 }
 
+function rate_limit_maybe_cleanup(): void
+{
+    static $ranThisRequest = false;
+    if ($ranThisRequest) {
+        return;
+    }
+    $ranThisRequest = true;
+    if (random_int(1, 50) !== 1) {
+        return;
+    }
+    rate_limit_cleanup();
+}
+
 function rate_limit_key_hash(string $action, string $identifier): string
 {
     return hash('sha256', $action . ':' . $identifier);
@@ -14,7 +27,7 @@ function rate_limit_key_hash(string $action, string $identifier): string
 
 function rate_limit_check(string $action, string $identifier, int $max, int $windowSec): bool
 {
-    rate_limit_cleanup();
+    rate_limit_maybe_cleanup();
     $keyHash = rate_limit_key_hash($action, $identifier);
     $stmt = db()->prepare(
         'SELECT count, window_start FROM rate_limits

@@ -8,6 +8,7 @@ $navItems = [
     'safety' => ['label' => 'Safety', 'href' => APP_PATH . '/admin/safety.php'],
     'profile_fields' => ['label' => 'Profile fields', 'href' => APP_PATH . '/admin/profile_fields.php'],
     'profile_matching' => ['label' => 'Hard rules', 'href' => APP_PATH . '/admin/profile_matching.php'],
+    'performance' => ['label' => 'Performance', 'href' => APP_PATH . '/admin/performance.php'],
 ];
 ?>
 <nav class="admin-nav" aria-label="Admin">

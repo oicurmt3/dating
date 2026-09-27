@@ -250,11 +250,25 @@ function render_directory_card_meta(array $u, bool $preview = false): void
     $tally = $u['pref_tally'] ?? ['hard' => 0, 'prefer' => 0, 'prefer_not' => 0];
     ?>
     <div class="meta user-card-meta">
-        <?= e($ageGender) ?> · <?= $location ?><?php if (!$preview && directory_pref_tally_has_any($tally)): ?> · <span class="user-card-tally"><?php
+        <?= e($ageGender) ?> · <?= $location ?><?php if (directory_pref_tally_has_any($tally)): ?> · <span class="user-card-tally"><?php
             render_pref_tally_chips($tally);
         ?></span><?php endif; ?>
     </div>
     <?php
+}
+
+/**
+ * @param array<string, array<string, string>>|null $viewerMatchPrefs
+ */
+function directory_user_card_prepare(array $u, ?array $viewerMatchPrefs): array
+{
+    if (!is_array($viewerMatchPrefs)) {
+        return $u;
+    }
+    if (!isset($u['pref_tally'])) {
+        $u['pref_tally'] = directory_pref_tally($u, $viewerMatchPrefs);
+    }
+    return $u;
 }
 
 function render_public_profile_field_value_html(array $candidate, array $viewer, string $field): string
@@ -368,6 +382,10 @@ function render_directory_user_card(array $u, array $options = []): void
 {
     $preview = (bool) ($options['preview'] ?? false);
     $sort = (string) ($options['sort'] ?? 'active');
+    $viewerMatchPrefs = $options['viewer_match_prefs'] ?? null;
+    if (is_array($viewerMatchPrefs)) {
+        $u = directory_user_card_prepare($u, $viewerMatchPrefs);
+    }
     $cardClass = 'card user-card' . ($preview ? ' user-card-preview' : '');
     $userId = (int) ($u['id'] ?? 0);
     ?>
@@ -414,12 +432,19 @@ function render_directory_user_card(array $u, array $options = []): void
 
 function render_public_profile_preview(array $user): void
 {
+    $matchPrefs = $user['match_options'] ?? [];
+    if ($matchPrefs === [] && (int) ($user['id'] ?? 0) > 0) {
+        $matchPrefs = profile_load_match_option_prefs((int) $user['id']);
+    }
     ?>
     <section class="profile-section public-preview-section">
         <h2 class="section-title">Public preview</h2>
         <p class="muted">How your profile looks to others. Tap <strong>Show details</strong> to expand traits.</p>
         <div class="public-preview-frame">
-            <?php render_directory_user_card($user, ['preview' => true]); ?>
+            <?php render_directory_user_card($user, [
+                'preview' => true,
+                'viewer_match_prefs' => $matchPrefs,
+            ]); ?>
         </div>
     </section>
     <?php

@@ -61,30 +61,89 @@ function profile_public_display_has_any(array $user): bool
     return false;
 }
 
-function profile_load_self_values(int $userId): array
+/** @return array<int, array<string, list<string>>> */
+function &profile_self_values_request_cache(): array
 {
-    $out = array_fill_keys(profile_self_fields(), []);
-    if (!profile_table_exists('user_profile_values')) {
-        return $out;
-    }
-    $stmt = db()->prepare(
-        'SELECT field_key, value_slug FROM user_profile_values WHERE user_id = ? ORDER BY field_key, value_slug'
-    );
-    $stmt->execute([$userId]);
-    foreach ($stmt->fetchAll() as $row) {
-        $key = $row['field_key'];
-        if (isset($out[$key])) {
-            $out[$key][] = $row['value_slug'];
+    static $cache = [];
+    return $cache;
+}
+
+/** @return array<string, list<string>> */
+function profile_empty_self_values(): array
+{
+    return array_fill_keys(profile_self_fields(), []);
+}
+
+/**
+ * @param int[] $userIds
+ * @return array<int, array<string, list<string>>>
+ */
+function profile_load_self_values_bulk(array $userIds): array
+{
+    $userIds = array_values(array_unique(array_filter(
+        array_map('intval', $userIds),
+        static fn (int $id): bool => $id > 0
+    )));
+    $cache = &profile_self_values_request_cache();
+    $missing = [];
+    foreach ($userIds as $uid) {
+        if (!array_key_exists($uid, $cache)) {
+            $missing[] = $uid;
         }
+    }
+    if ($missing !== [] && profile_table_exists('user_profile_values')) {
+        foreach ($missing as $uid) {
+            $cache[$uid] = profile_empty_self_values();
+        }
+        $placeholders = implode(',', array_fill(0, count($missing), '?'));
+        $stmt = db()->prepare(
+            "SELECT user_id, field_key, value_slug
+             FROM user_profile_values
+             WHERE user_id IN ($placeholders)
+             ORDER BY user_id, field_key, value_slug"
+        );
+        $stmt->execute($missing);
+        foreach ($stmt->fetchAll() as $row) {
+            $uid = (int) $row['user_id'];
+            $key = $row['field_key'];
+            if (isset($cache[$uid][$key])) {
+                $cache[$uid][$key][] = $row['value_slug'];
+            }
+        }
+    } elseif ($missing !== []) {
+        foreach ($missing as $uid) {
+            $cache[$uid] = profile_empty_self_values();
+        }
+    }
+
+    $out = [];
+    foreach ($userIds as $uid) {
+        $out[$uid] = $cache[$uid] ?? profile_empty_self_values();
     }
     return $out;
 }
 
-function profile_load_self_values_with_enum_fallback(int $userId, array $userRow = []): array
+function profile_load_self_values(int $userId): array
 {
-    $self = profile_load_self_values($userId);
+    if ($userId <= 0) {
+        return profile_empty_self_values();
+    }
+    $cache = &profile_self_values_request_cache();
+    if (array_key_exists($userId, $cache)) {
+        return $cache[$userId];
+    }
+    profile_load_self_values_bulk([$userId]);
+    return $cache[$userId] ?? profile_empty_self_values();
+}
+
+/**
+ * @param array<string, list<string>> $self
+ * @return array<string, list<string>>
+ */
+function profile_apply_enum_fallback_to_self(array $self, array $userRow): array
+{
     foreach (profile_all_enum_fields() as $field) {
-        if ($self[$field] !== []) {
+        if (($self[$field] ?? []) !== []) {
             continue;
         }
         $legacy = $userRow[$field] ?? null;
@@ -93,6 +152,12 @@ function profile_load_self_values_with_enum_fallback(int $userId, array $userRow
         }
     }
     return $self;
+}
+
+function profile_load_self_values_with_enum_fallback(int $userId, array $userRow = []): array
+{
+    $self = profile_load_self_values($userId);
+    return profile_apply_enum_fallback_to_self($self, $userRow);
 }
 
 function profile_default_match_prefs(): array

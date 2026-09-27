@@ -39,16 +39,68 @@ function messenger_swaps_for_matches(array $matchIds): array
     return $map;
 }
 
+/** @return array<int, list<array>> */
+function &messenger_swap_entries_request_cache(): array
+{
+    static $cache = [];
+    return $cache;
+}
+
+/** @param list<int> $swapIds */
+function messenger_swap_entries_prefetch(array $swapIds): void
+{
+    if (!messenger_swap_table_exists()) {
+        return;
+    }
+    $swapIds = array_values(array_unique(array_filter(
+        array_map('intval', $swapIds),
+        static fn (int $id): bool => $id > 0
+    )));
+    if ($swapIds === []) {
+        return;
+    }
+    $cache = &messenger_swap_entries_request_cache();
+    $missing = [];
+    foreach ($swapIds as $swapId) {
+        if (!array_key_exists($swapId, $cache)) {
+            $missing[] = $swapId;
+        }
+    }
+    if ($missing === []) {
+        return;
+    }
+    foreach ($missing as $swapId) {
+        $cache[$swapId] = [];
+    }
+    $placeholders = implode(',', array_fill(0, count($missing), '?'));
+    $stmt = db()->prepare(
+        "SELECT * FROM messenger_swap_entries
+         WHERE swap_id IN ($placeholders)
+         ORDER BY swap_id, user_id ASC, platform ASC, submitted_at ASC"
+    );
+    $stmt->execute($missing);
+    foreach ($stmt->fetchAll() as $row) {
+        $cache[(int) $row['swap_id']][] = $row;
+    }
+}
+
 function messenger_swap_entries(int $swapId): array
 {
     if (!messenger_swap_table_exists() || $swapId < 1) {
         return [];
     }
-    $stmt = db()->prepare(
-        'SELECT * FROM messenger_swap_entries WHERE swap_id = ? ORDER BY user_id ASC, platform ASC, submitted_at ASC'
-    );
-    $stmt->execute([$swapId]);
-    return $stmt->fetchAll();
+    messenger_swap_entries_prefetch([$swapId]);
+    $cache = &messenger_swap_entries_request_cache();
+    return $cache[$swapId] ?? [];
+}
+
+function messenger_swap_entries_cache_forget(int $swapId): void
+{
+    if ($swapId < 1) {
+        return;
+    }
+    $cache = &messenger_swap_entries_request_cache();
+    unset($cache[$swapId]);
 }
 
 /** @return list<array> */
@@ -206,6 +258,7 @@ function messenger_swap_replace_user_entries(int $swapId, int $userId, array $pl
             );
         }
         $pdo->commit();
+        messenger_swap_entries_cache_forget($swapId);
     } catch (Throwable $e) {
         $pdo->rollBack();
         throw $e;

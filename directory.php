@@ -145,8 +145,13 @@ render_activity_banner($user, $activityCounts);
 <div class="card"><p class="card-intro">No profiles match your filters right now. Try widening distance or relaxing Essential / Deal breaker choices on your <a href="<?= e(APP_PATH) ?>/profile.php">profile</a>.</p></div>
 <?php else: ?>
 <div class="card-grid">
-    <?php foreach ($users as $u):
-        render_directory_user_card($u, ['sort' => $sort]);
+    <?php
+    $viewerMatchPrefs = $user['match_options'] ?? profile_load_match_option_prefs($userId);
+    foreach ($users as $u):
+        render_directory_user_card($u, [
+            'sort' => $sort,
+            'viewer_match_prefs' => $viewerMatchPrefs,
+        ]);
     endforeach; ?>
 </div>
 <?php endif; ?>
