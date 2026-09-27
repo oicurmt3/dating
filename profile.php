@@ -132,13 +132,16 @@ ob_start();
                 <label for="username">Display name</label>
                 <input type="text" id="username" name="username" required minlength="3" maxlength="50"
                     pattern="[a-zA-Z0-9_]{3,50}" autocomplete="nickname" spellcheck="false"
+                    title="3–50 characters: letters, numbers, and underscores only. No spaces or hyphens."
                     value="<?= e((string) ($user['username'] ?? '')) ?>"
                     data-original-display-name="<?= e((string) ($user['username'] ?? '')) ?>"
                     placeholder="e.g. SunnyPerth_42">
-                <p class="muted">Your public profile name — not your real name. Your account id stays the same.</p>
-                <?php if (user_display_name_is_set($user)): ?>
-                <p class="muted display-name-change-warning">If you change your display name, your old name can be taken by someone else and you may not be able to get it back.</p>
-                <?php endif; ?>
+                <div class="display-name-hints">
+                    <p>Your public profile name — not your real name. No spaces or hyphens; letters, numbers, and underscores only (3–50 characters).</p>
+                    <?php if (user_display_name_is_set($user)): ?>
+                    <p class="display-name-change-warning">If you change your display name, your old name can be taken by someone else and you may not be able to get it back.</p>
+                    <?php endif; ?>
+                </div>
             </div>
             <div class="form-group">
                 <label for="age">Age</label>

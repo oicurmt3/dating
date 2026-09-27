@@ -171,9 +171,12 @@ ob_start();
                 <label for="username">Display name</label>
                 <input type="text" id="username" name="username" required minlength="3" maxlength="50"
                     pattern="[a-zA-Z0-9_]{3,50}" autocomplete="nickname" spellcheck="false"
+                    title="3–50 characters: letters, numbers, and underscores only. No spaces or hyphens."
                     value="<?= e($setup['username'] ?? (string) ($user['username'] ?? '')) ?>"
                     placeholder="e.g. SunnyPerth_42">
-                <p class="muted">Your public profile name — not your real name. Letters, numbers, and underscores only.</p>
+                <div class="display-name-hints">
+                    <p>Your public profile name — not your real name. No spaces or hyphens; letters, numbers, and underscores only (3–50 characters).</p>
+                </div>
             </div>
             <div class="form-group suburb-field">
                 <label for="suburb">Town / suburb (WA)</label>

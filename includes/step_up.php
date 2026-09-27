@@ -25,20 +25,41 @@ function step_up_require(): void
     }
 }
 
+/** App-relative return path for redirect(), e.g. profile.php#login-methods */
+function step_up_normalize_return(string $url): ?string
+{
+    $url = trim($url);
+    if ($url === '') {
+        return null;
+    }
+    $app = defined('APP_PATH') ? (string) APP_PATH : '';
+    if ($app !== '' && str_starts_with($url, $app . '/')) {
+        return ltrim(substr($url, strlen($app)), '/');
+    }
+    if (str_starts_with($url, '/')) {
+        return null;
+    }
+    if (preg_match('#^[a-z0-9_.-]+\.php#i', $url) !== 1) {
+        return null;
+    }
+
+    return $url;
+}
+
 function step_up_return_url(): string
 {
     init_session();
     $url = (string) ($_SESSION['step_up_return'] ?? '');
-    if ($url === '' || !str_starts_with($url, APP_PATH . '/')) {
-        return APP_PATH . '/profile.php';
-    }
-    return $url;
+    $normalized = step_up_normalize_return($url);
+
+    return $normalized ?? 'profile.php';
 }
 
 function step_up_set_return(string $url): void
 {
     init_session();
-    if (str_starts_with($url, APP_PATH . '/')) {
-        $_SESSION['step_up_return'] = $url;
+    $normalized = step_up_normalize_return($url);
+    if ($normalized !== null) {
+        $_SESSION['step_up_return'] = $normalized;
     }
 }

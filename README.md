@@ -1,6 +1,6 @@
 # Sandgroper Date
 
-A private, no-email dating web app for Western Australia. Members browse a hard-rule-filtered Directory with preference tally chips, send match requests, and — when ready — mutually swap WhatsApp or Signal usernames (encrypted, 24-hour visibility, TOTP-gated reveal).
+A private, no-email dating web app for Western Australia. Members sign in with Google, Facebook, or a passkey (no password login). They browse a hard-rule-filtered Directory with preference tally chips, send match requests, and — when ready — mutually swap WhatsApp or Signal usernames (encrypted, 24-hour visibility, step-up–gated reveal).
 
 Production URL: `https://sandgroper.net/date/`
 
@@ -10,13 +10,13 @@ Source: [github.com/oicurmt3/dating](https://github.com/oicurmt3/dating) — dep
 
 ## Features
 
-- **No email or phone numbers** — registration uses username + password + authenticator app (TOTP); login is password-only with optional TOTP in Profile settings
+- **No email or phone numbers** — federated sign-in (Google/Facebook `openid` only) and passkeys; mandatory **display name** on profile; optional legacy TOTP paths only on unmigrated installs
 - **Structured profiles** — Me toggles and match preferences (No preference → Prefer → Essential → Prefer not → Deal breaker) across a configurable field catalog
 - **Hard rules** — always filter the Directory (gender, distance, Essential, Deal breaker, field clashes)
 - **Preference highlights** — green / blue / amber tally chips on cards; coloured Me-value chips when expanded
 - **Directory** — sort by Active (default), New, or Nearest; max distance 5–5000 km
 - **Expandable profile cards** — tap **Show details** / **Hide details** for traits
-- **Messenger usernames** — optional encrypted storage on Profile; mutual swap with 24h window; TOTP required to reveal partner username
+- **Messenger usernames** — optional encrypted storage on Profile; mutual swap with 24h window; recent step-up (passkey or linked OAuth) required to reveal partner username
 - **Admin panel** — users, reports, profile catalog, **Hard rules**, JSON import/export per section or all admin data, SQL backups, demo/test seed
 
 ---
@@ -40,9 +40,10 @@ No framework, no npm build step. Upload PHP/CSS/JS directly to the server.
 
 ```
 date/
-├── index.php                  # Login (username + password; optional TOTP step)
-├── register.php               # Sign-up + TOTP enroll
-├── totp_enroll.php            # One-time admin TOTP after deploy
+├── index.php                  # Welcome — Google / Facebook / passkey sign-in & create account
+├── register.php               # Redirects to index.php (join)
+├── auth/                      # OAuth start + callbacks (google, facebook)
+├── totp_enroll.php            # Legacy one-time admin TOTP (pre–federated cutover)
 ├── swap.php                   # Redirect to matches (legacy URL)
 ├── reveal_username.php        # TOTP-gated reveal API
 ├── member_profile_expand.php  # Profile trait HTML fragment
@@ -50,7 +51,10 @@ date/
 ├── profile.php                # Edit profile + messenger usernames + authenticator
 ├── profile_setup.php          # Profile setup (Me + Match)
 ├── matches.php                # Accepted matches
-├── faq.php                    # User help
+├── faq.php                    # FAQ (help)
+├── articles.php               # Why us — promo articles
+├── privacy.php                # Privacy
+├── terms.php                  # Terms of Service
 ├── admin/                     # Admin UI (Matching, import_export.php)
 ├── assets/                    # style.css, script.js, qrcode.min.js
 ├── includes/                  # App logic (not web-accessible)
@@ -99,7 +103,7 @@ Edit `includes/config.local.php`:
 
 ### 3. First admin
 
-Open `/date/setup.php?token=YOUR_SETUP_TOKEN`, create the admin account with TOTP, then remove `SETUP_TOKEN` from config.
+Open `/date/setup.php?token=YOUR_SETUP_TOKEN`, create the admin account (display name + age, then Google/Facebook/passkey), then remove `SETUP_TOKEN` from config. Configure OAuth keys and `SITE_BASE_URL` in `config.local.php` (see `MDfiles/google-oauth-setup.md` and `MDfiles/facebook-oauth-setup.md`).
 
 ### 4. Web server
 
@@ -119,10 +123,15 @@ See **[DEPLOY.md](DEPLOY.md)** for migration order (including `profile_matching_
 |----------|----------|
 | **[DEPLOY.md](DEPLOY.md)** | cPanel deployment, migrations, backups, smoke tests |
 | **[MATCHING.md](MATCHING.md)** | Matching algorithm + admin how-to (includes JSON import/export) |
-| **[faq.php](faq.php)** | End-user guide |
-| **[articles.php](articles.php)** | Public “Why us” promo series (6 short articles) |
-| **[privacy.php](privacy.php)** | Privacy policy |
 | **[handover.md](handover.md)** | Developer handover notes |
+| **[MDfiles/google-oauth-setup.md](MDfiles/google-oauth-setup.md)** | Google OAuth console + `config.local.php` |
+| **[MDfiles/facebook-oauth-setup.md](MDfiles/facebook-oauth-setup.md)** | Facebook Login (Meta) + `config.local.php` |
+| **[faq.php](faq.php)** | **FAQ** — end-user help |
+| **[articles.php](articles.php)** | **Why us** — public promo series (6 short articles) |
+| **[privacy.php](privacy.php)** | **Privacy** — privacy policy (page title: Privacy Policy) |
+| **[terms.php](terms.php)** | **Terms** (page title: Terms of Service) |
+
+Guest footer links (`includes/layout.php`): **Why us** · **FAQ** · **Terms** · **Privacy**.
 
 ---
 

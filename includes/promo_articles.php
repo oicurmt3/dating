@@ -20,13 +20,13 @@ HTML,
         [
             'slug' => 'no-email-no-phone',
             'title' => 'No email. No phone number. On purpose.',
-            'teaser' => 'We never ask for your inbox or mobile. Your username is not your real name.',
-            'description' => 'Sandgroper Date never collects email or phone numbers. Sign up with a username, a password, and an authenticator app.',
+            'teaser' => 'We never ask for your email or mobile (most dating apps use/sell your email address to marketing companies to flood you with spam emails). Your display name is not your real name.',
+            'description' => 'Sandgroper Date never collects email or phone numbers. Sign in with Google, Facebook, or a passkey — we only store anonymous provider IDs.',
             'body' => <<<'HTML'
 <p>We do not want your email. We do not want your mobile number. Those are the two easiest ways to track someone — so we left them out.</p>
-<p>You pick a <strong>profile name</strong> (not your real name) and a strong password. You set up an <strong>authenticator app</strong> on your phone — the same kind of six-digit codes many banks use. That app unlocks sign-up, password reset, and seeing a match’s messenger username.</p>
-<p>Day-to-day login is just your password. You can add a code at login later if you want extra lock-and-key security.</p>
-<p><strong>Fair warning:</strong> if you lose the authenticator app, we cannot send a recovery email. There is no “forgot my phone” inbox. Keep the app safe. That is the trade-off for staying off mailing lists.</p>
+<p>You sign in with <strong>Google</strong>, <strong>Facebook</strong>, or a <strong>passkey</strong> (Face ID, fingerprint, or your device screen lock). We do not store your real name or email from those providers — only an anonymous sign-in ID.</p>
+<p>You choose a unique <strong>display name</strong> for your public profile (not your real name). That is what other members see on cards in the Directory.</p>
+<p><strong>Fair warning:</strong> there is no password reset and no email recovery. If you lose every linked sign-in method, your account cannot be recovered — link a spare passkey or a second provider while you still can.</p>
 HTML,
         ],
         [
@@ -64,7 +64,7 @@ HTML,
 <li>Either of you starts a <strong>username swap</strong>.</li>
 <li>Both of you submit a WhatsApp or Signal username (phone numbers and emails are rejected).</li>
 <li>Usernames stay visible for <strong>24 hours</strong>, then they are deleted from the swap.</li>
-<li>To see theirs, you enter your <strong>authenticator code</strong> — so it is really you looking.</li>
+<li>To see theirs, you <strong>confirm it is you</strong> with your passkey or linked Google/Facebook account, then tap <strong>Reveal username</strong>.</li>
 </ol>
 <p>You can save those usernames on your Profile (encrypted) so they pre-fill at swap time. Or leave them blank and type them only when you are ready.</p>
 <p>Talk where you already feel comfortable. We just help you get there.</p>
@@ -85,13 +85,13 @@ HTML,
         [
             'slug' => 'ready-to-join',
             'title' => 'Ready in a few minutes',
-            'teaser' => 'Username, password, authenticator, profile. Then open the Directory.',
-            'description' => 'Join Sandgroper Date: create a username, set up an authenticator app, fill Me and Match, then browse the Directory.',
+            'teaser' => 'Sign in, pick a display name, complete your profile. Then open the Directory.',
+            'description' => 'Join Sandgroper Date: sign in with Google, Facebook, or a passkey, choose a display name, fill Me and Match, then browse the Directory.',
             'body' => <<<'HTML'
 <p>You do not need a photo marathon or a week of setup. A first pass looks like this:</p>
 <ol>
-<li><strong>Create an account</strong> — username and a password of 12+ characters.</li>
-<li><strong>Scan a QR code</strong> with Google Authenticator, Authy, 1Password, or similar. Confirm the 6-digit code.</li>
+<li><strong>Join</strong> — sign in with Google, Facebook, or create an account with a passkey on the welcome page.</li>
+<li><strong>Pick a display name</strong> — a unique public profile name (not your real name).</li>
 <li><strong>Complete your profile</strong> — your WA town, gender, who you are looking for, then Me / Match traits. Pick at least one interest. Set age and distance.</li>
 <li><strong>Browse the Directory</strong> — send a request when someone looks right.</li>
 </ol>
@@ -153,7 +153,7 @@ function promo_article_cta_html(): string
     return '<div class="article-cta">'
         . '<p><strong>Ready to try a quieter way to meet someone in WA?</strong></p>'
         . '<div class="btn-row">'
-        . '<a class="btn btn-primary" href="' . e(APP_PATH) . '/register.php">Create a free account</a>'
+        . '<a class="btn btn-primary" href="' . e(APP_PATH) . '/index.php">Create a free account</a>'
         . '<a class="btn btn-secondary" href="' . e(APP_PATH) . '/faq.php">Read the FAQ</a>'
         . '</div>'
         . '</div>';

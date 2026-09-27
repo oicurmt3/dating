@@ -2,6 +2,8 @@
 
 Reusable checklist for **Sandgroper Date** or any similar PHP site using the authorization-code flow with scope **`openid`** only (anonymous `sub` — no email/name stored).
 
+Facebook Login for the same app: **`MDfiles/facebook-oauth-setup.md`**.
+
 Official references:
 
 - [OAuth 2.0](https://developers.google.com/identity/protocols/oauth2)
@@ -53,7 +55,7 @@ Choose **External**.
 ### Branding
 
 - App name, support email, developer contact.
-- **Privacy policy URL** (required for production): e.g. `https://sandgroper.net/date/privacy.php`.
+- **Privacy policy URL** (required for production): e.g. `https://sandgroper.net/date/privacy.php` (site footer link text: **Privacy**; page H1: Privacy Policy). Terms: `{SITE_BASE_URL}/terms.php` (**Terms**).
 - App domain: your site host (e.g. `sandgroper.net`).
 
 ### Test users (while app is in **Testing**)

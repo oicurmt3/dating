@@ -11,10 +11,16 @@ function e(?string $str): string
 
 function redirect(string $path): never
 {
-    if (!str_starts_with($path, 'http')) {
-        $path = APP_PATH . '/' . ltrim($path, '/');
+    if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+        header('Location: ' . $path);
+        exit;
     }
-    header('Location: ' . $path);
+    $app = defined('APP_PATH') ? (string) APP_PATH : '';
+    if ($app !== '' && (str_starts_with($path, $app . '/') || $path === $app)) {
+        header('Location: ' . $path);
+        exit;
+    }
+    header('Location: ' . ($app !== '' ? $app . '/' : '/') . ltrim($path, '/'));
     exit;
 }
 
@@ -425,6 +431,15 @@ function messenger_qr_target(string $platform, string $username, ?string $link):
     return $username;
 }
 
+function messenger_platform_label(string $platform): string
+{
+    return match ($platform) {
+        'whatsapp' => 'WhatsApp',
+        'signal' => 'Signal',
+        default => ucfirst($platform),
+    };
+}
+
 function looking_for_compatible(string $userGender, string $userLooking, string $otherGender, string $otherLooking): bool
 {
     $userWantsOther = $userLooking === 'any' || $userLooking === $otherGender;
@@ -534,7 +549,7 @@ function user_save_display_name(int $userId, string $username): array
 {
     $username = trim($username);
     if (!username_valid($username)) {
-        return ['ok' => false, 'errors' => ['Choose a display name: 3–50 letters, numbers, or underscores only.']];
+        return ['ok' => false, 'errors' => ['Display name must be 3–50 characters: letters, numbers, and underscores only. No spaces or hyphens.']];
     }
     $cur = db()->prepare('SELECT username FROM users WHERE id = ? AND deleted_at IS NULL');
     $cur->execute([$userId]);

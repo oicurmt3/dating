@@ -68,8 +68,11 @@ ob_start();
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="basics">
             <div class="form-group">
-                <label for="username">Admin display name (3–50 chars, letters/numbers/underscore)</label>
-                <input type="text" id="username" name="username" required pattern="[a-zA-Z0-9_]{3,50}" autocomplete="nickname">
+                <label for="username">Admin display name</label>
+                <input type="text" id="username" name="username" required minlength="3" maxlength="50"
+                    pattern="[a-zA-Z0-9_]{3,50}" autocomplete="nickname" spellcheck="false"
+                    title="3–50 characters: letters, numbers, and underscores only. No spaces or hyphens.">
+                <p class="muted">No spaces or hyphens; letters, numbers, and underscores only (3–50 characters).</p>
             </div>
             <div class="form-group">
                 <label for="age">Age</label>

@@ -14,8 +14,9 @@ ob_start();
 
     <div class="faq-section">
         <h2>What is this site?</h2>
-        <p>Sandgroper Date is a free, secure and simple matching service. You browse profiles, send requests, and — when you are both ready — swap WhatsApp or Signal Messenger usernames so you can chat freely, anonymously and securely.</p>
-        <p>There is <strong>no phone number or email</strong> anywhere. Your profile name is not your real name. Messenger usernames are encrypted and deleted automatically after the swap window.</p>
+        <p>Sandgroper Date is a free, secure and simple matching service. You browse profiles, send requests, and — when you are both ready — swap <strong>WhatsApp</strong> or <strong>Signal Messenger</strong> usernames so you can chat in apps built for private messaging.</p>
+        <p>We do not offer in-app chat on purpose. <strong>WhatsApp</strong> and <strong>Signal</strong> are much more secure than messaging inside a small dating website — they use strong encryption and are maintained for billions of users. This site only helps you find a match and exchange usernames briefly; your messaging and conversation happens privately on the messenger app you choose — you&apos;re in control of your messages.</p>
+        <p>We never ask for your email or mobile (most dating apps use/sell your email address to marketing companies to flood you with spam emails). Your <strong>display name</strong> is not your real name. Messenger usernames are encrypted and deleted automatically after the swap window.</p>
     </div>
 
     <div class="faq-section">
@@ -57,11 +58,11 @@ ob_start();
         </ul>
         <p><strong>Profile setup (one page)</strong></p>
         <ul>
-            <li><strong>Basics</strong> — WA town, gender, and looking for.</li>
+            <li><strong>Basics</strong> — display name, WA town, gender, and looking for.</li>
             <li><strong>About me &amp; match</strong> — each row has <strong>Me</strong> (describes you) and <strong>Match</strong> (what you want). Pick at least one <strong>interest</strong> (max 5).</li>
             <li><strong>Age &amp; distance</strong> — sliders at the top of the traits section; set match colours only where it matters (grey <strong>No preference</strong> is fine for the rest).</li>
         </ul>
-        <p>After setup, edit everything anytime on <strong>Profile</strong>. Optional fields (education, religion, pets, etc.) are under <strong>Add more detail</strong>. Manage sign-in under <strong>Profile → Login methods</strong>.</p>
+        <p>After setup, edit everything anytime on <strong>Profile</strong>, including your display name (each name is unique among active members — if you change yours, someone else may take the old one). Optional fields (education, religion, pets, etc.) are under <strong>Add more detail</strong>. Manage sign-in under <strong>Profile → Login methods</strong>.</p>
         <p><strong>Age &amp; distance</strong> — the dual-thumb age slider hides people outside your min–max range. Distance hides people farther away than your max-distance slider. The distance slider uses an exponential scale (fine control from 5 km upward; up to 5000 km at the far end).</p>
         <p>Your town must be a <strong>WA locality</strong>. Search the list or tap <strong>Use my location</strong> — we use <a href="https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Boundaries/MapServer/16" target="_blank" rel="noopener">WA SLIP Localities</a> to match GPS to the nearest gazetted town.</p>
     </div>
@@ -86,6 +87,7 @@ ob_start();
 
     <div class="faq-section">
         <h2>Messenger usernames on your profile</h2>
+        <p>We use <strong>WhatsApp</strong> or <strong>Signal Messenger</strong> for chatting because those apps are much more secure than this webapp — we never try to replace them with built-in messaging here.</p>
         <p>On <strong>Profile</strong> (and during setup) you can optionally save WhatsApp and/or Signal usernames encrypted on our server. This is for your convenience — they pre-fill when you submit during a swap. You can leave them blank and only enter a username at swap time instead.</p>
         <ul>
             <li><strong>WhatsApp</strong> — lowercase username only (e.g. <code>myname.smith</code>), 3–35 characters. Optional share link.</li>
@@ -99,10 +101,10 @@ ob_start();
         <ol>
             <li>On the <strong>Matches</strong> tab, use <strong>Request username swap</strong> on a match card.</li>
             <li>Your match accepts the request.</li>
-            <li>Both of you submit your messenger username. Choose <strong>WhatsApp</strong> or <strong>Signal</strong>, enter your username, and optionally paste your share link. Profile-saved usernames pre-fill if you stored them.</li>
+            <li>Both of you submit your messenger username(s). Check <strong>WhatsApp</strong>, <strong>Signal</strong>, or <strong>both</strong>, enter each username, and optionally paste share links. Profile-saved usernames pre-fill when you tick an app.</li>
             <li>After both submit, usernames stay available for <strong>24 hours</strong>, then are deleted automatically from the swap.</li>
             <?php if ($modernAuth): ?>
-            <li>To see your match&apos;s username, <strong>confirm it&apos;s you</strong> with your passkey or linked Google/Facebook, then tap <strong>Reveal username</strong>.</li>
+            <li>To see your match&apos;s username(s), <strong>confirm it&apos;s you</strong> with your passkey or linked Google/Facebook, then tap <strong>Reveal username</strong>. You see every app they shared (WhatsApp, Signal, or both).</li>
             <?php else: ?>
             <li>To see your match&apos;s username, enter your authenticator code — this confirms it is really you.</li>
             <?php endif; ?>
@@ -117,7 +119,7 @@ ob_start();
 
     <div class="faq-section">
         <h2>Blocking and reporting</h2>
-        <p>From the Directory you can <strong>block</strong> someone (they disappear from your view). On <strong>Dashboard → Safety</strong> you can block or <strong>report</strong> by username, see who you blocked, and <strong>unblock</strong> them.</p>
+        <p>From the Directory you can <strong>block</strong> someone (they disappear from your view). On <strong>Dashboard → Safety</strong> you can block or <strong>report</strong> by display name, see who you blocked, and <strong>unblock</strong> them.</p>
     </div>
 
     <div class="faq-section">
@@ -136,13 +138,13 @@ ob_start();
         <p><strong>Why didn&apos;t my messenger usernames save on Profile?</strong><br>
         The server may need a database upgrade (<code>user_messenger_handles</code> table). You will see an error or red notice on Profile if storage is not set up. Also check username format (WhatsApp lowercase; Signal must end with <code>.01</code> style digits) and that optional share links are valid.</p>
         <p><strong>Is my data private?</strong><br>
-        See our <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy Policy</a>. We collect minimal information and never store email from sign-in providers.</p>
+        See our <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy</a> and <a href="<?= e(APP_PATH) ?>/terms.php">Terms</a>. We collect minimal information and never store email from sign-in providers.</p>
     </div>
 
     <?php if (!$user): ?>
     <p style="margin-top:1.5rem">
-        <a href="<?= e(APP_PATH) ?>/register.php" class="btn btn-primary">Create account</a>
-        <a href="<?= e(APP_PATH) ?>/articles.php" class="btn btn-secondary">Why Sandgroper Date</a>
+        <a href="<?= e(APP_PATH) ?>/index.php" class="btn btn-primary">Create account</a>
+        <a href="<?= e(APP_PATH) ?>/articles.php" class="btn btn-secondary">Why us</a>
         <a href="<?= e(APP_PATH) ?>/index.php" class="btn btn-secondary">Log in</a>
     </p>
     <?php endif; ?>

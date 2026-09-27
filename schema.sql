@@ -266,7 +266,7 @@ CREATE TABLE messenger_swap_entries (
     value_iv VARBINARY(12) NOT NULL,
     value_tag VARBINARY(16) NOT NULL,
     submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (swap_id, user_id),
+    PRIMARY KEY (swap_id, user_id, platform),
     CONSTRAINT fk_entry_swap FOREIGN KEY (swap_id) REFERENCES messenger_swaps(id) ON DELETE CASCADE,
     CONSTRAINT fk_entry_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

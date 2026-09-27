@@ -80,25 +80,59 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
     }
 
     if ($action === 'submit' && $swap && in_array($swap['status'], ['pending', 'active'], true) && $swap['accepted_at'] !== null) {
-        $platform = (string) ($_POST['platform'] ?? '');
-        $messengerUsername = trim((string) ($_POST['messenger_username'] ?? ''));
-        $shareLink = trim((string) ($_POST['share_link'] ?? ''));
-
         $swapId = (int) $swap['id'];
-        if (!in_array($platform, ['whatsapp', 'signal'], true)) {
-            flash_set('error', 'Please choose WhatsApp or Signal.');
-        } elseif ($messengerUsername === '') {
-            flash_set('error', 'Please enter your messenger username.');
-        } elseif (($validationError = user_messenger_validate_platform($platform, $messengerUsername, $shareLink)) !== null) {
-            flash_set('error', $validationError);
+        $shareWhatsapp = !empty($_POST['share_whatsapp']);
+        $shareSignal = !empty($_POST['share_signal']);
+        $rows = [];
+
+        if ($shareWhatsapp) {
+            $waUser = trim((string) ($_POST['messenger_whatsapp_username'] ?? ''));
+            $waLink = trim((string) ($_POST['messenger_whatsapp_link'] ?? ''));
+            if ($waUser === '') {
+                flash_set('error', 'Enter your WhatsApp username or uncheck WhatsApp.');
+                match_swap_redirect($matchId);
+            }
+            $validationError = user_messenger_validate_platform('whatsapp', $waUser, $waLink);
+            if ($validationError !== null) {
+                flash_set('error', $validationError);
+                match_swap_redirect($matchId);
+            }
+            $rows[] = [
+                'platform' => 'whatsapp',
+                'username' => strtolower($waUser),
+                'link' => $waLink !== '' ? $waLink : null,
+            ];
+        }
+
+        if ($shareSignal) {
+            $sigUser = trim((string) ($_POST['messenger_signal_username'] ?? ''));
+            $sigLink = trim((string) ($_POST['messenger_signal_link'] ?? ''));
+            if ($sigUser === '') {
+                flash_set('error', 'Enter your Signal username or uncheck Signal.');
+                match_swap_redirect($matchId);
+            }
+            $validationError = user_messenger_validate_platform('signal', $sigUser, $sigLink);
+            if ($validationError !== null) {
+                flash_set('error', $validationError);
+                match_swap_redirect($matchId);
+            }
+            $rows[] = [
+                'platform' => 'signal',
+                'username' => $sigUser,
+                'link' => $sigLink !== '' ? $sigLink : null,
+            ];
+        }
+
+        if ($rows === []) {
+            flash_set('error', 'Select WhatsApp and/or Signal and enter at least one username.');
         } elseif (!rate_limit_check('swap_submit', 'swap_' . $swapId . '_user_' . $userId, SWAP_SUBMIT_LIMIT, SWAP_SUBMIT_WINDOW)) {
             flash_set('error', 'Too many submission attempts.');
         } else {
             try {
-                messenger_swap_store_entry($swapId, $userId, $platform, $messengerUsername, $shareLink !== '' ? $shareLink : null);
+                messenger_swap_replace_user_entries($swapId, $userId, $rows);
                 rate_limit_hit('swap_submit', 'swap_' . $swapId . '_user_' . $userId, SWAP_SUBMIT_WINDOW);
-                flash_set('success', 'Username submitted.');
-            } catch (Exception $e) {
+                flash_set('success', count($rows) > 1 ? 'Usernames submitted.' : 'Username submitted.');
+            } catch (Throwable $e) {
                 flash_set('error', 'Submission failed. Please try again.');
             }
         }

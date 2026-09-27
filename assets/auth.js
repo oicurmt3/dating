@@ -123,7 +123,8 @@
         document.querySelectorAll('[data-passkey-remove]').forEach(function (btn) {
             btn.addEventListener('click', async function () {
                 var id = btn.getAttribute('data-passkey-remove');
-                if (!id || !confirm('Remove this passkey?')) return;
+                var msg = btn.getAttribute('data-confirm') || 'Remove this passkey?';
+                if (!id || !confirm(msg)) return;
                 btn.disabled = true;
                 try {
                     await authApi('webauthn_delete', { id: id });

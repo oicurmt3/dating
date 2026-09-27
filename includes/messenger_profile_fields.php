@@ -19,16 +19,32 @@ function render_messenger_profile_fields(array $messengers): void
         </div>
         <p class="muted">Optional. Storing your usernames on our servers is optional (for your convenience), or you can only add them during a swap where they are only stored for 24 hours then deleted.</p>
 
+        <?php
+        $platformDocs = [
+            'whatsapp' => [
+                'url' => 'https://faq.whatsapp.com/658755553162769/?cms_platform=web',
+                'link_text' => 'Read more about WhatsApp usernames',
+            ],
+            'signal' => [
+                'url' => 'https://support.signal.org/hc/en-us/articles/6829998083994-Phone-Number-Privacy-and-Usernames-Deeper-Dive',
+                'link_text' => 'Read more about Signal usernames',
+            ],
+        ];
+        ?>
         <?php foreach (['whatsapp' => 'WhatsApp', 'signal' => 'Signal'] as $platform => $label): ?>
         <?php
         $username = (string) ($messengers[$platform]['username'] ?? '');
         $link = (string) ($messengers[$platform]['link'] ?? '');
         $hintWhatsapp = 'Lowercase username only (e.g. myname.smith). Find it in WhatsApp → Settings → profile. Optional: paste a WhatsApp share link e.g. wa.me/yourusername';
-        $hintSignal = 'Username like nickname.01 (set in Signal → Settings → Username). Optional: paste your https://signal.me/#eu/… link.';
+        $hintSignal = 'Username like nickname.01 (set in Signal → Settings → Username). Optional: paste a Signal Messenger share link e.g. https://signal.me/#eu/…';
         $hint = $platform === 'whatsapp' ? $hintWhatsapp : $hintSignal;
+        $doc = $platformDocs[$platform];
         ?>
         <div class="messenger-platform-block" data-platform="<?= e($platform) ?>">
             <h3 class="messenger-platform-title"><?= e($label) ?></h3>
+            <p class="messenger-platform-doc-link">
+                <a href="<?= e($doc['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($doc['link_text']) ?></a>
+            </p>
             <div class="form-group">
                 <label for="messenger_<?= e($platform) ?>_username"><?= e($label) ?> username</label>
                 <input type="text"

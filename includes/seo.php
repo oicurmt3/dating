@@ -27,7 +27,7 @@ function seo_is_admin_area(): bool
 
 function seo_is_public_page(string $script): bool
 {
-    return in_array($script, ['index.php', 'register.php', 'faq.php', 'privacy.php', 'articles.php'], true);
+    return in_array($script, ['index.php', 'register.php', 'faq.php', 'privacy.php', 'terms.php', 'articles.php'], true);
 }
 
 /**
@@ -40,31 +40,37 @@ function seo_page_registry(): array
     return [
         'index.php' => [
             'title' => $site . ' — Private WA Dating (No Email)',
-            'description' => 'Log in to Sandgroper Date — a free, private Western Australian dating site with no email. Match by profile, connect via WhatsApp or Signal.',
+            'description' => 'Sandgroper Date - a free, Western Australian dating site.',
             'robots' => 'index,follow',
             'canonical' => true,
         ],
         'register.php' => [
             'title' => 'Create Account — ' . $site,
-            'description' => 'Register for Sandgroper Date without email. Set up an authenticator app, complete your profile, and browse matches in Western Australia.',
+            'description' => 'Join Sandgroper Date with Google, Facebook, or a passkey — no email or phone number required.',
             'robots' => 'index,follow',
             'canonical' => true,
         ],
         'faq.php' => [
             'title' => 'FAQ & Help — ' . $site,
-            'description' => 'How Sandgroper Date works: profiles, match preferences, Directory, username swap, authenticator app, and privacy — a guide for new members.',
+            'description' => 'How Sandgroper Date works.',
             'robots' => 'index,follow',
             'canonical' => true,
         ],
         'privacy.php' => [
             'title' => 'Privacy Policy — ' . $site,
-            'description' => 'Sandgroper Date privacy policy. Minimal data collection, no email, encrypted messenger swaps, and compliance with the Australian Privacy Act.',
+            'description' => 'Sandgroper Date privacy policy.',
+            'robots' => 'index,follow',
+            'canonical' => true,
+        ],
+        'terms.php' => [
+            'title' => 'Terms of Service — ' . $site,
+            'description' => 'Terms of Service for Sandgroper Date.',
             'robots' => 'index,follow',
             'canonical' => true,
         ],
         'articles.php' => [
             'title' => 'Why Sandgroper Date — ' . $site,
-            'description' => 'A private Western Australian dating site: no email, no swiping, no in-app chat. You set must-haves, browse people who fit, then swap WhatsApp or Signal.',
+            'description' => 'A Western Australian dating site.',
             'robots' => 'index,follow',
             'canonical' => true,
         ],

@@ -33,6 +33,64 @@ function facebook_signin_logo_url(): string
     return APP_PATH . '/assets/signin/facebook/logo-secondary.png?v=' . $v;
 }
 
+/** Linked Google on Profile → Login methods (display only, not a link). */
+function render_google_login_method_linked(): void
+{
+    ?>
+    <span class="google-signin-asset-link login-method-linked" role="img" aria-label="Linked with Google">
+        <img
+            src="<?= e(google_signin_asset_url()) ?>"
+            alt=""
+            width="180"
+            height="40"
+            decoding="async"
+        >
+    </span>
+    <?php
+}
+
+/** Linked Facebook on Profile → Login methods (display only). */
+function render_facebook_login_method_linked(): void
+{
+    render_facebook_signin_link_static('Linked with Facebook');
+}
+
+/** @param non-empty-string $label */
+function render_facebook_signin_link_static(string $label): void
+{
+    ?>
+    <span class="facebook-signin-asset-link login-method-linked" role="img" aria-label="<?= e($label) ?>">
+        <span class="facebook-signin-btn">
+            <img
+                class="facebook-signin-f"
+                src="<?= e(facebook_signin_logo_url()) ?>"
+                alt=""
+                width="20"
+                height="20"
+                decoding="async"
+            >
+            <span class="facebook-signin-label"><?= e($label) ?></span>
+        </span>
+    </span>
+    <?php
+}
+
+function render_passkey_login_method_linked(): void
+{
+    ?>
+    <span class="btn btn-secondary login-method-passkey-linked login-method-linked">
+        <span class="material-symbols-outlined" aria-hidden="true">passkey</span>
+        Passkey
+    </span>
+    <?php
+}
+
+function login_method_unlink_confirm_message(): string
+{
+    return 'Remove this login method? You will not be able to sign in with it again unless you link it later. '
+        . 'There is no password or email recovery — keep at least one other sign-in method on your account.';
+}
+
 /** Meta brand: #1877F2 pill, approved f logo before label, copy inside the control. */
 function render_facebook_signin_link(string $href, string $label): void
 {

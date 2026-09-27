@@ -2,46 +2,82 @@
 declare(strict_types=1);
 
 $profileMessengers = $profileMessengers ?? user_messenger_empty_profile();
-$swapDefaults = $swapDefaults ?? user_messenger_swap_defaults($profileMessengers);
-$platform = (string) ($swapDefaults['platform'] ?? 'whatsapp');
-$username = (string) ($swapDefaults['username'] ?? '');
-$link = (string) ($swapDefaults['link'] ?? '');
 $matchId = (int) ($matchId ?? 0);
 $fieldPrefix = $matchId > 0 ? 'swap-m' . $matchId . '-' : '';
+$waUser = trim((string) ($profileMessengers['whatsapp']['username'] ?? ''));
+$waLink = trim((string) ($profileMessengers['whatsapp']['link'] ?? ''));
+$sigUser = trim((string) ($profileMessengers['signal']['username'] ?? ''));
+$sigLink = trim((string) ($profileMessengers['signal']['link'] ?? ''));
+$checkWhatsapp = $waUser !== '';
+$checkSignal = $sigUser !== '';
+if (!$checkWhatsapp && !$checkSignal) {
+    $checkWhatsapp = true;
+}
 ?>
-<h2 class="match-swap-panel__subtitle">Submit your messenger username</h2>
+<h2 class="match-swap-panel__subtitle">Submit your messenger username(s)</h2>
 <div class="alert alert-info messenger-safety-note">
     <strong>Privacy:</strong> Stored encrypted for this swap only. Never enter a phone number or email —
     use your WhatsApp or Signal <em>username</em> only.
 </div>
 <form method="post" class="messenger-submit-form"
-      data-profile-whatsapp-username="<?= e($profileMessengers['whatsapp']['username'] ?? '') ?>"
-      data-profile-whatsapp-link="<?= e($profileMessengers['whatsapp']['link'] ?? '') ?>"
-      data-profile-signal-username="<?= e($profileMessengers['signal']['username'] ?? '') ?>"
-      data-profile-signal-link="<?= e($profileMessengers['signal']['link'] ?? '') ?>">
+      data-profile-whatsapp-username="<?= e($waUser) ?>"
+      data-profile-whatsapp-link="<?= e($waLink) ?>"
+      data-profile-signal-username="<?= e($sigUser) ?>"
+      data-profile-signal-link="<?= e($sigLink) ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="submit">
     <input type="hidden" name="match_id" value="<?= (int) $matchId ?>">
-    <div class="form-group">
-        <label for="<?= e($fieldPrefix) ?>platform">Platform</label>
-        <select id="<?= e($fieldPrefix) ?>platform" name="platform" required>
-            <option value="whatsapp" <?= $platform === 'whatsapp' ? 'selected' : '' ?>>WhatsApp</option>
-            <option value="signal" <?= $platform === 'signal' ? 'selected' : '' ?>>Signal</option>
-        </select>
+
+    <fieldset class="messenger-platform-pick">
+        <legend>Which app(s) are you sharing?</legend>
+        <div class="messenger-platform-options messenger-platform-options--checkboxes">
+            <label class="messenger-platform-option">
+                <input type="checkbox" id="<?= e($fieldPrefix) ?>share-whatsapp" name="share_whatsapp" value="1"
+                    <?= $checkWhatsapp ? 'checked' : '' ?>>
+                <span>WhatsApp</span>
+            </label>
+            <label class="messenger-platform-option">
+                <input type="checkbox" id="<?= e($fieldPrefix) ?>share-signal" name="share_signal" value="1"
+                    <?= $checkSignal ? 'checked' : '' ?>>
+                <span>Signal Messenger</span>
+            </label>
+        </div>
+        <p class="muted messenger-platform-pick-hint">Select one or both. Your match will see each username you submit here.</p>
+    </fieldset>
+
+    <div class="messenger-swap-platform-fields" data-platform-fields="whatsapp" <?= $checkWhatsapp ? '' : 'hidden' ?>>
+        <h3 class="messenger-swap-platform-heading">WhatsApp</h3>
+        <div class="form-group">
+            <label for="<?= e($fieldPrefix) ?>messenger_whatsapp_username">WhatsApp username</label>
+            <input type="text" id="<?= e($fieldPrefix) ?>messenger_whatsapp_username" name="messenger_whatsapp_username"
+                   maxlength="100" autocomplete="off" spellcheck="false" value="<?= e($waUser) ?>"
+                   placeholder="myname.smith">
+        </div>
+        <div class="form-group">
+            <label for="<?= e($fieldPrefix) ?>messenger_whatsapp_link">Share link <span class="muted">(optional)</span></label>
+            <input type="url" id="<?= e($fieldPrefix) ?>messenger_whatsapp_link" name="messenger_whatsapp_link"
+                   maxlength="500" autocomplete="off" placeholder="https://…" value="<?= e($waLink) ?>">
+        </div>
+        <p class="muted messenger-platform-hint messenger-platform-hint--inline"
+           data-hint-whatsapp="Lowercase username only (e.g. myname.smith). Optional WhatsApp share link e.g. wa.me/yourusername">Lowercase username only (e.g. myname.smith). Optional WhatsApp share link e.g. wa.me/yourusername</p>
     </div>
-    <div class="form-group">
-        <label for="<?= e($fieldPrefix) ?>messenger_username">Messenger username</label>
-        <input type="text" id="<?= e($fieldPrefix) ?>messenger_username" name="messenger_username" required maxlength="100"
-               autocomplete="off" spellcheck="false" value="<?= e($username) ?>"
-               placeholder="<?= $platform === 'whatsapp' ? 'myname.smith' : 'nickname.01' ?>">
+
+    <div class="messenger-swap-platform-fields" data-platform-fields="signal" <?= $checkSignal ? '' : 'hidden' ?>>
+        <h3 class="messenger-swap-platform-heading">Signal Messenger</h3>
+        <div class="form-group">
+            <label for="<?= e($fieldPrefix) ?>messenger_signal_username">Signal username</label>
+            <input type="text" id="<?= e($fieldPrefix) ?>messenger_signal_username" name="messenger_signal_username"
+                   maxlength="100" autocomplete="off" spellcheck="false" value="<?= e($sigUser) ?>"
+                   placeholder="nickname.01">
+        </div>
+        <div class="form-group">
+            <label for="<?= e($fieldPrefix) ?>messenger_signal_link">Share link <span class="muted">(optional)</span></label>
+            <input type="url" id="<?= e($fieldPrefix) ?>messenger_signal_link" name="messenger_signal_link"
+                   maxlength="500" autocomplete="off" placeholder="https://…" value="<?= e($sigLink) ?>">
+        </div>
+        <p class="muted messenger-platform-hint messenger-platform-hint--inline"
+           data-hint-signal="Username like nickname.01. Optional https://signal.me/#eu/… link for one-tap open.">Username like nickname.01. Optional https://signal.me/#eu/… link for one-tap open.</p>
     </div>
-    <div class="form-group">
-        <label for="<?= e($fieldPrefix) ?>share_link">Share link <span class="muted">(optional)</span></label>
-        <input type="url" id="<?= e($fieldPrefix) ?>share_link" name="share_link" maxlength="500" autocomplete="off"
-               placeholder="https://…" value="<?= e($link) ?>">
-    </div>
-    <p class="muted messenger-platform-hint" id="<?= e($fieldPrefix) ?>messenger-platform-hint"
-       data-hint-whatsapp="Lowercase username only (e.g. myname.smith). Optional WhatsApp share link e.g. wa.me/yourusername"
-       data-hint-signal="Username like nickname.01. Optional https://signal.me/#eu/… link for one-tap open."></p>
-    <button type="submit" class="btn btn-primary">Submit username</button>
+
+    <button type="submit" class="btn btn-primary">Submit username(s)</button>
 </form>

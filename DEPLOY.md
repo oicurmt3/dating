@@ -26,6 +26,15 @@ Deploy to `https://sandgroper.net/date/` on cPanel.
 6. **Upload** all PHP/CSS/JS. Hard-refresh after deploy (`ASSET_VERSION` in `includes/config.php`).
 7. **Verify** — `health.php` should report OK for `user_identities`.
 
+**Public URLs for OAuth / app review consoles** (paths fixed; footer nav labels in parentheses):
+
+| Page | URL |
+|------|-----|
+| Privacy | `{SITE_BASE_URL}/privacy.php` (**Privacy**) |
+| Terms | `{SITE_BASE_URL}/terms.php` (**Terms**) |
+| FAQ | `{SITE_BASE_URL}/faq.php` (**FAQ**) |
+| Why us | `{SITE_BASE_URL}/articles.php` (**Why us**) |
+
 **OAuth login stuck?** In server `config.local.php` temporarily add `define('OAUTH_CALLBACK_DEBUG', true);`, deploy `auth/*_callback.php`, `index.php`, and `includes/oauth_callback_debug.php`, try Facebook/Google once. If the browser shows JSON with `"message": "Hit facebook callback!"`, Meta is reaching your server; if JSON appears on Welcome instead, read the hint (do **not** set Meta redirect URI to `index.php`). Turn debug off when done.
 
 **Do not** set Meta **Valid OAuth Redirect URIs** to `index.php`. This app uses server-side OAuth with redirect URI `{SITE_BASE_URL}/auth/facebook_callback.php` (see `includes/facebook_oauth.php`). The `#_=_` hash is browser-only noise; if there is no `?code=` on the **callback** URL, login cannot complete. Optional `index.php?code=...#_=_` patterns apply only when `redirect_uri` is `index.php`, which this codebase does not use.

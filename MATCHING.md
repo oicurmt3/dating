@@ -75,3 +75,5 @@ Optional one-time sync if a live DB still had hide rows only in `profile_matchin
 1. Upload changed PHP/CSS; hard refresh (bump `ASSET_VERSION`).
 2. Verify `profile_hard_rules` is seeded in phpMyAdmin.
 3. Smoke test: wrong gender hidden; Essential/Never hide; tally chips; expand chip colours; Active/New/Nearest sort; match requests still work.
+
+Member-facing help: **[FAQ](faq.php)** (footer **FAQ**). Site overview: **[Why us](articles.php)**.

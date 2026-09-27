@@ -262,11 +262,11 @@ function user_activity_counts(int $userId, ?string $since = null): array
         foreach ($stmt->fetchAll() as $row) {
             $swapId = (int) $row['swap_id'];
             $matchId = (int) $row['match_id'];
-            $userEntry = messenger_swap_entry_for_user($swapId, $userId);
-            $partnerEntry = messenger_swap_partner_entry($swapId, $userId);
+            $userSubmitted = messenger_swap_user_has_submitted($swapId, $userId);
+            $partnerSubmitted = messenger_swap_partner_has_submitted($swapId, $userId);
             $visible = ($row['status'] === 'active') && messenger_swap_is_visible($row);
 
-            if (!$userEntry) {
+            if (!$userSubmitted) {
                 if ($since === null || ($row['accepted_at'] ?? '') > $since) {
                     $swapAction++;
                     $swapOpen = 1;
@@ -275,7 +275,7 @@ function user_activity_counts(int $userId, ?string $since = null): array
                 }
                 break;
             }
-            if ($partnerEntry && $visible && !totp_swap_reveal_granted($swapId)) {
+            if ($partnerSubmitted && $visible && !totp_swap_reveal_granted($swapId)) {
                 if ($since === null || ($row['visible_until'] ?? '') > $since) {
                     $swapAction++;
                     $swapOpen = 1;

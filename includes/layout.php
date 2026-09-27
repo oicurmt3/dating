@@ -97,9 +97,10 @@ function render_footer(?array $extraScripts = null): void
     </main>
     <footer class="site-footer">
         <div class="container footer-links">
-            <a href="<?= e(APP_PATH) ?>/articles.php">Why Sandgroper Date</a>
-            <a href="<?= e(APP_PATH) ?>/faq.php">FAQ &amp; How to Use</a>
-            <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy Policy</a>
+            <a href="<?= e(APP_PATH) ?>/articles.php">Why us</a>
+            <a href="<?= e(APP_PATH) ?>/faq.php">FAQ</a>
+            <a href="<?= e(APP_PATH) ?>/terms.php">Terms</a>
+            <a href="<?= e(APP_PATH) ?>/privacy.php">Privacy</a>
         </div>
     </footer>
     <?php

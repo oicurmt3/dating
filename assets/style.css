@@ -928,6 +928,24 @@ a:hover {
     gap: 1rem;
 }
 
+.legal-page h2 {
+    margin-top: 1.35rem;
+    margin-bottom: 0.5rem;
+    font-size: 1.1rem;
+}
+
+.legal-page ul {
+    margin: 0.35rem 0 0.75rem;
+    padding-left: 1.25rem;
+}
+
+.legal-crosslink {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.95rem;
+}
+
 .pill-sections {
     margin-top: 0.5rem;
 }
@@ -1697,8 +1715,89 @@ button.pill {
 }
 
 .messenger-platform-title {
-    margin: 0 0 0.75rem;
+    margin: 0;
     font-size: 1rem;
+}
+
+.messenger-platform-doc-link {
+    margin: 0.25rem 0 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+.messenger-platform-pick {
+    margin: 0 0 1rem;
+    padding: 0;
+    border: none;
+}
+
+.messenger-platform-pick legend {
+    font-weight: 500;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+    padding: 0;
+}
+
+.messenger-platform-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.messenger-platform-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 0.95rem;
+    user-select: none;
+}
+
+.messenger-platform-option:has(input:checked) {
+    border-color: var(--primary);
+    background: var(--secondary);
+    box-shadow: 0 0 0 1px var(--primary);
+}
+
+.messenger-platform-option input {
+    margin: 0;
+    accent-color: var(--primary);
+}
+
+.messenger-platform-pick-hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+.messenger-swap-platform-fields {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem 1rem;
+    margin-bottom: 1rem;
+    background: var(--surface);
+}
+
+.messenger-swap-platform-heading {
+    margin: 0 0 0.65rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.reveal-box--multi .reveal-handle-block {
+    padding-top: 0.75rem;
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--border);
+}
+
+.reveal-box--multi .reveal-handle-block:first-of-type {
+    margin-top: 0.5rem;
+    padding-top: 0;
+    border-top: none;
 }
 
 .inline-form {
@@ -1977,6 +2076,21 @@ tr.preset-row--edit > td {
 .muted {
     color: var(--text);
     font-size: 0.9rem;
+}
+
+.display-name-hints {
+    margin-top: 0.35rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--text-muted, var(--text));
+}
+
+.display-name-hints p {
+    margin: 0;
+}
+
+.display-name-hints p + p {
+    margin-top: 0.2rem;
 }
 
 .profile-expand-text.muted,
@@ -3276,16 +3390,60 @@ a.facebook-signin-asset-link .facebook-signin-label {
 }
 
 .login-methods-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.65rem 0;
+    padding: 0.75rem 0;
     border-bottom: 1px solid var(--border);
+}
+
+.login-methods-item-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem 1rem;
+}
+
+.login-methods-linked {
+    display: flex;
+    justify-content: center;
+}
+
+.login-method-linked {
+    cursor: default;
+    pointer-events: none;
+}
+
+.login-method-linked:hover img,
+.login-method-linked:active img,
+.login-method-linked:hover .facebook-signin-btn,
+.login-method-linked:active .facebook-signin-btn {
+    transform: none;
+    filter: none;
+    opacity: 1;
+}
+
+.login-method-passkey-linked {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 40px;
+    padding: 0.45rem 1rem;
+    font-size: 0.95rem;
 }
 
 .login-methods-label {
     font-weight: 600;
+}
+
+.login-methods-keep-one {
+    margin: -0.25rem 0 1rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.login-methods-remove-form {
+    margin: 0;
 }
 
 .login-methods-add {

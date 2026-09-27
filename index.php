@@ -25,7 +25,7 @@ ob_start();
 <div class="auth-page">
     <div class="card">
         <h1>Welcome</h1>
-        <p class="card-intro">Find your match here and connect with them anonymously using your WhatsApp or Signal Messenger username (no email or phone number swapping). Sign in or create an account with Google, Facebook, or a passkey — you&apos;ll pick a username in the next step.</p>
+        <p class="card-intro">Find your match here and connect anonymously using your WhatsApp or Signal Messenger.</p>
         <?php if ($error): ?>
         <div class="alert alert-error"><?= e($error) ?></div>
         <?php endif; ?>

@@ -30,11 +30,11 @@ ob_start();
 ?>
 <?php if ($article === null): ?>
 <div class="card article-index">
-    <p class="article-kicker">Why Sandgroper Date</p>
+    <p class="article-kicker">Why us</p>
     <h1>A dating site that stays out of your way</h1>
     <p class="lead">Private. Free. Western Australia only. No email, no phone number, no swipe deck, no in-app chat. You browse people who fit your rules, send a request, and — if you both agree — swap WhatsApp or Signal usernames.</p>
     <div class="btn-row article-hero-actions">
-        <a class="btn btn-primary" href="<?= e(APP_PATH) ?>/register.php">Create a free account</a>
+        <a class="btn btn-primary" href="<?= e(APP_PATH) ?>/index.php">Create a free account</a>
         <a class="btn btn-secondary" href="<?= e(APP_PATH) ?>/faq.php">How it works</a>
     </div>
 
@@ -52,7 +52,7 @@ ob_start();
 </div>
 <?php else: ?>
 <article class="card article-page">
-    <p class="article-kicker"><a href="<?= e(promo_article_url()) ?>">Why Sandgroper Date</a></p>
+    <p class="article-kicker"><a href="<?= e(promo_article_url()) ?>">Why us</a></p>
     <h1><?= e($article['title']) ?></h1>
     <p class="lead"><?= e($article['teaser']) ?></p>
     <div class="article-body">

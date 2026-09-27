@@ -28,6 +28,7 @@ require_once __DIR__ . '/step_up.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/auth_entry.php';
 require_once __DIR__ . '/login_methods_panel.php';
+require_once __DIR__ . '/swap_reveal_handles.php';
 require_once __DIR__ . '/setup_admin.php';
 require_once __DIR__ . '/layout.php';
 

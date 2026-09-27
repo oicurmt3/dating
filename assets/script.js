@@ -67,6 +67,9 @@
         });
     });
 
+    var displayNamePattern = /^[a-zA-Z0-9_]{3,50}$/;
+    var displayNameInvalidMsg = 'Display name must be 3–50 characters: letters, numbers, and underscores only. No spaces or hyphens.';
+
     document.querySelectorAll('form.profile-form').forEach(function (form) {
         form.addEventListener('submit', function (e) {
             var nameInput = form.querySelector('#username[name="username"]');
@@ -75,6 +78,12 @@
             }
             var original = (nameInput.getAttribute('data-original-display-name') || '').trim();
             var next = (nameInput.value || '').trim();
+            if (!displayNamePattern.test(next)) {
+                e.preventDefault();
+                alert(displayNameInvalidMsg);
+                nameInput.focus();
+                return;
+            }
             if (original === '' || next === original) {
                 return;
             }
@@ -593,40 +602,79 @@
     });
 
     document.querySelectorAll('.messenger-submit-form').forEach(function (messengerForm) {
-        var platformSelect = messengerForm.querySelector('[name="platform"]');
-        var platformHint = messengerForm.querySelector('.messenger-platform-hint');
-        var usernameInput = messengerForm.querySelector('[name="messenger_username"]');
-        var linkInput = messengerForm.querySelector('[name="share_link"]');
+        var shareWhatsapp = messengerForm.querySelector('[name="share_whatsapp"]');
+        var shareSignal = messengerForm.querySelector('[name="share_signal"]');
+        var waFields = messengerForm.querySelector('[data-platform-fields="whatsapp"]');
+        var sigFields = messengerForm.querySelector('[data-platform-fields="signal"]');
 
         function profileField(platform, suffix) {
             return messengerForm.getAttribute('data-profile-' + platform + '-' + suffix) || '';
         }
 
-        function fillMessengerFromProfile(platform) {
-            if (usernameInput) {
-                usernameInput.value = profileField(platform, 'username');
-                usernameInput.placeholder = platform === 'whatsapp' ? 'myname.smith' : 'nickname.01';
+        function updatePlatformHints() {
+            messengerForm.querySelectorAll('.messenger-platform-hint--inline').forEach(function (hintEl) {
+                var wa = hintEl.getAttribute('data-hint-whatsapp');
+                var sig = hintEl.getAttribute('data-hint-signal');
+                if (hintEl.closest('[data-platform-fields="whatsapp"]') && wa) {
+                    hintEl.textContent = wa;
+                }
+                if (hintEl.closest('[data-platform-fields="signal"]') && sig) {
+                    hintEl.textContent = sig;
+                }
+            });
+        }
+
+        function syncPlatformSections() {
+            var waOn = shareWhatsapp && shareWhatsapp.checked;
+            var sigOn = shareSignal && shareSignal.checked;
+            if (waFields) {
+                waFields.hidden = !waOn;
             }
-            if (linkInput) {
+            if (sigFields) {
+                sigFields.hidden = !sigOn;
+            }
+        }
+
+        function maybePrefill(platform) {
+            var block = messengerForm.querySelector('[data-platform-fields="' + platform + '"]');
+            if (!block) {
+                return;
+            }
+            var userInput = block.querySelector('[name="messenger_' + platform + '_username"]');
+            var linkInput = block.querySelector('[name="messenger_' + platform + '_link"]');
+            if (userInput && userInput.value.trim() === '') {
+                userInput.value = profileField(platform, 'username');
+            }
+            if (linkInput && linkInput.value.trim() === '') {
                 linkInput.value = profileField(platform, 'link');
             }
         }
 
-        function updateMessengerHint() {
-            if (!platformSelect || !platformHint) {
+        function onShareToggle(platform, checkbox) {
+            if (!checkbox) {
                 return;
             }
-            var attr = 'data-hint-' + platformSelect.value;
-            platformHint.textContent = platformHint.getAttribute(attr) || '';
-        }
-
-        if (platformSelect) {
-            platformSelect.addEventListener('change', function () {
-                fillMessengerFromProfile(platformSelect.value);
-                updateMessengerHint();
+            checkbox.addEventListener('change', function () {
+                syncPlatformSections();
+                if (checkbox.checked) {
+                    maybePrefill(platform);
+                }
             });
         }
-        updateMessengerHint();
+
+        onShareToggle('whatsapp', shareWhatsapp);
+        onShareToggle('signal', shareSignal);
+        syncPlatformSections();
+        updatePlatformHints();
+
+        messengerForm.addEventListener('submit', function (e) {
+            var waOn = shareWhatsapp && shareWhatsapp.checked;
+            var sigOn = shareSignal && shareSignal.checked;
+            if (!waOn && !sigOn) {
+                e.preventDefault();
+                alert('Select WhatsApp and/or Signal and enter at least one username.');
+            }
+        });
     });
 
     function renderQrInto(el, text) {
@@ -648,19 +696,106 @@
         }
     }
 
+    function platformLabel(platform) {
+        return platform === 'signal' ? 'Signal' : 'WhatsApp';
+    }
+
+    function buildRevealHandleBlock(handle) {
+        var username = handle.username || '';
+        var platform = handle.platform || '';
+        var link = handle.link || '';
+        var qrTarget = handle.qr_target || link || username;
+        var block = document.createElement('div');
+        block.className = 'reveal-handle-block';
+        block.setAttribute('data-reveal-handle-block', '');
+
+        var badge = document.createElement('span');
+        badge.className = 'badge reveal-platform';
+        badge.textContent = platformLabel(platform);
+        block.appendChild(badge);
+
+        var row = document.createElement('div');
+        row.className = 'reveal-username-row';
+        var handleEl = document.createElement('div');
+        handleEl.className = 'reveal-handle';
+        handleEl.textContent = username;
+        row.appendChild(handleEl);
+
+        var copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'copy-pill';
+        copyBtn.setAttribute('aria-label', 'Copy username');
+        copyBtn.setAttribute('title', 'Copy username');
+        copyBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
+        copyBtn.addEventListener('click', function () {
+            copyToClipboard(username).then(function () {
+                copyBtn.classList.add('copy-pill--copied');
+                setTimeout(function () { copyBtn.classList.remove('copy-pill--copied'); }, 2000);
+            });
+        });
+        row.appendChild(copyBtn);
+        block.appendChild(row);
+
+        if (link) {
+            var actions = document.createElement('div');
+            actions.className = 'reveal-actions';
+            var openLink = document.createElement('a');
+            openLink.className = 'btn btn-primary btn-sm';
+            openLink.href = link;
+            openLink.target = '_blank';
+            openLink.rel = 'noopener';
+            openLink.textContent = 'Open ' + platformLabel(platform);
+            actions.appendChild(openLink);
+            block.appendChild(actions);
+        }
+
+        if (qrTarget) {
+            var qrWrap = document.createElement('div');
+            qrWrap.className = 'reveal-qr-wrap';
+            var qrEl = document.createElement('div');
+            qrEl.className = 'reveal-qr';
+            qrEl.setAttribute('data-reveal-qr', qrTarget);
+            qrEl.setAttribute('aria-label', 'QR code');
+            qrWrap.appendChild(qrEl);
+            block.appendChild(qrWrap);
+            renderQrInto(qrEl, qrTarget);
+        }
+
+        return block;
+    }
+
     function showRevealed(box, data) {
         if (!box) return;
         box.hidden = false;
         box.style.display = 'block';
 
-        var username = data.username || data.value || '';
-        var platform = data.platform || '';
-        var link = data.link || '';
-        var qrTarget = data.qr_target || link || username;
+        var handles = Array.isArray(data.handles) && data.handles.length
+            ? data.handles
+            : [{
+                platform: data.platform || '',
+                username: data.username || data.value || '',
+                link: data.link || '',
+                qr_target: data.qr_target || data.link || data.username || ''
+            }];
+
+        var mount = box.querySelector('[data-reveal-handles-mount]');
+        if (mount) {
+            mount.innerHTML = '';
+            handles.forEach(function (handle) {
+                mount.appendChild(buildRevealHandleBlock(handle));
+            });
+            return;
+        }
+
+        var first = handles[0];
+        var username = first.username || '';
+        var platform = first.platform || '';
+        var link = first.link || '';
+        var qrTarget = first.qr_target || link || username;
 
         var platformEl = box.querySelector('[data-reveal-platform]');
         if (platformEl) {
-            platformEl.textContent = platform === 'signal' ? 'Signal' : 'WhatsApp';
+            platformEl.textContent = platformLabel(platform);
             platformEl.style.display = platform ? 'inline-block' : 'none';
         }
 
@@ -672,10 +807,8 @@
             copyBtn.onclick = function () {
                 copyToClipboard(username).then(function () {
                     copyBtn.classList.add('copy-pill--copied');
-                    copyBtn.setAttribute('title', 'Copied!');
                     setTimeout(function () {
                         copyBtn.classList.remove('copy-pill--copied');
-                        copyBtn.setAttribute('title', 'Copy username');
                     }, 2000);
                 });
             };
@@ -685,7 +818,7 @@
         if (openLink) {
             if (link) {
                 openLink.href = link;
-                openLink.textContent = platform === 'signal' ? 'Open Signal' : 'Open WhatsApp';
+                openLink.textContent = 'Open ' + platformLabel(platform);
                 openLink.style.display = 'inline-block';
             } else {
                 openLink.style.display = 'none';
@@ -700,17 +833,6 @@
             renderQrInto(qrEl, qrTarget);
         } else if (qrWrap) {
             qrWrap.style.display = 'none';
-        }
-
-        var hintEl = box.querySelector('[data-reveal-hint]');
-        if (hintEl) {
-            if (link) {
-                hintEl.textContent = 'Tap Open to start a chat, or scan the QR code.';
-            } else if (platform === 'signal') {
-                hintEl.textContent = 'Open Signal and search for this username, or scan the QR code.';
-            } else {
-                hintEl.textContent = 'Open WhatsApp and search for this username, or scan the QR code.';
-            }
         }
     }
 

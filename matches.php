@@ -159,7 +159,6 @@ $matches = $stmt->fetchAll();
 $swapsByMatchId = messenger_swaps_for_matches(array_column($matches, 'id'));
 $blockedUsers = user_blocked_list($userId);
 $profileMessengers = user_messenger_load($userId);
-$swapDefaults = user_messenger_swap_defaults($profileMessengers);
 $matchesNeedQr = false;
 if ($tab === 'matches' && $matches !== []) {
     foreach ($matches as $m) {
