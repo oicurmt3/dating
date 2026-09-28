@@ -60,7 +60,7 @@ try {
         redirect(step_up_return_url());
     }
     $loginRow = identity_login_or_register_oauth('facebook', $fbId);
-    identity_redirect_after_login($loginRow);
+    identity_redirect_after_login($loginRow, 'facebook');
 } catch (RuntimeException $e) {
     flash_set('error', $e->getMessage());
     redirect($purpose === 'link' ? 'profile.php#login-methods' : 'index.php');

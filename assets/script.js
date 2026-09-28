@@ -67,8 +67,11 @@
         });
     });
 
-    var displayNamePattern = /^[a-zA-Z0-9_]{3,50}$/;
-    var displayNameInvalidMsg = 'Display name must be 3–50 characters: letters, numbers, and underscores only. No spaces or hyphens.';
+    var displayNameMin = parseInt(document.querySelector('meta[name="display-name-min"]')?.getAttribute('content') || '3', 10);
+    var displayNameMax = parseInt(document.querySelector('meta[name="display-name-max"]')?.getAttribute('content') || '16', 10);
+    var displayNamePattern = new RegExp('^[a-zA-Z0-9_]{' + displayNameMin + ',' + displayNameMax + '}$');
+    var displayNameInvalidMsg = 'Display name must be ' + displayNameMin + '–' + displayNameMax
+        + ' characters: letters, numbers, and underscores only. No spaces or hyphens.';
 
     document.querySelectorAll('form.profile-form').forEach(function (form) {
         form.addEventListener('submit', function (e) {

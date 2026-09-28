@@ -524,9 +524,23 @@ function delete_user_data(int $userId): void
     }
 }
 
+function display_name_validation_message(): string
+{
+    return 'Display name must be ' . DISPLAY_NAME_MIN_LEN . '–' . DISPLAY_NAME_MAX_LEN
+        . ' characters: letters, numbers, and underscores only. No spaces or hyphens.';
+}
+
+function display_name_html_pattern(): string
+{
+    return '[a-zA-Z0-9_]{' . DISPLAY_NAME_MIN_LEN . ',' . DISPLAY_NAME_MAX_LEN . '}';
+}
+
 function username_valid(string $username): bool
 {
-    return (bool) preg_match('/^[a-zA-Z0-9_]{3,50}$/', $username);
+    $min = (int) DISPLAY_NAME_MIN_LEN;
+    $max = (int) DISPLAY_NAME_MAX_LEN;
+
+    return (bool) preg_match('/^[a-zA-Z0-9_]{' . $min . ',' . $max . '}$/', $username);
 }
 
 function user_display_name_is_set(array $user): bool
@@ -549,7 +563,7 @@ function user_save_display_name(int $userId, string $username): array
 {
     $username = trim($username);
     if (!username_valid($username)) {
-        return ['ok' => false, 'errors' => ['Display name must be 3–50 characters: letters, numbers, and underscores only. No spaces or hyphens.']];
+        return ['ok' => false, 'errors' => [display_name_validation_message()]];
     }
     $cur = db()->prepare('SELECT username FROM users WHERE id = ? AND deleted_at IS NULL');
     $cur->execute([$userId]);

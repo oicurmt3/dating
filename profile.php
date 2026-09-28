@@ -130,14 +130,15 @@ ob_start();
             <h2 class="section-title">Basics</h2>
             <div class="form-group">
                 <label for="username">Display name</label>
-                <input type="text" id="username" name="username" required minlength="3" maxlength="50"
-                    pattern="[a-zA-Z0-9_]{3,50}" autocomplete="nickname" spellcheck="false"
-                    title="3–50 characters: letters, numbers, and underscores only. No spaces or hyphens."
+                <input type="text" id="username" name="username" required
+                    minlength="<?= (int) DISPLAY_NAME_MIN_LEN ?>" maxlength="<?= (int) DISPLAY_NAME_MAX_LEN ?>"
+                    pattern="<?= e(display_name_html_pattern()) ?>" autocomplete="nickname" spellcheck="false"
+                    title="<?= e(display_name_validation_message()) ?>"
                     value="<?= e((string) ($user['username'] ?? '')) ?>"
                     data-original-display-name="<?= e((string) ($user['username'] ?? '')) ?>"
                     placeholder="e.g. SunnyPerth_42">
                 <div class="display-name-hints">
-                    <p>Your public profile name — not your real name. No spaces or hyphens; letters, numbers, and underscores only (3–50 characters).</p>
+                    <p>Your public profile name — not your real name. No spaces or hyphens; letters, numbers, and underscores only (<?= (int) DISPLAY_NAME_MIN_LEN ?>–<?= (int) DISPLAY_NAME_MAX_LEN ?> characters).</p>
                     <?php if (user_display_name_is_set($user)): ?>
                     <p class="display-name-change-warning">If you change your display name, your old name can be taken by someone else and you may not be able to get it back.</p>
                     <?php endif; ?>

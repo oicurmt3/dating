@@ -33,10 +33,10 @@ function setup_admin_finish_oauth(string $provider, string $providerUserId): nev
     $age = (int) $_SESSION['setup_age'];
     $userId = identity_create_admin_user($username, $age);
     identity_link_oauth($userId, $provider, $providerUserId);
-    setup_admin_complete_session($userId);
+    setup_admin_complete_session($userId, $provider);
 }
 
-function setup_admin_complete_session(int $userId): never
+function setup_admin_complete_session(int $userId, ?string $loginProvider = null): never
 {
     $st = db()->prepare('SELECT session_version FROM users WHERE id = ? AND deleted_at IS NULL');
     $st->execute([$userId]);
@@ -47,7 +47,7 @@ function setup_admin_complete_session(int $userId): never
         $_SESSION['setup_age'],
         $_SESSION['setup_token']
     );
-    login_user($userId, $sv);
+    login_user($userId, $sv, $loginProvider);
     flash_set('success', 'Administrator account created. Remove SETUP_TOKEN from config.local.php when you are ready.');
     redirect('admin/index.php');
 }

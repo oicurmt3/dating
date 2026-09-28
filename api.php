@@ -47,7 +47,7 @@ switch ($action) {
             $msg = $e->getMessage();
             api_json_error($msg !== '' ? $msg : 'Could not verify passkey.', 400);
         }
-        identity_complete_session_login($row);
+        identity_complete_session_login($row, 'passkey');
         if (identity_user_needs_link($row['id'])) {
             $redirect = APP_PATH . '/profile.php#login-methods';
         } elseif ((int) ($row['is_admin'] ?? 0)) {
@@ -78,7 +78,7 @@ switch ($action) {
             api_json_error('credential required', 400);
         }
         $row = webauthn_signup_register_finish($body['credential']);
-        identity_complete_session_login($row);
+        identity_complete_session_login($row, 'passkey');
         api_json_ok(['redirect' => APP_PATH . '/profile_setup.php']);
 
     case 'webauthn_setup_options':
@@ -102,7 +102,7 @@ switch ($action) {
             api_json_error('credential required', 400);
         }
         $row = webauthn_setup_register_finish($body['credential']);
-        identity_complete_session_login($row);
+        identity_complete_session_login($row, 'passkey');
         unset(
             $_SESSION['setup_step'],
             $_SESSION['setup_username'],

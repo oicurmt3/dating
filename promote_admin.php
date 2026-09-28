@@ -107,7 +107,8 @@ ob_start();
             <div class="form-group">
                 <label for="new_admin_username">New admin display name</label>
                 <input type="text" id="new_admin_username" name="new_admin_username" required
-                    pattern="[a-zA-Z0-9_]{3,50}" list="member-usernames" placeholder="admin2">
+                    minlength="<?= (int) DISPLAY_NAME_MIN_LEN ?>" maxlength="<?= (int) DISPLAY_NAME_MAX_LEN ?>"
+                    pattern="<?= e(display_name_html_pattern()) ?>" list="member-usernames" placeholder="admin2">
                 <datalist id="member-usernames">
                     <?php foreach ($membersWithLogin as $m): ?>
                     <option value="<?= e((string) $m['username']) ?>"></option>

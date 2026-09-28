@@ -91,6 +91,16 @@ function login_method_unlink_confirm_message(): string
         . 'There is no password or email recovery — keep at least one other sign-in method on your account.';
 }
 
+function login_provider_phrase(?string $provider): string
+{
+    return match ($provider) {
+        'google' => 'Google',
+        'facebook' => 'Facebook',
+        'passkey' => 'a passkey',
+        default => 'a linked sign-in method',
+    };
+}
+
 /** Meta brand: #1877F2 pill, approved f logo before label, copy inside the control. */
 function render_facebook_signin_link(string $href, string $label): void
 {

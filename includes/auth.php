@@ -21,7 +21,7 @@ function init_session(): void
     session_start();
 }
 
-function login_user(int $userId, int $sessionVersion): void
+function login_user(int $userId, int $sessionVersion, ?string $loginProvider = null): void
 {
     init_session();
     session_regenerate_id(true);
@@ -29,6 +29,9 @@ function login_user(int $userId, int $sessionVersion): void
     $_SESSION['session_version'] = $sessionVersion;
     $_SESSION['login_at'] = time();
     $_SESSION['last_activity'] = time();
+    if ($loginProvider !== null && in_array($loginProvider, ['google', 'facebook', 'passkey'], true)) {
+        $_SESSION['login_provider'] = $loginProvider;
+    }
     unset($_SESSION['last_active_touch']);
     if (function_exists('activity_ack_hydrate_session')) {
         activity_ack_hydrate_session($userId);
@@ -39,6 +42,14 @@ function login_pending_clear(): void
 {
     init_session();
     unset($_SESSION['login_pending']);
+}
+
+function session_login_provider(): ?string
+{
+    init_session();
+    $provider = $_SESSION['login_provider'] ?? null;
+
+    return is_string($provider) ? $provider : null;
 }
 
 /** @return array{id:int,session_version:int,profile_tier:int,is_admin:int,started_at:int}|null */

@@ -39,6 +39,8 @@ function render_header(string $title, ?array $user = null, ?array $seoOverrides 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <meta name="app-path" content="<?= e(APP_PATH) ?>">
+    <meta name="display-name-min" content="<?= (int) DISPLAY_NAME_MIN_LEN ?>">
+    <meta name="display-name-max" content="<?= (int) DISPLAY_NAME_MAX_LEN ?>">
     <?php if (defined('FACEBOOK_DOMAIN_VERIFICATION') && FACEBOOK_DOMAIN_VERIFICATION !== ''): ?>
     <meta name="facebook-domain-verification" content="<?= e(FACEBOOK_DOMAIN_VERIFICATION) ?>">
     <?php endif; ?>

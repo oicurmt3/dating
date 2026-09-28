@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 define('APP_PATH', '/date');
-define('ASSET_VERSION', '138');
+define('ASSET_VERSION', '139');
 define('ADMIN_PAGE_SIZE', 25);
 define('SESSION_NAME', 'SGDATESESSID');
 define('BCRYPT_COST', 12);
@@ -31,6 +31,8 @@ define('REQUEST_RATE_LIMIT', 10);
 define('REQUEST_RATE_WINDOW', 86400);
 define('PREF_DISTANCE_MIN_KM', 5);
 define('PREF_DISTANCE_MAX_KM', 5000);
+define('DISPLAY_NAME_MIN_LEN', 3);
+define('DISPLAY_NAME_MAX_LEN', 16);
 define('DIRECTORY_PAGE_SIZE', 20);
 define('POLL_INTERVAL_MS', 5000);
 define('POLL_BACKOFF_MS', 10000);

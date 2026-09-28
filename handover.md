@@ -8,6 +8,7 @@
 ## Auth (Google / Facebook / passkeys)
 
 - **Migration**: `migration_user_identities.sql` (nullable `users.username` / `password_hash`, table `user_identities`). Configure `GOOGLE_*`, `FACEBOOK_*`, and `SITE_BASE_URL` in `config.local.php` (see example).
+- **Display names**: 3–16 characters (`DISPLAY_NAME_*` in `includes/config.php`). Live DBs on `VARCHAR(50)`: run `migration_display_name_length.sql` (renames any name over 16 chars to `user{id}`, then alters the column).
 - **Google OAuth how-to (step-by-step)**: `MDfiles/google-oauth-setup.md`
 - **Facebook Login how-to (step-by-step)**: `MDfiles/facebook-oauth-setup.md`
 - **Login / join**: `index.php` (passkey sign-in + create account; Google/Facebook auto-register on first use). `register.php` redirects to `index.php`. WebAuthn via `api.php`, `assets/webauthn.js`, `assets/auth.js`. OAuth callbacks under `auth/`.

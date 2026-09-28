@@ -105,7 +105,9 @@ ob_start();
             <input type="hidden" name="action" value="transfer">
             <div class="form-group">
                 <label for="admin_username">Admin display name</label>
-                <input type="text" id="admin_username" name="admin_username" required pattern="[a-zA-Z0-9_]{3,50}" autocomplete="off"
+                <input type="text" id="admin_username" name="admin_username" required
+                    minlength="<?= (int) DISPLAY_NAME_MIN_LEN ?>" maxlength="<?= (int) DISPLAY_NAME_MAX_LEN ?>"
+                    pattern="<?= e(display_name_html_pattern()) ?>" autocomplete="off"
                     list="admin-usernames" placeholder="Exact admin profile name">
                 <datalist id="admin-usernames">
                     <?php foreach ($adminsNeedingLink as $a): ?>

@@ -69,10 +69,11 @@ ob_start();
             <input type="hidden" name="action" value="basics">
             <div class="form-group">
                 <label for="username">Admin display name</label>
-                <input type="text" id="username" name="username" required minlength="3" maxlength="50"
-                    pattern="[a-zA-Z0-9_]{3,50}" autocomplete="nickname" spellcheck="false"
-                    title="3–50 characters: letters, numbers, and underscores only. No spaces or hyphens.">
-                <p class="muted">No spaces or hyphens; letters, numbers, and underscores only (3–50 characters).</p>
+                <input type="text" id="username" name="username" required
+                    minlength="<?= (int) DISPLAY_NAME_MIN_LEN ?>" maxlength="<?= (int) DISPLAY_NAME_MAX_LEN ?>"
+                    pattern="<?= e(display_name_html_pattern()) ?>" autocomplete="nickname" spellcheck="false"
+                    title="<?= e(display_name_validation_message()) ?>">
+                <p class="muted">No spaces or hyphens; letters, numbers, and underscores only (<?= (int) DISPLAY_NAME_MIN_LEN ?>–<?= (int) DISPLAY_NAME_MAX_LEN ?> characters).</p>
             </div>
             <div class="form-group">
                 <label for="age">Age</label>

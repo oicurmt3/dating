@@ -203,14 +203,14 @@ function identity_load_user_for_login(int $userId): array
     ];
 }
 
-function identity_complete_session_login(array $loginRow): void
+function identity_complete_session_login(array $loginRow, ?string $loginProvider = null): void
 {
-    login_user($loginRow['id'], $loginRow['session_version']);
+    login_user($loginRow['id'], $loginRow['session_version'], $loginProvider);
 }
 
-function identity_redirect_after_login(array $loginRow): never
+function identity_redirect_after_login(array $loginRow, ?string $loginProvider = null): never
 {
-    identity_complete_session_login($loginRow);
+    identity_complete_session_login($loginRow, $loginProvider);
     auth_finish_login_redirect($loginRow['id'], $loginRow['profile_tier'], $loginRow['is_admin']);
 }
 
