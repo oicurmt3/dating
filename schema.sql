@@ -234,6 +234,39 @@ CREATE TABLE match_requests (
     CONSTRAINT fk_request_target FOREIGN KEY (target_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE match_request_swap_entries (
+    match_request_id INT UNSIGNED NOT NULL,
+    platform ENUM('whatsapp','signal') NOT NULL,
+    value_encrypted VARBINARY(512) NOT NULL,
+    value_iv VARBINARY(12) NOT NULL,
+    value_tag VARBINARY(16) NOT NULL,
+    submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (match_request_id, platform),
+    CONSTRAINT fk_mrs_entry_request FOREIGN KEY (match_request_id) REFERENCES match_requests(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE match_unmatch_username_retention (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    viewer_user_id INT UNSIGNED NOT NULL,
+    unmatcher_user_id INT UNSIGNED NOT NULL,
+    unmatcher_username VARCHAR(16) NOT NULL,
+    visible_until DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_unmatch_viewer_until (viewer_user_id, visible_until),
+    CONSTRAINT fk_unmatch_viewer FOREIGN KEY (viewer_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_unmatch_unmatcher FOREIGN KEY (unmatcher_user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE match_unmatch_username_retention_entries (
+    retention_id INT UNSIGNED NOT NULL,
+    platform ENUM('whatsapp','signal') NOT NULL,
+    value_encrypted VARBINARY(512) NOT NULL,
+    value_iv VARBINARY(12) NOT NULL,
+    value_tag VARBINARY(16) NOT NULL,
+    PRIMARY KEY (retention_id, platform),
+    CONSTRAINT fk_unmatch_entry_retention FOREIGN KEY (retention_id) REFERENCES match_unmatch_username_retention(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE matches (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_a_id INT UNSIGNED NOT NULL,
@@ -271,6 +304,29 @@ CREATE TABLE messenger_swap_entries (
     CONSTRAINT fk_entry_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE messenger_swap_entry_history (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    swap_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    platform ENUM('whatsapp','signal') NOT NULL,
+    value_encrypted VARBINARY(512) NOT NULL,
+    value_iv VARBINARY(12) NOT NULL,
+    value_tag VARBINARY(16) NOT NULL,
+    superseded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_swap_history_partner (swap_id, user_id, superseded_at),
+    CONSTRAINT fk_swap_hist_swap FOREIGN KEY (swap_id) REFERENCES messenger_swaps(id) ON DELETE CASCADE,
+    CONSTRAINT fk_swap_hist_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE messenger_swap_viewer_reveals (
+    swap_id INT UNSIGNED NOT NULL,
+    viewer_user_id INT UNSIGNED NOT NULL,
+    first_revealed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (swap_id, viewer_user_id),
+    CONSTRAINT fk_swap_viewer_reveal_swap FOREIGN KEY (swap_id) REFERENCES messenger_swaps(id) ON DELETE CASCADE,
+    CONSTRAINT fk_swap_viewer_reveal_user FOREIGN KEY (viewer_user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE user_messenger_handles (
     user_id INT UNSIGNED NOT NULL,
     platform ENUM('whatsapp','signal') NOT NULL,
@@ -296,15 +352,18 @@ CREATE TABLE reports (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     reporter_id INT UNSIGNED NOT NULL,
     reported_id INT UNSIGNED NOT NULL,
-    reason ENUM('harassment', 'fake', 'spam', 'inappropriate', 'underage', 'stalking', 'impersonation', 'other') NOT NULL,
+    match_id INT UNSIGNED NULL DEFAULT NULL,
+    reason ENUM('harassment', 'fake', 'spam', 'inappropriate', 'underage', 'stalking', 'impersonation', 'dishonest_swap', 'other') NOT NULL,
     status ENUM('open','dismissed') NOT NULL DEFAULT 'open',
     reviewed_at DATETIME NULL DEFAULT NULL,
     reviewed_by INT UNSIGNED NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_reported (reported_id),
+    INDEX idx_report_match (match_id),
     INDEX idx_status_created (status, created_at),
     CONSTRAINT fk_report_reporter FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_report_reported FOREIGN KEY (reported_id) REFERENCES users(id) ON DELETE CASCADE
+    CONSTRAINT fk_report_reported FOREIGN KEY (reported_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_report_match FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE rate_limits (

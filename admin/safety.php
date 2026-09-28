@@ -50,14 +50,17 @@ $openWhere = reports_has_status_column() ? " AND r.status = 'open'" : '';
 $blockSql = "SELECT 'block' AS kind, b.id, b.created_at,
         b.blocker_id AS actor_id, ub.username AS actor_name,
         b.blocked_id AS target_id, ut.username AS target_name,
-        NULL AS detail, NULL AS status
+        NULL AS detail, NULL AS status, NULL AS match_id
     FROM blocks b
     JOIN users ub ON ub.id = b.blocker_id
     JOIN users ut ON ut.id = b.blocked_id";
+$reportMatchCol = function_exists('reports_match_id_column_exists') && reports_match_id_column_exists()
+    ? 'r.match_id'
+    : 'NULL AS match_id';
 $reportSql = "SELECT 'report' AS kind, r.id, r.created_at,
         r.reporter_id AS actor_id, ur.username AS actor_name,
         r.reported_id AS target_id, ut.username AS target_name,
-        r.reason AS detail, {$statusCol} AS status
+        r.reason AS detail, {$statusCol} AS status, {$reportMatchCol}
     FROM reports r
     JOIN users ur ON ur.id = r.reporter_id
     JOIN users ut ON ut.id = r.reported_id";
@@ -131,6 +134,9 @@ ob_start();
             $detail = $isBlock ? '—' : report_reason_label((string) ($entry['detail'] ?? ''));
             if (!$isBlock && $status !== '') {
                 $detail = ($detail !== '' ? $detail . ' · ' : '') . $status;
+            }
+            if (!$isBlock && !empty($entry['match_id'])) {
+                $detail = ($detail !== '' ? $detail . ' · ' : '') . 'match #' . (int) $entry['match_id'];
             }
         ?>
         <tr>

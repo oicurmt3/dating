@@ -1,15 +1,17 @@
 <?php
 declare(strict_types=1);
 
-/** @param list<array{platform:string,username:string,link:?string,qr_target?:string}> $handles */
-function render_swap_reveal_handles(array $handles, string $heading): void
+/** @param list<array{platform:string,username:string,link:?string,qr_target?:string}> $handles @param list<string> $pastUsernames */
+function render_swap_reveal_handles(array $handles, string $heading, array $pastUsernames = []): void
 {
     if ($handles === []) {
         return;
     }
     ?>
-    <div class="reveal-box reveal-box--multi">
+    <div class="reveal-box reveal-box--multi<?= ($revealBoxModifier ?? '') !== '' ? ' ' . e((string) $revealBoxModifier) : '' ?>">
+        <?php if ($heading !== ''): ?>
         <h3><?= e($heading) ?></h3>
+        <?php endif; ?>
         <?php foreach ($handles as $handle): ?>
         <?php
         $platform = (string) ($handle['platform'] ?? '');
@@ -42,6 +44,33 @@ function render_swap_reveal_handles(array $handles, string $heading): void
             <?php endif; ?>
         </div>
         <?php endforeach; ?>
+        <?php if ($pastUsernames !== []): ?>
+        <p class="reveal-past-usernames">Past usernames: <?= implode(', ', array_map(static fn (string $u): string => e($u), $pastUsernames)) ?></p>
+        <?php endif; ?>
     </div>
+    <?php
+}
+
+/** @param list<array{platform:string,username:string,link:?string,qr_target?:string}> $handles */
+function render_swap_handles_compact(array $handles): void
+{
+    if ($handles === []) {
+        return;
+    }
+    ?>
+    <ul class="swap-handles-compact">
+        <?php foreach ($handles as $handle):
+            $platform = (string) ($handle['platform'] ?? '');
+            $username = trim((string) ($handle['username'] ?? ''));
+            if ($username === '') {
+                continue;
+            }
+            ?>
+        <li>
+            <span class="swap-handles-compact__label"><?= e(messenger_platform_label($platform)) ?>:</span>
+            <span class="swap-handles-compact__value"><?= e($username) ?></span>
+        </li>
+        <?php endforeach; ?>
+    </ul>
     <?php
 }

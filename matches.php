@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/match_swap.php';
+require_once __DIR__ . '/includes/match_request_swap.php';
+require_once __DIR__ . '/includes/match_unmatch_retention.php';
 
 $user = require_profile_complete();
 $userId = (int) $user['id'];
@@ -16,7 +18,7 @@ if (!in_array($tab, ['requests', 'sent', 'matches', 'safety'], true)) {
 
 $focusMatchId = (int) ($_GET['match_id'] ?? 0);
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && $tab === 'matches' && $focusMatchId > 0 && (string) ($_GET['request'] ?? '') === '1') {
-    match_swap_auto_request($userId, $focusMatchId);
+    match_swap_ensure_ready($userId, $focusMatchId);
     match_swap_redirect($focusMatchId);
 }
 
@@ -29,6 +31,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $swapActions = ['request', 'accept', 'decline', 'cancel', 'submit'];
     if ($matchId > 0 && in_array($action, $swapActions, true)) {
         match_swap_handle_post($userId, $matchId, $action);
+    }
+
+    if ($action === 'save_request_swap') {
+        match_request_swap_handle_save($userId);
     }
 
     if ($action === 'accept' && $requestId > 0) {
@@ -48,10 +54,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $req = $pdo->prepare('SELECT requester_id, target_id FROM match_requests WHERE id = ?');
             $req->execute([$requestId]);
             $row = $req->fetch();
-            create_match((int) $row['requester_id'], (int) $row['target_id']);
+            $requesterId = (int) $row['requester_id'];
+            $matchId = create_match($requesterId, (int) $row['target_id']);
             $pdo->commit();
-            flash_set('success', 'Match created!');
-            redirect('matches.php?tab=matches');
+            match_swap_ensure_ready($userId, $matchId);
+            $swap = messenger_swap_for_match($matchId);
+            if ($swap) {
+                match_request_swap_apply_to_swap($requestId, $requesterId, (int) $swap['id']);
+            }
+            flash_set('success', 'You\'re matched — submit your messenger username below.');
+            match_swap_redirect($matchId);
         } catch (Exception $e) {
             $pdo->rollBack();
             flash_set('error', 'Could not accept request.');
@@ -64,23 +76,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
              WHERE id = ? AND target_id = ? AND status = 'pending'"
         );
         $stmt->execute([DECLINE_COOLDOWN_DAYS, $requestId, $userId]);
+        match_request_swap_delete($requestId);
         flash_set('success', 'Request declined.');
         redirect('matches.php?tab=requests');
     } elseif ($action === 'unmatch' && $matchId > 0 && user_in_match($userId, $matchId)) {
-        $pdo = db();
-        messenger_swap_delete_for_match($matchId);
-        $match = $pdo->prepare('SELECT user_a_id, user_b_id FROM matches WHERE id = ?');
-        $match->execute([$matchId]);
-        $m = $match->fetch();
-        if ($m) {
-            $pdo->prepare('DELETE FROM matches WHERE id = ?')->execute([$matchId]);
-            $pdo->prepare(
-                'DELETE FROM match_requests WHERE
-                 (requester_id = ? AND target_id = ?) OR (requester_id = ? AND target_id = ?)'
-            )->execute([$m['user_a_id'], $m['user_b_id'], $m['user_b_id'], $m['user_a_id']]);
+        try {
+            match_unmatch_execute($userId, $matchId);
+            flash_set('success', 'Unmatched.');
+        } catch (Throwable $e) {
+            flash_set('error', 'Could not unmatch.');
         }
-        flash_set('success', 'Unmatched.');
         redirect('matches.php?tab=matches');
+    } elseif ($action === 'remove_request' && $requestId > 0) {
+        $stmt = db()->prepare(
+            'SELECT target_id FROM match_requests WHERE id = ? AND requester_id = ? AND status = ? LIMIT 1'
+        );
+        $stmt->execute([$requestId, $userId, 'pending']);
+        $targetId = (int) ($stmt->fetchColumn() ?: 0);
+        if ($targetId > 0 && match_request_remove_pending($userId, $targetId)) {
+            flash_set('success', 'Request removed. No usernames were shared.');
+        } else {
+            flash_set('error', 'No pending request to remove.');
+        }
+        redirect('matches.php?tab=sent');
     } elseif ($action === 'unblock') {
         $targetId = (int) ($_POST['target_id'] ?? 0);
         if ($targetId > 0 && user_unblock($userId, $targetId)) {
@@ -110,12 +128,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = db()->prepare('SELECT id FROM users WHERE username = ? AND deleted_at IS NULL AND id != ?');
         $stmt->execute([$username, $userId]);
         $target = $stmt->fetch();
-        if ($target) {
-            db()->prepare('INSERT INTO reports (reporter_id, reported_id, reason) VALUES (?, ?, ?)')
-                ->execute([$userId, $target['id'], $reason]);
+        if ($target && report_submit($userId, (int) $target['id'], $reason, null)) {
             flash_set('success', 'Report submitted.');
         } else {
-            flash_set('error', 'User not found.');
+            flash_set('error', 'User not found or too many reports. Try again later.');
         }
         redirect('matches.php?tab=safety');
     }
@@ -133,7 +149,7 @@ $incoming->execute([$userId]);
 $incomingRows = $incoming->fetchAll();
 
 $outgoing = db()->prepare(
-    "SELECT mr.id, mr.status, mr.created_at, mr.declined_until, u.username
+    "SELECT mr.id, mr.status, mr.created_at, mr.declined_until, u.username, u.id AS target_id
      FROM match_requests mr
      JOIN users u ON u.id = mr.target_id
      WHERE mr.requester_id = ? AND u.deleted_at IS NULL"
@@ -156,7 +172,22 @@ $stmt = db()->prepare(
 );
 $stmt->execute([$userId, $userId, $userId, $userId]);
 $matches = $stmt->fetchAll();
+if ($tab === 'matches' && $matches !== []) {
+    foreach ($matches as $m) {
+        match_swap_ensure_ready($userId, (int) $m['id']);
+    }
+}
 $swapsByMatchId = messenger_swaps_for_matches(array_column($matches, 'id'));
+if ($tab === 'matches' && $matches !== []) {
+    usort($matches, static function (array $a, array $b) use ($userId, $swapsByMatchId): int {
+        $pa = match_swap_action_priority($userId, $swapsByMatchId[(int) $a['id']] ?? null);
+        $pb = match_swap_action_priority($userId, $swapsByMatchId[(int) $b['id']] ?? null);
+        if ($pa !== $pb) {
+            return $pa <=> $pb;
+        }
+        return strcmp((string) $b['created_at'], (string) $a['created_at']);
+    });
+}
 if ($swapsByMatchId !== []) {
     messenger_swap_entries_prefetch(array_map(
         static fn (array $swap): int => (int) $swap['id'],
@@ -165,8 +196,19 @@ if ($swapsByMatchId !== []) {
 }
 $blockedUsers = user_blocked_list($userId);
 $profileMessengers = user_messenger_load($userId);
+$unmatchRetentions = $tab === 'matches' ? match_unmatch_retention_active_for_viewer($userId) : [];
+$unmatchRetentionRows = [];
+if ($tab === 'matches' && $unmatchRetentions !== []) {
+    foreach ($unmatchRetentions as $ret) {
+        $handles = messenger_swap_handles_from_entries(match_unmatch_retention_entries((int) $ret['id']));
+        if ($handles === []) {
+            continue;
+        }
+        $unmatchRetentionRows[] = ['retention' => $ret, 'handles' => $handles];
+    }
+}
 $matchesNeedQr = false;
-if ($tab === 'matches' && $matches !== []) {
+if ($tab === 'matches') {
     foreach ($matches as $m) {
         $swap = $swapsByMatchId[(int) $m['id']] ?? null;
         if ($swap && messenger_swap_is_visible($swap)) {
@@ -213,7 +255,7 @@ ob_start();
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="accept">
                     <input type="hidden" name="request_id" value="<?= (int) $r['id'] ?>">
-                    <button type="submit" class="btn btn-primary btn-sm">Accept</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Accept &amp; exchange usernames</button>
                 </form>
                 <form method="post" class="inline-form">
                     <?= csrf_field() ?>
@@ -230,50 +272,85 @@ ob_start();
         <?php if (empty($outgoingRows)): ?>
         <p class="muted">No outgoing requests.</p>
         <?php else: ?>
-        <div class="table-scroll">
-        <table class="data-table">
-            <thead><tr><th>User</th><th>Status</th><th>Sent</th></tr></thead>
-            <tbody>
-            <?php foreach ($outgoingRows as $r): ?>
-            <tr>
-                <td><?= e($r['username']) ?></td>
-                <td><span class="badge badge-<?= e($r['status']) ?>"><?= e($r['status']) ?></span></td>
-                <td><?= e(format_datetime($r['created_at'])) ?></td>
-            </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-        </div>
-        <?php endif; ?>
-
-    <?php elseif ($tab === 'matches'): ?>
-        <?php if (empty($matches)): ?>
-        <p class="muted">No matches yet. Browse the <a href="<?= e(APP_PATH) ?>/directory.php">directory</a> to send requests.</p>
-        <?php else: ?>
-        <?php foreach ($matches as $m):
-            $matchId = (int) $m['id'];
-            $swap = $swapsByMatchId[$matchId] ?? null;
-            $partnerName = (string) $m['partner_name'];
+        <?php foreach ($outgoingRows as $r):
+            $outRequestId = (int) $r['id'];
+            $outPending = ($r['status'] ?? '') === 'pending';
+            $outStaged = $outPending && match_request_swap_table_exists() && match_request_swap_has_entries($outRequestId);
         ?>
-        <div class="card match-request-card" id="match-<?= $matchId ?>">
+        <div class="card match-request-card match-request-card--focusable" id="sent-<?= $outRequestId ?>">
             <div class="match-request-card__header">
-                <div>
-                    <h3><?= e($partnerName) ?></h3>
-                    <div class="muted" style="font-size:0.85rem">Matched <?= e(format_datetime($m['created_at'])) ?></div>
-                </div>
-                <form method="post" class="inline-form match-request-card__unmatch">
+                <h3><?= e($r['username']) ?></h3>
+                <?php if ($outPending): ?>
+                <form method="post" class="inline-form">
                     <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="unmatch">
-                    <input type="hidden" name="match_id" value="<?= $matchId ?>">
-                    <button type="submit" class="btn btn-danger btn-sm" data-confirm="End this match permanently?">Unmatch</button>
+                    <input type="hidden" name="action" value="remove_request">
+                    <input type="hidden" name="request_id" value="<?= $outRequestId ?>">
+                    <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Remove your request to <?= e($r['username']) ?>? Saved usernames will be deleted.">Remove request</button>
                 </form>
+                <?php endif; ?>
             </div>
-            <?php require __DIR__ . '/includes/match_swap_panel.php'; ?>
+            <div class="muted" style="font-size:0.85rem">
+                Sent <?= e(format_datetime($r['created_at'])) ?>
+                · <span class="badge badge-<?= e($r['status']) ?>"><?= e($r['status']) ?></span>
+                <?php if ($outPending && $outStaged): ?>
+                · Username(s) ready to share on accept
+                <?php elseif ($outPending): ?>
+                · Add username(s) below before they accept
+                <?php endif; ?>
+            </div>
+            <?php if ($outPending && match_request_swap_table_exists()): ?>
+            <div class="match-swap-panel">
+                <p class="muted match-swap-panel__intro">Your username(s) stay private until you are both matched and they submit theirs.</p>
+                <?php
+                $profileMessengers = match_request_swap_form_values($outRequestId, $userId);
+                $swapSubmitShowTitle = false;
+                $swapSubmitRequestId = $outRequestId;
+                $swapSubmitFormAction = 'save_request_swap';
+                $matchId = 0;
+                require __DIR__ . '/includes/swap_submit_form.php';
+                ?>
+            </div>
+            <?php endif; ?>
         </div>
         <?php endforeach; ?>
         <?php endif; ?>
 
-    <?php else: ?>
+    <?php elseif ($tab === 'matches'): ?>
+        <?php if (empty($matches) && empty($unmatchRetentionRows)): ?>
+        <p class="muted">No matches yet. Browse the <a href="<?= e(APP_PATH) ?>/directory.php">directory</a> to send requests.</p>
+        <?php elseif (empty($matches)): ?>
+        <p class="muted">No active matches.</p>
+        <?php endif; ?>
+        <?php foreach ($matches as $m):
+            $matchId = (int) $m['id'];
+            $swap = $swapsByMatchId[$matchId] ?? null;
+            $partnerName = (string) $m['partner_name'];
+            $partnerId = (int) $m['partner_id'];
+            require __DIR__ . '/includes/match_swap_vars.php';
+        ?>
+        <div class="card match-request-card match-request-card--focusable" id="match-<?= $matchId ?>">
+            <div class="match-request-card__header">
+                <div class="match-request-card__header-top">
+                    <h3 class="match-request-card__title"><?= e($partnerName) ?></h3>
+                    <form method="post" class="inline-form match-request-card__unmatch">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="unmatch">
+                        <input type="hidden" name="match_id" value="<?= $matchId ?>">
+                        <button type="submit" class="btn btn-danger btn-sm" data-confirm="End this match? You will lose access to their username immediately. If you both already submitted usernames, they can still see yours for 24 hours.">Unmatch</button>
+                    </form>
+                </div>
+                <div class="match-request-card__header-meta">
+                    <?php require __DIR__ . '/includes/match_swap_partner_hints.php'; ?>
+                    <div class="muted match-request-card__matched">Matched <?= e(format_datetime($m['created_at'])) ?></div>
+                </div>
+            </div>
+            <?php require __DIR__ . '/includes/match_swap_partner_reveal.php'; ?>
+            <?php require __DIR__ . '/includes/match_swap_panel.php'; ?>
+        </div>
+        <?php endforeach; ?>
+        <?php require __DIR__ . '/includes/match_unmatch_retention_section.php'; ?>
+
+    <?php else: /* safety */ ?>
         <div class="card safety-action-card" id="block-user">
             <h2>Block a user</h2>
             <form method="post">
@@ -336,10 +413,12 @@ ob_start();
 </div>
 <?php
 $matchesContent = ob_get_clean();
-if ($tab === 'matches' && $matches !== []) {
+if ($tab === 'matches' && ($matches !== [] || $unmatchRetentionRows !== [])) {
     if ($matchesNeedQr) {
         $matchesContent .= '<script src="' . e(APP_PATH) . '/assets/qrcode.min.js?v=' . e(ASSET_VERSION) . '"></script>';
     }
+}
+if (($tab === 'matches' && ($matches !== [] || $unmatchRetentionRows !== [])) || ($tab === 'sent' && $outgoingRows !== [])) {
     $matchesContent .= '<script>(function(){var el=window.location.hash&&document.querySelector(window.location.hash);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});}})();</script>';
 }
 $matchesExtraScripts = identity_table_ready() ? auth_entry_script_tags() : null;

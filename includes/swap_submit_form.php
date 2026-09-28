@@ -3,7 +3,11 @@ declare(strict_types=1);
 
 $profileMessengers = $profileMessengers ?? user_messenger_empty_profile();
 $matchId = (int) ($matchId ?? 0);
-$fieldPrefix = $matchId > 0 ? 'swap-m' . $matchId . '-' : '';
+$swapSubmitRequestId = (int) ($swapSubmitRequestId ?? 0);
+$swapSubmitFormAction = (string) ($swapSubmitFormAction ?? 'submit');
+$fieldPrefix = $swapSubmitRequestId > 0
+    ? 'req-swap-' . $swapSubmitRequestId . '-'
+    : ($matchId > 0 ? 'swap-m' . $matchId . '-' : '');
 $waUser = trim((string) ($profileMessengers['whatsapp']['username'] ?? ''));
 $waLink = trim((string) ($profileMessengers['whatsapp']['link'] ?? ''));
 $sigUser = trim((string) ($profileMessengers['signal']['username'] ?? ''));
@@ -14,7 +18,9 @@ if (!$checkWhatsapp && !$checkSignal) {
     $checkWhatsapp = true;
 }
 ?>
+<?php if ($swapSubmitShowTitle ?? true): ?>
 <h2 class="match-swap-panel__subtitle">Submit your messenger username(s)</h2>
+<?php endif; ?>
 <div class="alert alert-info messenger-safety-note">
     <strong>Privacy:</strong> Stored encrypted for this swap only. Never enter a phone number or email —
     use your WhatsApp or Signal <em>username</em> only.
@@ -25,8 +31,12 @@ if (!$checkWhatsapp && !$checkSignal) {
       data-profile-signal-username="<?= e($sigUser) ?>"
       data-profile-signal-link="<?= e($sigLink) ?>">
     <?= csrf_field() ?>
-    <input type="hidden" name="action" value="submit">
+    <input type="hidden" name="action" value="<?= e($swapSubmitFormAction) ?>">
+    <?php if ($swapSubmitRequestId > 0): ?>
+    <input type="hidden" name="request_id" value="<?= (int) $swapSubmitRequestId ?>">
+    <?php else: ?>
     <input type="hidden" name="match_id" value="<?= (int) $matchId ?>">
+    <?php endif; ?>
 
     <fieldset class="messenger-platform-pick">
         <legend>Which app(s) are you sharing?</legend>
@@ -42,7 +52,9 @@ if (!$checkWhatsapp && !$checkSignal) {
                 <span>Signal Messenger</span>
             </label>
         </div>
-        <p class="muted messenger-platform-pick-hint">Select one or both. Your match will see each username you submit here.</p>
+        <p class="muted messenger-platform-pick-hint"><?= $swapSubmitRequestId > 0
+            ? 'Saved here until they accept. They cannot see these until they submit their own after matching.'
+            : 'Select one or both. Your match will see each username you submit here.' ?></p>
     </fieldset>
 
     <div class="messenger-swap-platform-fields" data-platform-fields="whatsapp" <?= $checkWhatsapp ? '' : 'hidden' ?>>
@@ -79,5 +91,5 @@ if (!$checkWhatsapp && !$checkSignal) {
            data-hint-signal="Username like nickname.01. Optional https://signal.me/#eu/… link for one-tap open.">Username like nickname.01. Optional https://signal.me/#eu/… link for one-tap open.</p>
     </div>
 
-    <button type="submit" class="btn btn-primary">Submit username(s)</button>
+    <button type="submit" class="btn btn-primary"><?= $swapSubmitRequestId > 0 ? 'Save for when they accept' : 'Submit username(s)' ?></button>
 </form>

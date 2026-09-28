@@ -57,7 +57,7 @@
 
 1. Backup
 2. `tools/wipe_non_admin_users.php` (optional fresh start)
-3. Migrations (skip applied): `migration_user_totp.sql`, `migration_login_totp_optional.sql`, `migration_profile_score_age_component.sql`, `migration_profile_hard_rules_defaults.sql`, `migration_hard_rules_age_range.sql` (existing installs), `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, `migration_messenger_swap.sql`, `migration_user_messenger_handles.sql`, `migration_profile_match_prefer_not.sql`, `migration_ai_settings.sql`, plus any older profile migrations
+3. Migrations (skip applied): `migration_user_totp.sql`, `migration_login_totp_optional.sql`, `migration_profile_score_age_component.sql`, `migration_profile_hard_rules_defaults.sql`, `migration_hard_rules_age_range.sql` (existing installs), `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, `migration_messenger_swap.sql`, `migration_user_messenger_handles.sql`, `migration_match_request_swap.sql`, `migration_match_unmatch_retention.sql`, `migration_swap_history_and_reports.sql`, `migration_swap_viewer_reveals.sql`, `migration_profile_match_prefer_not.sql`, `migration_ai_settings.sql`, plus any older profile migrations
 4. Upload code; bump `ASSET_VERSION` when CSS/JS change
 5. Admin TOTP enroll if needed
 6. `migration_drop_recovery_words.sql`
@@ -69,7 +69,7 @@
 |------|--------|
 | TOTP | `includes/totp.php`, `includes/totp_ui.php`, `totp_enroll.php` |
 | Messenger profile | `includes/user_messenger.php`, `includes/messenger_profile_fields.php` |
-| Swap | `includes/messenger_swap.php`, `includes/match_swap.php`, `includes/match_swap_panel.php`, `reveal_username.php` |
+| Swap | `includes/messenger_swap.php`, `includes/messenger_swap_history.php`, `includes/match_swap.php`, … — swap **updates** with partner **past usernames** (only if viewer revealed before that batch was superseded); display name **locked** after set; **dishonest_swap** via Safety → Report a user (optional `reports.match_id` column for future use) |
 | Profile expand | `includes/profile_fields.php`, `member_profile_expand.php` |
 | Hard rules / Directory | `admin/profile_matching.php`, `includes/directory_prefs.php`, `includes/profile_hard_rules.php`, `directory.php` |
 | Public pages / footer | `includes/layout.php` — **Why us** (`articles.php`), **FAQ** (`faq.php`), **Terms** (`terms.php`), **Privacy** (`privacy.php`); SEO titles in `includes/seo.php` |

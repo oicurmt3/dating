@@ -59,9 +59,11 @@ function render_profile_field_group(string $field, array $user, array $matchPref
     $limit = profile_self_limits()[$field] ?? 0;
     $groupId = 'field-' . substr(md5($field), 0, 8);
     ?>
-    <div class="field-group option-field-group" id="<?= e($groupId) ?>"
+    <div class="field-group option-field-group field-group--collapsible" id="<?= e($groupId) ?>"
         data-field="<?= e($field) ?>"<?= $limit > 0 ? ' data-max="' . $limit . '"' : '' ?>>
-        <div class="field-label-row">
+        <button type="button" class="field-label-row field-label-toggle"
+            aria-expanded="false"
+            aria-controls="<?= e($groupId) ?>-body">
             <span class="field-label">
                 <?= e(profile_field_label($field)) ?>
                 <?php if ($limit > 0): ?>
@@ -71,7 +73,10 @@ function render_profile_field_group(string $field, array $user, array $matchPref
                 </span>
                 <?php endif; ?>
             </span>
-        </div>
+            <span class="material-symbols-outlined field-label-toggle-icon" aria-hidden="true">expand_more</span>
+            <span class="sr-only">Open</span>
+        </button>
+        <div class="field-group-body" id="<?= e($groupId) ?>-body">
         <div class="tag-pills-hidden-inputs self-hidden-inputs" aria-hidden="true">
             <?php foreach ($selfValues as $slug): ?>
             <input type="hidden" name="self[<?= e($field) ?>][]" value="<?= e($slug) ?>">
@@ -99,6 +104,7 @@ function render_profile_field_group(string $field, array $user, array $matchPref
                     $showMatch
                 );
             endforeach; ?>
+        </div>
         </div>
     </div>
     <?php
@@ -169,8 +175,11 @@ function render_advanced_profile_fields(array $user, array $matchPrefs, bool $co
         return;
     }
     ?>
-    <details class="advanced-section"<?= $collapsed ? '' : ' open' ?>>
-        <summary class="advanced-toggle">Add more detail</summary>
+    <details class="advanced-section">
+        <summary class="advanced-toggle">
+            <span class="field-label">Add more detail</span>
+            <span class="material-symbols-outlined advanced-toggle-icon" aria-hidden="true">expand_more</span>
+        </summary>
         <div class="advanced-fields">
             <?php foreach ($fields as $field):
                 render_profile_field_group($field, $user, $matchPrefs, $showMatch);
@@ -325,7 +334,15 @@ function render_public_profile_expand_body(array $candidate, array $viewer): voi
     }
     if ($hasAdvanced): ?>
     <details class="advanced-section profile-public-advanced">
-        <summary class="advanced-toggle">More detail</summary>
+        <summary class="advanced-toggle profile-public-advanced-summary">
+            <span class="profile-expand-row">
+                <span class="profile-expand-text muted">More detail</span>
+                <span class="profile-expand-icon-btn" aria-hidden="true">
+                    <span class="profile-expand-icon profile-expand-icon--open material-symbols-outlined">expand_more</span>
+                    <span class="profile-expand-icon profile-expand-icon--close material-symbols-outlined">expand_less</span>
+                </span>
+            </span>
+        </summary>
         <dl class="detail-list profile-public-fields">
             <?php render_public_profile_field_rows($advanced, $candidate, $viewer); ?>
         </dl>
@@ -352,8 +369,10 @@ function render_profile_expand_trigger(array $user, bool $preview = false): void
         <?= $userId <= 0 ? ' disabled' : '' ?>>
         <span class="profile-expand-row">
             <span class="profile-expand-text muted"><?= $teaser !== '' ? e($teaser) : '' ?></span>
-            <span class="profile-expand-icon profile-expand-icon--open material-symbols-outlined" aria-hidden="true">expand_more</span>
-            <span class="profile-expand-icon profile-expand-icon--close material-symbols-outlined" aria-hidden="true">expand_less</span>
+            <span class="profile-expand-icon-btn" aria-hidden="true">
+                <span class="profile-expand-icon profile-expand-icon--open material-symbols-outlined">expand_more</span>
+                <span class="profile-expand-icon profile-expand-icon--close material-symbols-outlined">expand_less</span>
+            </span>
         </span>
     </button>
     <div class="user-card-expanded" hidden>
@@ -376,12 +395,14 @@ function render_profile_highlights(array $user, bool $showEmptyHint = false, boo
 /**
  * Directory listing card (or read-only public preview on profile page).
  *
- * @param array{preview?: bool, sort?: string} $options
+ * @param array{preview?: bool, sort?: string, filter?: string} $options
  */
 function render_directory_user_card(array $u, array $options = []): void
 {
     $preview = (bool) ($options['preview'] ?? false);
     $sort = (string) ($options['sort'] ?? 'active');
+    $filter = directory_normalize_filter((string) ($options['filter'] ?? 'none'));
+    $dealBreakerView = $filter === 'deal_breaker';
     $viewerMatchPrefs = $options['viewer_match_prefs'] ?? null;
     if (is_array($viewerMatchPrefs)) {
         $u = directory_user_card_prepare($u, $viewerMatchPrefs);
@@ -397,20 +418,34 @@ function render_directory_user_card(array $u, array $options = []): void
         <?php render_profile_expand_trigger($u, $preview); ?>
         <?php if (!$preview): ?>
         <?php
-        $requestSent = in_array($u['outgoing_request_status'] ?? null, ['pending', 'accepted'], true);
+        $outgoingStatus = $u['outgoing_request_status'] ?? null;
+        $requestPending = $outgoingStatus === 'pending';
+        $requestAccepted = $outgoingStatus === 'accepted';
         $blockedByViewer = !empty($u['blocked_by_viewer']);
         ?>
         <div class="actions">
             <?php if ($blockedByViewer): ?>
-            <?php elseif ($requestSent): ?>
-            <span class="btn btn-success btn-sm btn-state btn-state--disabled" aria-disabled="true">Request sent</span>
+            <?php elseif ($dealBreakerView): ?>
+            <span class="btn btn-secondary btn-sm btn-state btn-state--disabled" aria-disabled="true" title="Hidden by your Deal breaker rules">Not available</span>
+            <?php elseif ($requestPending): ?>
+            <form method="post" class="inline-form">
+                <?= csrf_field() ?>
+                <input type="hidden" name="sort" value="<?= e($sort) ?>">
+                <input type="hidden" name="filter" value="<?= e($filter) ?>">
+                <input type="hidden" name="action" value="remove_request">
+                <input type="hidden" name="target_id" value="<?= (int) $u['id'] ?>">
+                <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Remove your request to <?= e($u['username']) ?>? Saved usernames for this request will be deleted and nothing will be shared.">Remove request</button>
+            </form>
+            <?php elseif ($requestAccepted): ?>
+            <span class="btn btn-success btn-sm btn-state btn-state--disabled" aria-disabled="true">Matched</span>
             <?php else: ?>
             <form method="post" class="inline-form">
                 <?= csrf_field() ?>
                 <input type="hidden" name="sort" value="<?= e($sort) ?>">
+                <input type="hidden" name="filter" value="<?= e($filter) ?>">
                 <input type="hidden" name="action" value="request">
                 <input type="hidden" name="target_id" value="<?= (int) $u['id'] ?>">
-                <button type="submit" class="btn btn-primary btn-sm" data-confirm="Send a request to <?= e($u['username']) ?>?">Send request</button>
+                <button type="submit" class="btn btn-primary btn-sm" data-confirm="Send a request to <?= e($u['username']) ?>? If you have WhatsApp or Signal on your profile, those usernames will be saved and shared only if they accept and submit their own.">Send request</button>
             </form>
             <?php endif; ?>
             <?php if ($blockedByViewer): ?>
@@ -419,6 +454,7 @@ function render_directory_user_card(array $u, array $options = []): void
             <form method="post" class="inline-form">
                 <?= csrf_field() ?>
                 <input type="hidden" name="sort" value="<?= e($sort) ?>">
+                <input type="hidden" name="filter" value="<?= e($filter) ?>">
                 <input type="hidden" name="action" value="block">
                 <input type="hidden" name="target_id" value="<?= (int) $u['id'] ?>">
                 <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Block this user?">Block</button>
@@ -430,22 +466,53 @@ function render_directory_user_card(array $u, array $options = []): void
     <?php
 }
 
+function profile_collapsible_section_begin(string $title, string $sectionKey, bool $open = false, string $extraSectionClass = ''): void
+{
+    $slug = preg_replace('/[^a-z0-9]+/', '-', strtolower($sectionKey));
+    $slug = trim((string) $slug, '-') ?: 'section';
+    $id = 'profile-section-' . $slug;
+    $sectionClasses = 'profile-section profile-section--collapsible' . ($open ? ' is-open' : '');
+    if ($extraSectionClass !== '') {
+        $sectionClasses .= ' ' . $extraSectionClass;
+    }
+    ?>
+    <section class="<?= e($sectionClasses) ?>" data-profile-section="<?= e($sectionKey) ?>">
+        <div class="profile-section-head">
+            <h2 class="section-title" id="<?= e($id) ?>-heading"><?= e($title) ?></h2>
+            <button type="button" class="profile-section-toggle"
+                aria-expanded="<?= $open ? 'true' : 'false' ?>"
+                aria-controls="<?= e($id) ?>-body">
+                <span class="material-symbols-outlined profile-section-toggle-icon" aria-hidden="true"><?= $open ? 'expand_less' : 'expand_more' ?></span>
+                <span class="profile-section-toggle-label"><?= $open ? 'Close' : 'Open' ?></span>
+            </button>
+        </div>
+        <div class="profile-section-body" id="<?= e($id) ?>-body">
+    <?php
+}
+
+function profile_collapsible_section_end(): void
+{
+    ?>
+        </div>
+    </section>
+    <?php
+}
+
 function render_public_profile_preview(array $user): void
 {
     $matchPrefs = $user['match_options'] ?? [];
     if ($matchPrefs === [] && (int) ($user['id'] ?? 0) > 0) {
         $matchPrefs = profile_load_match_option_prefs((int) $user['id']);
     }
+    profile_collapsible_section_begin('Public preview', 'public-preview', false, 'public-preview-section');
     ?>
-    <section class="profile-section public-preview-section">
-        <h2 class="section-title">Public preview</h2>
-        <p class="muted">How your profile looks to others. Tap <strong>Show details</strong> to expand traits.</p>
+        <p class="muted">How your profile looks to others. Tap <strong>Show details</strong> to expand.</p>
         <div class="public-preview-frame">
             <?php render_directory_user_card($user, [
                 'preview' => true,
                 'viewer_match_prefs' => $matchPrefs,
             ]); ?>
         </div>
-    </section>
     <?php
+    profile_collapsible_section_end();
 }

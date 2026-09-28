@@ -18,7 +18,7 @@ Eligible members (pool)
 Hard rules (profile_hard_rules, active only)
         │ fail → hidden (no card)
         ▼ pass
-Sort: Active (default) · New · Nearest
+Sort: Active (default) · New · Nearest · optional **Deal breaker** filter (profiles that hit your Never choices)
         │
         ▼
 Card: tally chips (Essential / Prefer / Prefer not counts)
@@ -31,6 +31,7 @@ Expand: coloured Me-value chips for your match modes
 | **Tally chips** | Green / blue / amber **numbers only** on each card (hidden when 0). Informational — does not sort. |
 | **Expand chips** | Colour **their Me values**: green = Essential hit, blue = Prefer hit, amber = Prefer not hit. Plain if no My match set. |
 | **Sort** | **Active** (`last_active`, default), **New** (`created_at`), **Nearest** (`distance_km`). |
+| **Deal breaker filter** | Shows profiles that match at least one of your **Deal breaker** prefs (normally hidden by `user_never`). Other hard rules still apply; requests are disabled in this view. |
 
 ---
 

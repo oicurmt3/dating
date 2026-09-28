@@ -5,8 +5,7 @@ function render_messenger_profile_fields(array $messengers): void
 {
     $messengers += user_messenger_empty_profile();
     ?>
-    <section class="profile-section messenger-profile-section">
-        <h2 class="section-title">Messenger usernames</h2>
+    <?php profile_collapsible_section_begin('Messenger usernames', 'messengers', false, 'messenger-profile-section'); ?>
         <?php if (!user_messenger_table_exists()): ?>
         <div class="alert alert-error">
             Messenger storage is not set up on this server yet. Usernames you enter here will not be saved until
@@ -70,6 +69,6 @@ function render_messenger_profile_fields(array $messengers): void
             <p class="muted messenger-platform-hint"><?= e($hint) ?></p>
         </div>
         <?php endforeach; ?>
-    </section>
+    <?php profile_collapsible_section_end(); ?>
     <?php
 }

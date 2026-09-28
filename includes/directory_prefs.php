@@ -75,8 +75,27 @@ function directory_passes_hard_rules(array $viewer, array $candidate, array $mat
     return matching_passes_catalog_hard_rules($viewer, $candidate, $matchPrefs);
 }
 
-function directory_filter_candidates(array $viewer, array $rows): array
+function directory_normalize_filter(string $filter): string
 {
+    return $filter === 'deal_breaker' ? 'deal_breaker' : 'none';
+}
+
+/** User-facing label for the Directory sort/filter control that is currently active. */
+function directory_list_active_control_label(string $sort, string $filter): string
+{
+    if (directory_normalize_filter($filter) === 'deal_breaker') {
+        return 'Deal breakers';
+    }
+    return match (directory_normalize_sort($sort)) {
+        'new' => 'New',
+        'distance' => 'Nearest',
+        default => 'Active',
+    };
+}
+
+function directory_filter_candidates(array $viewer, array $rows, string $filter = 'none'): array
+{
+    $filter = directory_normalize_filter($filter);
     $viewer = profile_attach_extras($viewer);
     $matchPrefs = $viewer['match_options'] ?? profile_load_match_option_prefs((int) ($viewer['id'] ?? 0));
     $candidateIds = array_map(static fn (array $row): int => (int) $row['id'], $rows);
@@ -88,7 +107,14 @@ function directory_filter_candidates(array $viewer, array $rows): array
         }
         $uid = (int) $row['id'];
         $candidate = directory_prepare_candidate($row, $selfByUserId[$uid] ?? null);
-        if (!directory_passes_hard_rules($viewer, $candidate, $matchPrefs)) {
+        if ($filter === 'deal_breaker') {
+            if (!matching_passes_catalog_hard_rules($viewer, $candidate, $matchPrefs, ['user_never'])) {
+                continue;
+            }
+            if (!matching_viewer_never_hits_candidate($viewer, $candidate, $matchPrefs)) {
+                continue;
+            }
+        } elseif (!directory_passes_hard_rules($viewer, $candidate, $matchPrefs)) {
             continue;
         }
         $candidate['distance_km'] = directory_distance_km($viewer, $candidate);
@@ -151,15 +177,25 @@ function directory_sort_candidates(array $results, string $sort): array
     return $results;
 }
 
-function directory_sort_query(string $sort, int $page = 0): string
+function directory_list_query(string $sort, string $filter = 'none', int $page = 0): string
 {
     $sort = directory_normalize_sort($sort);
+    $filter = directory_normalize_filter($filter);
     $params = [];
     if ($sort !== 'active') {
         $params['sort'] = $sort;
+    }
+    if ($filter === 'deal_breaker') {
+        $params['filter'] = 'deal_breaker';
     }
     if ($page > 1) {
         $params['page'] = $page;
     }
     return $params === [] ? '' : '?' . http_build_query($params);
+}
+
+/** @deprecated Use directory_list_query() */
+function directory_sort_query(string $sort, int $page = 0): string
+{
+    return directory_list_query($sort, 'none', $page);
 }

@@ -6,23 +6,66 @@ function match_swap_redirect(int $matchId): never
     redirect('matches.php?tab=matches#match-' . $matchId);
 }
 
-function match_swap_auto_request(int $userId, int $matchId): void
+function match_swap_clear_stale(?array $swap): ?array
+{
+    if ($swap && in_array($swap['status'], ['declined', 'cancelled', 'expired'], true)) {
+        db()->prepare('DELETE FROM messenger_swaps WHERE id = ?')->execute([(int) $swap['id']]);
+        return null;
+    }
+    return $swap;
+}
+
+/** Match = agreed swap: create or upgrade row so both can submit immediately. */
+function match_swap_ensure_ready(int $userId, int $matchId): void
 {
     if ($matchId < 1 || !user_in_match($userId, $matchId) || !messenger_swap_table_exists()) {
         return;
     }
 
-    $swap = messenger_swap_for_match($matchId);
-    if ($swap && in_array($swap['status'], ['declined', 'cancelled', 'expired'], true)) {
-        db()->prepare('DELETE FROM messenger_swaps WHERE id = ?')->execute([(int) $swap['id']]);
-        $swap = null;
-    }
+    $swap = match_swap_clear_stale(messenger_swap_for_match($matchId));
     if (!$swap) {
         db()->prepare(
-            'INSERT INTO messenger_swaps (match_id, requested_by, status) VALUES (?, ?, ?)'
+            'INSERT INTO messenger_swaps (match_id, requested_by, status, accepted_at) VALUES (?, ?, ?, NOW())'
         )->execute([$matchId, $userId, 'pending']);
-        flash_set('success', 'Swap request sent.');
+        return;
     }
+    if ($swap['status'] === 'pending' && $swap['accepted_at'] === null) {
+        db()->prepare(
+            'UPDATE messenger_swaps SET accepted_at = NOW() WHERE id = ? AND status = ? AND accepted_at IS NULL'
+        )->execute([(int) $swap['id'], 'pending']);
+    }
+}
+
+/** @deprecated Use match_swap_ensure_ready */
+function match_swap_auto_request(int $userId, int $matchId): void
+{
+    match_swap_ensure_ready($userId, $matchId);
+}
+
+/** Lower = sort earlier (needs your action). */
+function match_swap_action_priority(int $userId, ?array $swap): int
+{
+    if (!$swap || !messenger_swap_table_exists()) {
+        return 40;
+    }
+    $swapId = (int) $swap['id'];
+    if ($swap['accepted_at'] === null && $swap['status'] === 'pending') {
+        return 5;
+    }
+    $userSubmitted = messenger_swap_user_has_submitted($swapId, $userId);
+    $partnerSubmitted = messenger_swap_partner_has_submitted($swapId, $userId);
+    $visible = messenger_swap_is_visible($swap);
+
+    if ($swap['accepted_at'] !== null && !$userSubmitted) {
+        return 0;
+    }
+    if ($userSubmitted && $partnerSubmitted && $visible && !totp_swap_reveal_granted($swapId)) {
+        return 1;
+    }
+    if ($userSubmitted && !$partnerSubmitted) {
+        return 2;
+    }
+    return 30;
 }
 
 function match_swap_handle_post(int $userId, int $matchId, string $action): never
@@ -40,18 +83,8 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
     $swap = messenger_swap_for_match($matchId);
 
     if ($action === 'request') {
-        if ($swap && in_array($swap['status'], ['declined', 'cancelled', 'expired'], true)) {
-            db()->prepare('DELETE FROM messenger_swaps WHERE id = ?')->execute([(int) $swap['id']]);
-            $swap = null;
-        }
-        if ($swap) {
-            flash_set('error', 'A swap request already exists for this match.');
-        } else {
-            db()->prepare(
-                'INSERT INTO messenger_swaps (match_id, requested_by, status) VALUES (?, ?, ?)'
-            )->execute([$matchId, $userId, 'pending']);
-            flash_set('success', 'Swap request sent.');
-        }
+        match_swap_ensure_ready($userId, $matchId);
+        flash_set('success', 'Submit your messenger username when ready.');
         match_swap_redirect($matchId);
     }
 
@@ -81,57 +114,24 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
 
     if ($action === 'submit' && $swap && in_array($swap['status'], ['pending', 'active'], true) && $swap['accepted_at'] !== null) {
         $swapId = (int) $swap['id'];
-        $shareWhatsapp = !empty($_POST['share_whatsapp']);
-        $shareSignal = !empty($_POST['share_signal']);
-        $rows = [];
-
-        if ($shareWhatsapp) {
-            $waUser = trim((string) ($_POST['messenger_whatsapp_username'] ?? ''));
-            $waLink = trim((string) ($_POST['messenger_whatsapp_link'] ?? ''));
-            if ($waUser === '') {
-                flash_set('error', 'Enter your WhatsApp username or uncheck WhatsApp.');
-                match_swap_redirect($matchId);
-            }
-            $validationError = user_messenger_validate_platform('whatsapp', $waUser, $waLink);
-            if ($validationError !== null) {
-                flash_set('error', $validationError);
-                match_swap_redirect($matchId);
-            }
-            $rows[] = [
-                'platform' => 'whatsapp',
-                'username' => strtolower($waUser),
-                'link' => $waLink !== '' ? $waLink : null,
-            ];
+        $error = null;
+        $rows = messenger_swap_rows_from_post($error);
+        if ($error !== null) {
+            flash_set('error', $error);
+            match_swap_redirect($matchId);
         }
-
-        if ($shareSignal) {
-            $sigUser = trim((string) ($_POST['messenger_signal_username'] ?? ''));
-            $sigLink = trim((string) ($_POST['messenger_signal_link'] ?? ''));
-            if ($sigUser === '') {
-                flash_set('error', 'Enter your Signal username or uncheck Signal.');
-                match_swap_redirect($matchId);
-            }
-            $validationError = user_messenger_validate_platform('signal', $sigUser, $sigLink);
-            if ($validationError !== null) {
-                flash_set('error', $validationError);
-                match_swap_redirect($matchId);
-            }
-            $rows[] = [
-                'platform' => 'signal',
-                'username' => $sigUser,
-                'link' => $sigLink !== '' ? $sigLink : null,
-            ];
-        }
-
-        if ($rows === []) {
-            flash_set('error', 'Select WhatsApp and/or Signal and enter at least one username.');
-        } elseif (!rate_limit_check('swap_submit', 'swap_' . $swapId . '_user_' . $userId, SWAP_SUBMIT_LIMIT, SWAP_SUBMIT_WINDOW)) {
+        if (!rate_limit_check('swap_submit', 'swap_' . $swapId . '_user_' . $userId, SWAP_SUBMIT_LIMIT, SWAP_SUBMIT_WINDOW)) {
             flash_set('error', 'Too many submission attempts.');
         } else {
             try {
+                $wasUpdate = messenger_swap_user_has_submitted($swapId, $userId);
                 messenger_swap_replace_user_entries($swapId, $userId, $rows);
                 rate_limit_hit('swap_submit', 'swap_' . $swapId . '_user_' . $userId, SWAP_SUBMIT_WINDOW);
-                flash_set('success', count($rows) > 1 ? 'Usernames submitted.' : 'Username submitted.');
+                if ($wasUpdate) {
+                    flash_set('success', 'Username(s) updated. Previous value(s) remain visible to your match in their history log.');
+                } else {
+                    flash_set('success', count($rows) > 1 ? 'Usernames submitted.' : 'Username submitted.');
+                }
             } catch (Throwable $e) {
                 flash_set('error', 'Submission failed. Please try again.');
             }

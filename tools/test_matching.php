@@ -178,6 +178,28 @@ test_assert_eq('pref-chip-hard', directory_option_chip_class($prefs, 'smoking', 
 test_assert_eq('pref-chip-prefer', directory_option_chip_class($prefs, 'interests', 'fitness'), 'chip class Prefer');
 test_assert_eq(null, directory_option_chip_class($prefs, 'interests', 'travel'), 'chip class ignore unset');
 
+echo "Deal breaker filter\n";
+
+$neverPrefs = ['smoking' => ['regular' => 'never']];
+test_assert_true(matching_viewer_has_deal_breaker_prefs($neverPrefs), 'viewer has Deal breaker pref');
+test_assert_true(!matching_viewer_has_deal_breaker_prefs([]), 'empty prefs: no Deal breaker');
+
+$viewerDb = base_viewer();
+$candidateDb = base_candidate();
+$candidateDb['smoking'] = ['regular'];
+test_assert_true(
+    matching_viewer_never_hits_candidate($viewerDb, $candidateDb, $neverPrefs),
+    'candidate smoking regular hits viewer never'
+);
+test_assert_true(
+    !directory_passes_hard_rules($viewerDb, $candidateDb, $neverPrefs),
+    'never hard rule hides from normal Directory'
+);
+test_assert_true(
+    matching_passes_catalog_hard_rules($viewerDb, $candidateDb, $neverPrefs, ['user_never']),
+    'passes other rules when user_never skipped'
+);
+
 echo "Sort\n";
 
 $rows = [

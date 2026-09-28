@@ -88,6 +88,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('error', 'Confirm your identity under Login methods before deleting your account.');
             redirect('profile.php#login-methods');
         }
+        if (!user_display_name_is_set($user)) {
+            flash_set('error', 'Set a display name on your profile before you can delete your account.');
+            redirect('profile.php#delete-account');
+        }
+        $typedUsername = trim((string) ($_POST['delete_confirm_username'] ?? ''));
+        $currentUsername = trim((string) ($user['username'] ?? ''));
+        if ($typedUsername === '' || !hash_equals($currentUsername, $typedUsername)) {
+            flash_set('error', 'Type your exact display name to confirm account deletion.');
+            redirect('profile.php#delete-account');
+        }
         $pdo = db();
         $userId = (int) $user['id'];
         delete_user_data($userId);
@@ -126,21 +136,22 @@ ob_start();
         <input type="hidden" name="action" value="update">
         <input type="hidden" name="match_options_json" value="">
 
-        <section class="profile-section">
-            <h2 class="section-title">Basics</h2>
+        <?php profile_collapsible_section_begin('Basics', 'basics'); ?>
             <div class="form-group">
                 <label for="username">Display name</label>
+                <?php $displayNameLocked = user_display_name_is_set($user); ?>
                 <input type="text" id="username" name="username" required
                     minlength="<?= (int) DISPLAY_NAME_MIN_LEN ?>" maxlength="<?= (int) DISPLAY_NAME_MAX_LEN ?>"
                     pattern="<?= e(display_name_html_pattern()) ?>" autocomplete="nickname" spellcheck="false"
                     title="<?= e(display_name_validation_message()) ?>"
                     value="<?= e((string) ($user['username'] ?? '')) ?>"
                     data-original-display-name="<?= e((string) ($user['username'] ?? '')) ?>"
-                    placeholder="e.g. SunnyPerth_42">
+                    placeholder="e.g. SunnyPerth_42"
+                    <?= $displayNameLocked ? ' readonly' : '' ?>>
                 <div class="display-name-hints">
                     <p>Your public profile name — not your real name. No spaces or hyphens; letters, numbers, and underscores only (<?= (int) DISPLAY_NAME_MIN_LEN ?>–<?= (int) DISPLAY_NAME_MAX_LEN ?> characters).</p>
-                    <?php if (user_display_name_is_set($user)): ?>
-                    <p class="display-name-change-warning">If you change your display name, your old name can be taken by someone else and you may not be able to get it back.</p>
+                    <?php if ($displayNameLocked): ?>
+                    <p class="muted">Display name cannot be changed.</p>
                     <?php endif; ?>
                 </div>
             </div>
@@ -178,17 +189,13 @@ ob_start();
                     <option value="any" <?= $user['looking_for'] === 'any' ? 'selected' : '' ?>>Any</option>
                 </select>
             </div>
-        </section>
+        <?php profile_collapsible_section_end(); ?>
 
-        <section class="profile-section">
-            <h2 class="section-title">About me &amp; match preferences</h2>
+        <?php profile_collapsible_section_begin('About me & match preferences', 'about-me'); ?>
             <?php render_match_sliders_section($user); ?>
             <?php render_core_profile_fields($user, $matchPrefs, true); ?>
-        </section>
-
-        <section class="profile-section">
-            <?php render_advanced_profile_fields($user, $matchPrefs, (int) ($user['profile_tier'] ?? 0) < 2, true); ?>
-        </section>
+            <?php render_advanced_profile_fields($user, $matchPrefs, true, true); ?>
+        <?php profile_collapsible_section_end(); ?>
 
         <?php render_messenger_profile_fields($user['messenger'] ?? user_messenger_empty_profile()); ?>
 
@@ -247,14 +254,36 @@ ob_start();
 <script src="<?= e(APP_PATH) ?>/assets/qrcode.min.js?v=<?= e(ASSET_VERSION) ?>"></script>
 <?php endif; ?>
 
-<div class="card">
+<div class="card" id="delete-account">
     <h2>Delete account</h2>
     <p class="muted">This permanently removes your profile and matches.</p>
-    <form method="post">
+    <?php if (!user_display_name_is_set($user)): ?>
+    <p class="auth-hint">Set a display name under <strong>Basics</strong> before you can delete your account.</p>
+    <?php else: ?>
+    <form method="post" class="delete-account-form" id="delete-account-form"
+        data-expected-username="<?= e((string) $user['username']) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="delete">
-        <button type="submit" class="btn btn-danger" data-confirm="Delete your account permanently?">Delete account</button>
+        <div class="delete-account-step" id="delete-account-step-1">
+            <button type="button" class="btn btn-danger" id="delete-account-begin">Delete account</button>
+        </div>
+        <div class="delete-account-step" id="delete-account-step-2" hidden>
+            <p class="auth-hint">Type your display name <strong><?= e((string) $user['username']) ?></strong> exactly as shown, then confirm again.</p>
+            <div class="form-group">
+                <label for="delete_confirm_username">Display name</label>
+                <input type="text" id="delete_confirm_username" name="delete_confirm_username" required
+                    autocomplete="off" spellcheck="false" inputmode="verbatim"
+                    minlength="<?= (int) DISPLAY_NAME_MIN_LEN ?>" maxlength="<?= (int) DISPLAY_NAME_MAX_LEN ?>"
+                    pattern="<?= e(display_name_html_pattern()) ?>">
+            </div>
+            <div class="btn-row">
+                <button type="submit" class="btn btn-danger" id="delete-account-submit" disabled
+                    data-confirm="This cannot be undone. Delete your account permanently?">Delete account permanently</button>
+                <button type="button" class="btn btn-secondary" id="delete-account-cancel">Cancel</button>
+            </div>
+        </div>
     </form>
+    <?php endif; ?>
 </div>
 <?php
 render_layout('Profile', ob_get_clean(), $user, null, $profileExtraScripts);

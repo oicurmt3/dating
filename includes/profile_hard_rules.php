@@ -231,7 +231,7 @@ function matching_field_pair_conflict(array $config, array $viewer, array $candi
     return false;
 }
 
-function matching_passes_catalog_hard_rules(array $viewer, array $candidate, array $matchPrefs): bool
+function matching_passes_catalog_hard_rules(array $viewer, array $candidate, array $matchPrefs, array $skipTypes = []): bool
 {
     foreach (profile_catalog_hard_rules(true) as $rule) {
         $config = $rule['config_json'] ?? [];
@@ -239,9 +239,34 @@ function matching_passes_catalog_hard_rules(array $viewer, array $candidate, arr
             $config = [];
         }
         $type = profile_hard_rule_type($config);
+        if ($skipTypes !== [] && in_array($type, $skipTypes, true)) {
+            continue;
+        }
         if (matching_hard_rule_blocks($type, $config, $viewer, $candidate, $matchPrefs)) {
             return false;
         }
     }
     return true;
+}
+
+/** Candidate has a Me trait the viewer marked Deal breaker (never) on Profile. */
+function matching_viewer_never_hits_candidate(array $viewer, array $candidate, array $matchPrefs): bool
+{
+    return matching_hard_rule_blocks('user_never', ['type' => 'user_never'], $viewer, $candidate, $matchPrefs);
+}
+
+/** @param array<string, array<string, string>> $matchPrefs */
+function matching_viewer_has_deal_breaker_prefs(array $matchPrefs): bool
+{
+    foreach ($matchPrefs as $slugs) {
+        if (!is_array($slugs)) {
+            continue;
+        }
+        foreach ($slugs as $slug => $mode) {
+            if ($mode === 'never' && $slug !== profile_prefer_not_say()) {
+                return true;
+            }
+        }
+    }
+    return false;
 }

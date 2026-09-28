@@ -221,6 +221,61 @@ function messenger_swap_activate_if_ready(int $swapId): void
     )->execute([$hours, $swapId]);
 }
 
+/**
+ * @param-out string|null $error
+ * @return list<array{platform:string,username:string,link:?string}>
+ */
+function messenger_swap_rows_from_post(?string &$error): array
+{
+    $error = null;
+    $shareWhatsapp = !empty($_POST['share_whatsapp']);
+    $shareSignal = !empty($_POST['share_signal']);
+    $rows = [];
+
+    if ($shareWhatsapp) {
+        $waUser = trim((string) ($_POST['messenger_whatsapp_username'] ?? ''));
+        $waLink = trim((string) ($_POST['messenger_whatsapp_link'] ?? ''));
+        if ($waUser === '') {
+            $error = 'Enter your WhatsApp username or uncheck WhatsApp.';
+            return [];
+        }
+        $validationError = user_messenger_validate_platform('whatsapp', $waUser, $waLink);
+        if ($validationError !== null) {
+            $error = $validationError;
+            return [];
+        }
+        $rows[] = [
+            'platform' => 'whatsapp',
+            'username' => strtolower($waUser),
+            'link' => $waLink !== '' ? $waLink : null,
+        ];
+    }
+
+    if ($shareSignal) {
+        $sigUser = trim((string) ($_POST['messenger_signal_username'] ?? ''));
+        $sigLink = trim((string) ($_POST['messenger_signal_link'] ?? ''));
+        if ($sigUser === '') {
+            $error = 'Enter your Signal username or uncheck Signal.';
+            return [];
+        }
+        $validationError = user_messenger_validate_platform('signal', $sigUser, $sigLink);
+        if ($validationError !== null) {
+            $error = $validationError;
+            return [];
+        }
+        $rows[] = [
+            'platform' => 'signal',
+            'username' => $sigUser,
+            'link' => $sigLink !== '' ? $sigLink : null,
+        ];
+    }
+
+    if ($rows === []) {
+        $error = 'Select WhatsApp and/or Signal and enter at least one username.';
+    }
+    return $rows;
+}
+
 function messenger_swap_store_entry(int $swapId, int $userId, string $platform, string $username, ?string $shareLink): void
 {
     $payload = handoff_payload_encode($username, $shareLink !== '' && $shareLink !== null ? $shareLink : null);
@@ -242,6 +297,9 @@ function messenger_swap_replace_user_entries(int $swapId, int $userId, array $pl
 {
     if ($platformRows === []) {
         throw new InvalidArgumentException('No messenger usernames to store.');
+    }
+    if (function_exists('messenger_swap_archive_user_entries_before_replace')) {
+        messenger_swap_archive_user_entries_before_replace($swapId, $userId);
     }
     $pdo = db();
     $pdo->beginTransaction();
@@ -280,6 +338,9 @@ function messenger_swap_is_visible(array $swap): bool
 
 function purge_expired_swaps(): void
 {
+    if (function_exists('purge_expired_unmatch_retention')) {
+        purge_expired_unmatch_retention();
+    }
     if (!messenger_swap_table_exists()) {
         return;
     }
@@ -350,6 +411,12 @@ function messenger_swap_reveal_partner(int $userId, int $matchId, int $swapId, ?
     }
 
     totp_grant_swap_reveal($swapId);
+    messenger_swap_record_viewer_first_reveal($swapId, $userId);
+
+    $partnerUserId = (int) ($partnerEntries[0]['user_id'] ?? 0);
+    $pastUsernames = $partnerUserId > 0
+        ? messenger_swap_partner_past_usernames_flat($swapId, $partnerUserId, $userId)
+        : [];
 
     $first = $handles[0];
     return [
@@ -360,5 +427,6 @@ function messenger_swap_reveal_partner(int $userId, int $matchId, int $swapId, ?
         'link' => $first['link'],
         'qr_target' => $first['qr_target'],
         'visible_until' => (string) ($swap['visible_until'] ?? ''),
+        'past_usernames' => $pastUsernames,
     ];
 }

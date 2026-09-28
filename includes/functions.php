@@ -575,6 +575,9 @@ function user_save_display_name(int $userId, string $username): array
     if ($current === $username) {
         return ['ok' => true];
     }
+    if ($current !== '') {
+        return ['ok' => false, 'errors' => ['Display name cannot be changed.']];
+    }
     $taken = db()->prepare('SELECT 1 FROM users WHERE username = ? AND deleted_at IS NULL AND id != ?');
     $taken->execute([$username, $userId]);
     if ($taken->fetch()) {

@@ -14,6 +14,8 @@ require_once __DIR__ . '/totp.php';
 require_once __DIR__ . '/totp_ui.php';
 require_once __DIR__ . '/messenger_swap.php';
 require_once __DIR__ . '/report_reasons.php';
+require_once __DIR__ . '/reports_submit.php';
+require_once __DIR__ . '/messenger_swap_history.php';
 require_once __DIR__ . '/user_messenger.php';
 require_once __DIR__ . '/messenger_profile_fields.php';
 require_once __DIR__ . '/directory_prefs.php';
