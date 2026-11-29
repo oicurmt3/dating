@@ -16,7 +16,7 @@ function render_messenger_profile_fields(array $messengers): void
             <strong>Privacy:</strong> Usernames are stored encrypted. Never enter a phone number or email —
             only your WhatsApp or Signal <em>username</em> (and optional app share link).
         </div>
-        <p class="muted">Optional. Storing your usernames on our servers is optional (for your convenience), or you can add them only when you share with a match, where they are stored for 24 hours then deleted.</p>
+        <p class="muted">Optional. Storing your usernames on our servers is optional (for your convenience), or you can add them only when you share with a match, where they stay shared until either of you unmatches.</p>
 
         <?php
         $platformDocs = [

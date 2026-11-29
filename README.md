@@ -1,6 +1,6 @@
 # Sandgroper Date
 
-A private, no-email dating web app for Western Australia. Members sign in with Google, Facebook, or a passkey (no password login). They browse a hard-rule-filtered Directory with preference tally chips, send match requests, and — when ready — share WhatsApp or Signal usernames one way (encrypted, 24-hour visibility, step-up–gated reveal) without needing the other person to share first.
+A private, no-email dating web app for Western Australia. Members sign in with Google, Facebook, or a passkey (no password login). They browse a hard-rule-filtered Directory with preference tally chips, send match requests, and — when ready — share WhatsApp or Signal usernames one way (encrypted, kept until either side unmatches, step-up–gated reveal) without needing the other person to share first.
 
 Production URL: `https://sandgroper.net/date/`
 
@@ -16,7 +16,7 @@ Source: [github.com/oicurmt3/dating](https://github.com/oicurmt3/dating) — dep
 - **Preference highlights** — green / blue / amber tally chips on cards; coloured Me-value chips when expanded
 - **Directory** — sort by Active (default), New, or Nearest; max distance 5–5000 km
 - **Expandable profile cards** — tap **Show details** / **Hide details** for traits
-- **Messenger usernames** — optional encrypted storage on Profile; one-way sharing with a 24h window; recent step-up (passkey or linked OAuth) required to reveal partner username
+- **Messenger usernames** — optional encrypted storage on Profile; one-way sharing, kept until either side unmatches; recent step-up (passkey or linked OAuth) required to reveal partner username
 - **Admin panel** — users, reports, profile catalog, **Hard rules**, JSON import/export per section or all admin data, SQL backups, demo/test seed
 
 ---
@@ -143,7 +143,7 @@ Guest footer links (`includes/layout.php`): **Why us** · **FAQ** · **Terms** �
 */10 * * * * php /home/USER/public_html/date/tools/maintenance.php
 ```
 
-Purges expired swaps and old rate-limit rows.
+Purges old rate-limit rows and legacy unmatch retention rows. Shared usernames are not deleted by age.
 
 ### Test users
 

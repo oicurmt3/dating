@@ -24,7 +24,7 @@
 
 - **Profile storage** (optional): `profile.php` / `profile_setup.php` — WhatsApp + Signal fields via `includes/messenger_profile_fields.php`, saved by `user_messenger_save_from_post()` into encrypted `user_messenger_handles`. **Table required** — run `migration_user_messenger_handles.sql` or `php tools/run_messenger_migration.php`.
 - **Validation**: no phones/emails; WhatsApp lowercase `name.smith`; Signal `nickname.01`; Signal share links `https://signal.me/#eu/…` (regex must not use `#` as delimiter — see `messenger_share_link_valid()` in `includes/functions.php`).
-- **Share flow** (user-facing wording is "share" / "reveal"; code, tables and config keep the legacy `swap` name): `matches.php` (Matches tab) — inline panel per match: either member shares a username → 24h `visible_until` → the other reveals it without sharing back; pre-fills from profile if stored. A share after the window closed clears the stale entries and starts a fresh 24h window (`messenger_swap_clear_if_closed()`). Unmatch (either side) deletes the swap and its entries immediately via `match_unmatch_execute()`; nothing is retained after unmatch. `swap.php` redirects here for old links.
+- **Share flow** (user-facing wording is "share" / "reveal"; code, tables and config keep the legacy `swap` name): `matches.php` (Matches tab) — inline panel per match: either member shares a username → the swap goes `active` (no time limit) → the other reveals it without sharing back; pre-fills from profile if stored. Shares are kept until unmatch; nothing is deleted by age. Unmatch (either side) deletes the swap and its entries immediately via `match_unmatch_execute()`; nothing is retained after unmatch. `swap.php` redirects here for old links.
 - **Reveal**: `reveal_username.php` — POST JSON; step-up or legacy TOTP via `includes/messenger_swap.php`.
 - Tables: `messenger_swaps`, `messenger_swap_entries`, `user_messenger_handles`. Dual-app swap per user: run `migration_messenger_swap_dual_platform.sql` (PK includes `platform`).
 - Removed: preset messages, meetups, handoffs, `messages.php`, `meetup.php`.
@@ -80,7 +80,7 @@
 | AI toggles | `includes/ai_settings.php`, `admin/index.php#ai-settings` |
 | Distance slider | `includes/distance.php`, `assets/script.js` |
 | Auth gate | `includes/auth.php` → `require_totp_enrolled()` |
-| Maintenance | `tools/maintenance.php`, `purge_expired_swaps()` in auth |
+| Maintenance | `tools/maintenance.php`, `purge_expired_swaps()` in auth (legacy retention rows only) |
 | Wipe | `tools/wipe_non_admin_users.php` |
 
 ## Test users
@@ -92,7 +92,6 @@
 
 ## Constants (`includes/config.php`)
 
-- `SWAP_VISIBLE_HOURS` (24), `SWAP_STALE_HOURS` (48)
 - `TOTP_WINDOW_STEPS`, `TOTP_RATE_LIMIT`, `TOTP_REVEAL_SESSION_SEC`
 - `PREF_DISTANCE_MIN_KM` (5), `PREF_DISTANCE_MAX_KM` (5000)
 - `ADMIN_IMPORT_RATE_LIMIT` (10/hour), `ADMIN_IMPORT_MAX_BYTES` (8 MB)

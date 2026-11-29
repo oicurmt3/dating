@@ -44,7 +44,7 @@ Deploy to `https://sandgroper.net/date/` on cPanel.
 
 ```bash
 php tools/run_messenger_migration.php   # creates user_messenger_handles if missing
-php tools/maintenance.php               # purge expired swaps / rate limits
+php tools/maintenance.php               # purge expired rate limits / legacy rows
 php tools/wipe_non_admin_users.php      # delete all non-admin users (backup first)
 php tools/transfer_login_to_admin.php --list
 php tools/transfer_login_to_admin.php --admin-username=ADMIN --donor-user-id=ID [--delete-donor]
@@ -92,7 +92,7 @@ Add a cPanel cron job (recommended every 10 minutes):
 php /home/USER/public_html/date/tools/maintenance.php
 ```
 
-Purges expired messenger swaps and expired rate-limit rows.
+Purges expired rate-limit rows and legacy unmatch retention rows. Shared usernames are not deleted by age.
 
 ## 3. Upload
 
@@ -132,7 +132,7 @@ There is no password or authenticator-app step for new installs.
 - [ ] Send / accept match request
 - [ ] Share: either member shares a username → other member reveals it without sharing back
 - [ ] Step-up → reveal partner username
-- [ ] Verify shared usernames are purged after 24h (or run maintenance)
+- [ ] Verify shared usernames are deleted when a match is unmatched
 - [ ] Delete account (requires step-up)
 - [ ] Admin panel, backup
 - [ ] `php tools/wipe_non_admin_users.php` on staging only (optional)
