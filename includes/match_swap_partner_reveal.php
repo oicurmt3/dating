@@ -25,7 +25,7 @@ if (!$showRevealUi) {
     return;
 }
 ?>
-<div class="match-partner-handles match-partner-handles--full match-partner-handles--action">
+<div class="match-partner-handles match-partner-handles--full match-partner-handles--action" data-match-id="<?= (int) $matchId ?>">
 <?php
 if (function_exists('identity_table_ready') && identity_table_ready()) {
     if (!step_up_recent()) {
