@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Run scheduled cleanup (expired swaps, rate limits).
+ * Run scheduled cleanup (rate limits, legacy retention rows).
  * Usage: php tools/maintenance.php
  *
  * cPanel cron example (every 10 minutes):

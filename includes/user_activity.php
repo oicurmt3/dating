@@ -255,8 +255,10 @@ function user_activity_counts(int $userId, ?string $since = null): array
         $swapPending = (int) $stmt->fetchColumn();
 
         $stmt = db()->prepare(
-            'SELECT ms.id AS swap_id, ms.match_id, ms.status, ms.visible_until, ms.accepted_at,
-                    CASE WHEN m.user_a_id = ? THEN ub.username ELSE ua.username END AS partner_name
+            'SELECT ms.id AS swap_id, ms.match_id, ms.status, ms.accepted_at,
+                    CASE WHEN m.user_a_id = ? THEN ub.username ELSE ua.username END AS partner_name,
+                    (SELECT MIN(e.submitted_at) FROM messenger_swap_entries e
+                     WHERE e.swap_id = ms.id AND e.user_id <> ?) AS partner_shared_at
              FROM messenger_swaps ms
              JOIN matches m ON m.id = ms.match_id
              JOIN users ua ON ua.id = m.user_a_id
@@ -265,7 +267,7 @@ function user_activity_counts(int $userId, ?string $since = null): array
                AND ms.accepted_at IS NOT NULL
                AND (m.user_a_id = ? OR m.user_b_id = ?)'
         );
-        $stmt->execute([$userId, $userId, $userId]);
+        $stmt->execute([$userId, $userId, $userId, $userId]);
         $swapRows = $stmt->fetchAll();
         if ($swapRows !== [] && function_exists('messenger_swap_entries_prefetch')) {
             messenger_swap_entries_prefetch(array_map(
@@ -284,7 +286,7 @@ function user_activity_counts(int $userId, ?string $since = null): array
             // and once theirs is available, sharing yours back is optional — never a pending action.
             if ($partnerSubmitted && $visible) {
                 if (!totp_swap_reveal_granted($swapId)) {
-                    if ($since === null || ($row['visible_until'] ?? '') > $since) {
+                    if ($since === null || ($row['partner_shared_at'] ?? '') > $since) {
                         $swapAction++;
                         $swapOpen = 1;
                         $swapOpenPartner = (string) $row['partner_name'];
