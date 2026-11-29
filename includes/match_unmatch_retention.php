@@ -100,11 +100,14 @@ function match_unmatch_execute(int $unmatcherId, int $matchId): void
     $partnerId = $unmatcherId === $userA ? $userB : $userA;
 
     $swap = messenger_swap_for_match($matchId);
-    if ($swap && match_unmatch_retention_table_exists()) {
+    if ($swap && match_unmatch_retention_table_exists() && messenger_swap_is_visible($swap)) {
         $swapId = (int) $swap['id'];
-        $bothSubmitted = messenger_swap_user_has_submitted($swapId, $unmatcherId)
-            && messenger_swap_user_has_submitted($swapId, $partnerId);
-        if ($bothSubmitted) {
+        // Sharing is one-way: keep the unmatcher's username for the partner if the
+        // partner could already see it (they revealed it while the window was open).
+        $unmatcherShared = messenger_swap_user_has_submitted($swapId, $unmatcherId);
+        $partnerRevealed = !messenger_swap_viewer_reveal_table_exists()
+            || messenger_swap_viewer_first_revealed_at($swapId, $partnerId) !== null;
+        if ($unmatcherShared && $partnerRevealed) {
             match_unmatch_retention_create_from_swap($partnerId, $unmatcherId, $swapId);
         }
     }

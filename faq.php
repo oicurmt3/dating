@@ -99,17 +99,17 @@ ob_start();
     <div class="faq-section">
         <h2>Messenger username swap</h2>
         <ol>
-            <li>On the <strong>Matches</strong> tab, use <strong>Request username swap</strong> on a match card.</li>
-            <li>Your match accepts the request.</li>
-            <li>Both of you submit your messenger username(s). Check <strong>WhatsApp</strong>, <strong>Signal</strong>, or <strong>both</strong>, enter each username, and optionally paste share links. Profile-saved usernames pre-fill when you tick an app.</li>
-            <li>After both submit, usernames stay available for <strong>24 hours</strong>, then are deleted automatically from the swap.</li>
+            <li>On the <strong>Matches</strong> tab, open a match card — the username panel is ready as soon as you are matched.</li>
+            <li>Either of you can share a messenger username first — check <strong>WhatsApp</strong>, <strong>Signal</strong>, or <strong>both</strong>, enter each username, and optionally paste share links. Profile-saved usernames pre-fill when you tick an app.</li>
+            <li>Their username is ready to reveal as soon as they share it. You do not have to share yours first, and they do not have to share theirs.</li>
+            <li>Shared usernames stay available for <strong>24 hours</strong>, then are deleted automatically from the swap.</li>
             <?php if ($modernAuth): ?>
             <li>To see your match&apos;s username(s), <strong>confirm it&apos;s you</strong> with your passkey or linked Google/Facebook, then tap <strong>Reveal username</strong>. You see every app they shared (WhatsApp, Signal, or both).</li>
             <?php else: ?>
             <li>To see your match&apos;s username, enter your authenticator code — this confirms it is really you.</li>
             <?php endif; ?>
         </ol>
-        <p>Submit your username only when you are ready — it is a one-time exchange during the visibility window.</p>
+        <p>Share your username whenever you are ready — their username is readable as soon as they share it, without needing you to share first.</p>
     </div>
 
     <div class="faq-section">
@@ -134,7 +134,7 @@ ob_start();
         <p><strong>Why can&apos;t I send a request?</strong><br>
         You may have hit the daily limit (10), been blocked, or the person declined you recently.</p>
         <p><strong>Why can&apos;t I see my match&apos;s username?</strong><br>
-        Both of you must submit first.<?php if ($modernAuth): ?> Then confirm your identity and reveal on the swap page.<?php else: ?> Then enter your authenticator code on the swap page.<?php endif; ?> The swap must still be within the 24-hour window.</p>
+        They have not shared a username yet. Either of you can share first — you do not need to submit yours.<?php if ($modernAuth): ?> Once they share, confirm your identity to reveal.<?php else: ?> Once they share, enter your authenticator code to reveal.<?php endif; ?> The swap must still be within the 24-hour window.</p>
         <p><strong>Why didn&apos;t my messenger usernames save on Profile?</strong><br>
         The server may need a database upgrade (<code>user_messenger_handles</code> table). You will see an error or red notice on Profile if storage is not set up. Also check username format (WhatsApp lowercase; Signal must end with <code>.01</code> style digits) and that optional share links are valid.</p>
         <p><strong>Is my data private?</strong><br>

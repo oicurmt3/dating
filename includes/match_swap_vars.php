@@ -11,15 +11,19 @@ $partnerSubmitted = $swapId > 0 && messenger_swap_partner_has_submitted($swapId,
 $visible = $swap && messenger_swap_is_visible($swap);
 $revealGranted = $swapId > 0 && totp_swap_reveal_granted($swapId);
 $partnerHandles = [];
-if ($revealGranted && $partnerSubmitted) {
+if ($revealGranted && $partnerSubmitted && $visible) {
     $partnerHandles = messenger_swap_handles_from_entries(messenger_swap_partner_entries($swapId, $userId));
 }
 $userHandles = $swapId > 0 && $userSubmitted
     ? messenger_swap_handles_from_entries(messenger_swap_entries_for_user($swapId, $userId))
     : [];
 $fieldPrefix = 'swap-m' . $matchId . '-';
+// Each card's form starts from the profile-saved usernames, not the previous card's entries.
+$profileMessengers = $profileMessengersDefault ?? user_messenger_load($userId);
 $swapReady = $swap && messenger_swap_table_exists() && $swap['accepted_at'] !== null
     && in_array($swap['status'], ['pending', 'active'], true);
-$showRevealUi = $userSubmitted && $partnerSubmitted && $visible && !$revealGranted;
-$bothSubmitted = $userSubmitted && $partnerSubmitted && $visible;
+// Sharing is one-way: a member can reveal whatever their match shared without sharing back.
+$showRevealUi = $partnerSubmitted && $visible && !$revealGranted;
+$partnerShared = $partnerSubmitted && $visible;
+$swapClosed = messenger_swap_window_closed($swap);
 $canUpdateSwap = $swapId > 0 && messenger_swap_user_can_update($swapId, $userId, $swap);

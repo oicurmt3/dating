@@ -60,10 +60,9 @@ HTML,
 <p>We are not trying to keep you scrolling in a chat box. When two people match and both feel ready, they <strong>swap WhatsApp or Signal usernames</strong>.</p>
 <p>How it works:</p>
 <ol>
-<li>You send a match request. They accept.</li>
-<li>Either of you starts a <strong>username swap</strong>.</li>
-<li>Both of you submit a WhatsApp or Signal username (phone numbers and emails are rejected).</li>
-<li>Usernames stay visible for <strong>24 hours</strong>, then they are deleted from the swap.</li>
+<li>You match with someone.</li>
+<li>Either of you shares a WhatsApp or Signal username (phone numbers and emails are rejected). You can read theirs without sharing your own.</li>
+<li>Shared usernames stay visible for <strong>24 hours</strong>, then they are deleted from the swap.</li>
 <li>To see theirs, you <strong>confirm it is you</strong> with your passkey or linked Google/Facebook account, then tap <strong>Reveal username</strong>.</li>
 </ol>
 <p>You can save those usernames on your Profile (encrypted) so they pre-fill at swap time. Or leave them blank and type them only when you are ready.</p>

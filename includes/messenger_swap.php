@@ -207,18 +207,73 @@ function messenger_swap_match_user_ids(int $swapId): array
     return [(int) $row['user_a_id'], (int) $row['user_b_id']];
 }
 
+/**
+ * Open the 24-hour window as soon as either member shares a username.
+ * Sharing is one-way: the recipient can read it without sharing their own.
+ * A share after the window closed reopens it — the caller first resets the swap
+ * with messenger_swap_clear_if_closed() so stale usernames are not reused.
+ */
 function messenger_swap_activate_if_ready(int $swapId): void
 {
+    $shared = false;
     foreach (messenger_swap_match_user_ids($swapId) as $uid) {
-        if (!messenger_swap_user_has_submitted($swapId, $uid)) {
-            return;
+        if (messenger_swap_user_has_submitted($swapId, $uid)) {
+            $shared = true;
+            break;
         }
+    }
+    if (!$shared) {
+        return;
     }
     $hours = messenger_swap_visible_hours();
     db()->prepare(
         "UPDATE messenger_swaps SET status = 'active', visible_until = DATE_ADD(NOW(), INTERVAL ? HOUR)
          WHERE id = ? AND status = 'pending'"
     )->execute([$hours, $swapId]);
+}
+
+/** Drop a closed window's entries so only newly shared usernames are visible in the next window. */
+function messenger_swap_clear_if_closed(int $swapId): bool
+{
+    if ($swapId < 1) {
+        return false;
+    }
+    $stmt = db()->prepare('SELECT status, visible_until FROM messenger_swaps WHERE id = ? LIMIT 1');
+    $stmt->execute([$swapId]);
+    $swap = $stmt->fetch();
+    if (!$swap || !messenger_swap_window_closed($swap)) {
+        return false;
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('DELETE FROM messenger_swap_entries WHERE swap_id = ?')->execute([$swapId]);
+        if (messenger_swap_history_table_exists()) {
+            $pdo->prepare('DELETE FROM messenger_swap_entry_history WHERE swap_id = ?')->execute([$swapId]);
+        }
+        if (messenger_swap_viewer_reveal_table_exists()) {
+            $pdo->prepare('DELETE FROM messenger_swap_viewer_reveals WHERE swap_id = ?')->execute([$swapId]);
+        }
+        $pdo->prepare(
+            "UPDATE messenger_swaps SET status = 'pending', visible_until = NULL WHERE id = ?"
+        )->execute([$swapId]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+    messenger_swap_entries_cache_forget($swapId);
+    return true;
+}
+
+/** True when the swap opened its window and that window has since closed. */
+function messenger_swap_window_closed(?array $swap): bool
+{
+    if (!$swap || ($swap['status'] ?? '') !== 'active') {
+        return false;
+    }
+    $until = $swap['visible_until'] ?? null;
+    return $until !== null && strtotime((string) $until) <= time();
 }
 
 /**
@@ -397,12 +452,9 @@ function messenger_swap_reveal_partner(int $userId, int $matchId, int $swapId, ?
     if (!messenger_swap_is_visible($swap)) {
         return ['ok' => false, 'error' => 'This swap is no longer available.'];
     }
-    if (!messenger_swap_user_has_submitted($swapId, $userId)) {
-        return ['ok' => false, 'error' => 'Submit your username first.'];
-    }
     $partnerEntries = messenger_swap_partner_entries($swapId, $userId);
     if ($partnerEntries === []) {
-        return ['ok' => false, 'error' => 'Waiting for your match to submit their username.'];
+        return ['ok' => false, 'error' => 'Your match hasn\'t shared a username yet.'];
     }
 
     $handles = messenger_swap_handles_from_entries($partnerEntries);

@@ -15,7 +15,7 @@ function match_swap_clear_stale(?array $swap): ?array
     return $swap;
 }
 
-/** Match = agreed swap: create or upgrade row so both can submit immediately. */
+/** Match = agreed share: create or upgrade the row so either member can share immediately. */
 function match_swap_ensure_ready(int $userId, int $matchId): void
 {
     if ($matchId < 1 || !user_in_match($userId, $matchId) || !messenger_swap_table_exists()) {
@@ -56,10 +56,11 @@ function match_swap_action_priority(int $userId, ?array $swap): int
     $partnerSubmitted = messenger_swap_partner_has_submitted($swapId, $userId);
     $visible = messenger_swap_is_visible($swap);
 
-    if ($swap['accepted_at'] !== null && !$userSubmitted) {
+    // A username waiting to be revealed is the most useful next step for this member.
+    if ($partnerSubmitted && $visible && !totp_swap_reveal_granted($swapId)) {
         return 0;
     }
-    if ($userSubmitted && $partnerSubmitted && $visible && !totp_swap_reveal_granted($swapId)) {
+    if ($swap['accepted_at'] !== null && !$userSubmitted) {
         return 1;
     }
     if ($userSubmitted && !$partnerSubmitted) {
@@ -84,7 +85,7 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
 
     if ($action === 'request') {
         match_swap_ensure_ready($userId, $matchId);
-        flash_set('success', 'Submit your messenger username when ready.');
+        flash_set('success', 'Share your messenger username when ready.');
         match_swap_redirect($matchId);
     }
 
@@ -92,7 +93,7 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
         db()->prepare(
             'UPDATE messenger_swaps SET accepted_at = NOW() WHERE id = ? AND status = ?'
         )->execute([(int) $swap['id'], 'pending']);
-        flash_set('success', 'Swap accepted. Submit your messenger username when ready.');
+        flash_set('success', 'Swap accepted. Share your messenger username when ready.');
         match_swap_redirect($matchId);
     }
 
@@ -124,13 +125,14 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
             flash_set('error', 'Too many submission attempts.');
         } else {
             try {
+                messenger_swap_clear_if_closed($swapId);
                 $wasUpdate = messenger_swap_user_has_submitted($swapId, $userId);
                 messenger_swap_replace_user_entries($swapId, $userId, $rows);
                 rate_limit_hit('swap_submit', 'swap_' . $swapId . '_user_' . $userId, SWAP_SUBMIT_WINDOW);
                 if ($wasUpdate) {
                     flash_set('success', 'Username(s) updated. Previous value(s) remain visible to your match in their history log.');
                 } else {
-                    flash_set('success', count($rows) > 1 ? 'Usernames submitted.' : 'Username submitted.');
+                    flash_set('success', count($rows) > 1 ? 'Usernames shared with your match.' : 'Username shared with your match.');
                 }
             } catch (Throwable $e) {
                 flash_set('error', 'Submission failed. Please try again.');
