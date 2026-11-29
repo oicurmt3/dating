@@ -447,10 +447,10 @@ function messenger_swap_reveal_partner(int $userId, int $matchId, int $swapId, ?
 
     $swap = messenger_swap_for_match($matchId);
     if (!$swap || (int) $swap['id'] !== $swapId) {
-        return ['ok' => false, 'error' => 'Swap not found.'];
+        return ['ok' => false, 'error' => 'Username share not found.'];
     }
     if (!messenger_swap_is_visible($swap)) {
-        return ['ok' => false, 'error' => 'This swap is no longer available.'];
+        return ['ok' => false, 'error' => 'This username share is no longer available.'];
     }
     $partnerEntries = messenger_swap_partner_entries($swapId, $userId);
     if ($partnerEntries === []) {

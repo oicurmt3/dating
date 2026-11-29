@@ -164,7 +164,7 @@ Seeded test accounts use password `TestProfile2026!` and shared TOTP secret `JBS
 **Access controls**
 
 - CSRF on all POST forms; session idle/max 30 minutes
-- Rate limits on login, TOTP, register, swap submit, and match requests
+- Rate limits on login, TOTP, register, username sharing, and match requests
 - `.htaccess` blocks `includes/`, `tools/`, `backups/`, `logs/`, `data/`, all `.sql`/`.log`/`.md`/`.bak` files, and dotfiles; HSTS enabled
 - Seed backups and error logs also self-protect with a `Require all denied` `.htaccess` in their folder
 - `config.local.php` must never be committed; never upload real DB dumps to the webroot
