@@ -197,17 +197,6 @@ if ($swapsByMatchId !== []) {
 $blockedUsers = user_blocked_list($userId);
 $profileMessengersDefault = user_messenger_load($userId);
 $profileMessengers = $profileMessengersDefault;
-$unmatchRetentions = $tab === 'matches' ? match_unmatch_retention_active_for_viewer($userId) : [];
-$unmatchRetentionRows = [];
-if ($tab === 'matches' && $unmatchRetentions !== []) {
-    foreach ($unmatchRetentions as $ret) {
-        $handles = messenger_swap_handles_from_entries(match_unmatch_retention_entries((int) $ret['id']));
-        if ($handles === []) {
-            continue;
-        }
-        $unmatchRetentionRows[] = ['retention' => $ret, 'handles' => $handles];
-    }
-}
 $matchesNeedQr = false;
 if ($tab === 'matches') {
     foreach ($matches as $m) {
@@ -317,10 +306,8 @@ ob_start();
         <?php endif; ?>
 
     <?php elseif ($tab === 'matches'): ?>
-        <?php if (empty($matches) && empty($unmatchRetentionRows)): ?>
+        <?php if (empty($matches)): ?>
         <p class="muted">No matches yet. Browse the <a href="<?= e(APP_PATH) ?>/directory.php">directory</a> to send requests.</p>
-        <?php elseif (empty($matches)): ?>
-        <p class="muted">No active matches.</p>
         <?php endif; ?>
         <?php foreach ($matches as $m):
             $matchId = (int) $m['id'];
@@ -337,7 +324,7 @@ ob_start();
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="unmatch">
                         <input type="hidden" name="match_id" value="<?= $matchId ?>">
-                        <button type="submit" class="btn btn-danger btn-sm" data-confirm="End this match? You will lose access to their username immediately. If they already revealed yours, they can still see it for 24 hours.">Unmatch</button>
+                        <button type="submit" class="btn btn-danger btn-sm" data-confirm="End this match? Your usernames stop being shared with each other immediately.">Unmatch</button>
                     </form>
                 </div>
                 <div class="match-request-card__header-meta">
@@ -349,8 +336,6 @@ ob_start();
             <?php require __DIR__ . '/includes/match_swap_panel.php'; ?>
         </div>
         <?php endforeach; ?>
-        <?php require __DIR__ . '/includes/match_unmatch_retention_section.php'; ?>
-
     <?php else: /* safety */ ?>
         <div class="card safety-action-card" id="block-user">
             <h2>Block a user</h2>
@@ -414,12 +399,12 @@ ob_start();
 </div>
 <?php
 $matchesContent = ob_get_clean();
-if ($tab === 'matches' && ($matches !== [] || $unmatchRetentionRows !== [])) {
+if ($tab === 'matches' && $matches !== []) {
     if ($matchesNeedQr) {
         $matchesContent .= '<script src="' . e(APP_PATH) . '/assets/qrcode.min.js?v=' . e(ASSET_VERSION) . '"></script>';
     }
 }
-if (($tab === 'matches' && ($matches !== [] || $unmatchRetentionRows !== [])) || ($tab === 'sent' && $outgoingRows !== [])) {
+if (($tab === 'matches' && $matches !== []) || ($tab === 'sent' && $outgoingRows !== [])) {
     $matchesContent .= '<script>(function(){var el=window.location.hash&&document.querySelector(window.location.hash);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});}})();</script>';
 }
 $matchesExtraScripts = identity_table_ready() ? auth_entry_script_tags() : null;
