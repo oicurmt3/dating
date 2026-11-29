@@ -130,9 +130,9 @@ There is no password or authenticator-app step for new installs.
 - [ ] Profile: save optional WhatsApp / Signal usernames
 - [ ] Directory: **Show details**, sort Active · New · Nearest, hard rules
 - [ ] Send / accept match request
-- [ ] Swap: either member shares a username → other member reveals it without sharing back
+- [ ] Share: either member shares a username → other member reveals it without sharing back
 - [ ] Step-up → reveal partner username
-- [ ] Verify swap data purged after 24h (or run maintenance)
+- [ ] Verify shared usernames are purged after 24h (or run maintenance)
 - [ ] Delete account (requires step-up)
 - [ ] Admin panel, backup
 - [ ] `php tools/wipe_non_admin_users.php` on staging only (optional)
