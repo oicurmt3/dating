@@ -60,6 +60,10 @@ function match_swap_action_priority(int $userId, ?array $swap): int
     if ($partnerSubmitted && $visible && !totp_swap_reveal_granted($swapId)) {
         return 0;
     }
+    // Once their username is available, sharing yours back is optional — not an action to chase.
+    if ($partnerSubmitted && $visible) {
+        return 30;
+    }
     if ($swap['accepted_at'] !== null && !$userSubmitted) {
         return 1;
     }

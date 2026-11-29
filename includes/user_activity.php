@@ -280,16 +280,20 @@ function user_activity_counts(int $userId, ?string $since = null): array
             $partnerSubmitted = messenger_swap_partner_has_submitted($swapId, $userId);
             $visible = ($row['status'] === 'active') && messenger_swap_is_visible($row);
 
-            // One-way share: a username waiting to be revealed comes before sharing your own.
-            if ($partnerSubmitted && $visible && !totp_swap_reveal_granted($swapId)) {
-                if ($since === null || ($row['visible_until'] ?? '') > $since) {
-                    $swapAction++;
-                    $swapOpen = 1;
-                    $swapOpenPartner = (string) $row['partner_name'];
-                    $swapOpenMatchId = $matchId;
-                    $swapOpenKind = 'reveal';
+            // One-way share: a username waiting to be revealed comes before sharing your own,
+            // and once theirs is available, sharing yours back is optional — never a pending action.
+            if ($partnerSubmitted && $visible) {
+                if (!totp_swap_reveal_granted($swapId)) {
+                    if ($since === null || ($row['visible_until'] ?? '') > $since) {
+                        $swapAction++;
+                        $swapOpen = 1;
+                        $swapOpenPartner = (string) $row['partner_name'];
+                        $swapOpenMatchId = $matchId;
+                        $swapOpenKind = 'reveal';
+                    }
+                    break;
                 }
-                break;
+                continue;
             }
             if (!$userSubmitted) {
                 if ($since === null || ($row['accepted_at'] ?? '') > $since) {
