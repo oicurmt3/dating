@@ -22,9 +22,9 @@ ob_start();
         <li>Authenticator secret (stored encrypted — never plaintext)</li>
         <?php endif; ?>
         <li><strong>Profile information</strong> — age, suburb (WA), profile tags, gender, match preferences, optional extended traits</li>
-        <li><strong>Match activity</strong> — requests, blocks, reports, username swap status</li>
+        <li><strong>Match activity</strong> — requests, blocks, reports, username sharing status</li>
         <li><strong>Optional messenger usernames</strong> on your profile (WhatsApp / Signal — encrypted at rest if you save them)</li>
-        <li><strong>Messenger usernames during an active swap</strong> (encrypted, deleted after the visibility window)</li>
+        <li><strong>Messenger usernames while shared with a match</strong> (encrypted, deleted after the visibility window)</li>
         <li><strong>Technical data</strong> — session cookies, approximate last-active time, and security logs (e.g. rate-limit counters) needed to run the service</li>
     </ul>
 
@@ -38,7 +38,7 @@ ob_start();
     </ul>
 
     <h2>How we use your data</h2>
-    <p>Your information is used solely to operate matching, directory listings, username swaps, moderation, and security. We do not sell your personal information. We do not use your data for advertising profiles based on Google/Facebook identity.</p>
+    <p>Your information is used solely to operate matching, directory listings, username sharing, moderation, and security. We do not sell your personal information. We do not use your data for advertising profiles based on Google/Facebook identity.</p>
 
     <?php if ($modernAuth): ?>
     <h2>Third-party sign-in</h2>
@@ -49,7 +49,7 @@ ob_start();
     <p>Other members see your display name on profile cards. You may change it on <strong>Profile</strong>; names must stay unique. If you rename yourself, your old name may become available to a new member.</p>
 
     <h2>Messenger usernames</h2>
-    <p>You may optionally save WhatsApp or Signal usernames on your profile for convenience when starting a swap. During a swap, usernames are encrypted at rest. A match can reveal your username as soon as you share it — you do not need to wait for them to share theirs. Shared usernames remain available for up to 24 hours, then are deleted automatically from the swap record.<?php if ($modernAuth): ?> Revealing a match&apos;s username requires a recent identity confirmation (passkey or linked sign-in).<?php else: ?> Revealing a match&apos;s username requires your authenticator code.<?php endif; ?> Phone numbers are never collected or accepted.</p>
+    <p>You may optionally save WhatsApp or Signal usernames on your profile for convenience when sharing with a match. While shared, usernames are encrypted at rest. A match can reveal your username as soon as you share it — you do not need to wait for them to share theirs. Shared usernames remain available for up to 24 hours, then are deleted automatically.<?php if ($modernAuth): ?> Revealing a match&apos;s username requires a recent identity confirmation (passkey or linked sign-in).<?php else: ?> Revealing a match&apos;s username requires your authenticator code.<?php endif; ?> Phone numbers are never collected or accepted.</p>
 
     <h2>Retention and deletion</h2>
     <p>You may delete your account at any time from <strong>Profile<?php if ($modernAuth): ?> → Delete account<?php endif; ?></strong><?php if ($modernAuth): ?> after confirming your identity under Login methods<?php endif; ?>. Deletion removes your profile, linked sign-in methods, matches, messenger handles, and associated data where applicable. Some anonymised audit or security records may be retained.</p>
