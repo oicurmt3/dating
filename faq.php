@@ -16,7 +16,7 @@ ob_start();
         <h2>What is this site?</h2>
         <p>Sandgroper Date is a free, secure and simple matching service. You browse profiles, send requests, and — when you are both ready — share <strong>WhatsApp</strong> or <strong>Signal Messenger</strong> usernames so you can chat in apps built for private messaging.</p>
         <p>We do not offer in-app chat on purpose. <strong>WhatsApp</strong> and <strong>Signal</strong> are much more secure than messaging inside a small dating website — they use strong encryption and are maintained for billions of users. This site only helps you find a match and exchange usernames briefly; your messaging and conversation happens privately on the messenger app you choose — you&apos;re in control of your messages.</p>
-        <p>We never ask for your email or mobile (most dating apps use/sell your email address to marketing companies to flood you with spam emails). Your <strong>display name</strong> is not your real name. Messenger usernames are encrypted and deleted automatically after the sharing window.</p>
+        <p>We never ask for your email or mobile (most dating apps use/sell your email address to marketing companies to flood you with spam emails). Your <strong>display name</strong> is not your real name. Shared messenger usernames are encrypted and stay shared until either of you unmatches, then they are deleted.</p>
     </div>
 
     <div class="faq-section">
@@ -102,7 +102,7 @@ ob_start();
             <li>On the <strong>Matches</strong> tab, open a match card — the username panel is ready as soon as you are matched.</li>
             <li>Either of you can share a messenger username first — check <strong>WhatsApp</strong>, <strong>Signal</strong>, or <strong>both</strong>, enter each username, and optionally paste share links. Profile-saved usernames pre-fill when you tick an app.</li>
             <li>Their username is ready to reveal as soon as they share it. You do not have to share yours first, and they do not have to share theirs.</li>
-            <li>Shared usernames stay available for <strong>24 hours</strong>, then are deleted automatically.</li>
+            <li>Shared usernames stay available until either of you <strong>unmatches</strong>. Unmatching deletes them straight away.</li>
             <?php if ($modernAuth): ?>
             <li>To see your match&apos;s username(s), <strong>confirm it&apos;s you</strong> with your passkey or linked Google/Facebook, then tap <strong>Reveal username</strong>. You see every app they shared (WhatsApp, Signal, or both).</li>
             <?php else: ?>
@@ -134,7 +134,7 @@ ob_start();
         <p><strong>Why can&apos;t I send a request?</strong><br>
         You may have hit the daily limit (10), been blocked, or the person declined you recently.</p>
         <p><strong>Why can&apos;t I see my match&apos;s username?</strong><br>
-        They have not shared a username yet. Either of you can share first — you do not need to share yours.<?php if ($modernAuth): ?> Once they share, confirm your identity to reveal.<?php else: ?> Once they share, enter your authenticator code to reveal.<?php endif; ?> It must still be within the 24-hour window.</p>
+        They have not shared a username yet. Either of you can share first — you do not need to share yours.<?php if ($modernAuth): ?> Once they share, confirm your identity to reveal.<?php else: ?> Once they share, enter your authenticator code to reveal.<?php endif; ?> The share stays available until either of you unmatches.</p>
         <p><strong>Why didn&apos;t my messenger usernames save on Profile?</strong><br>
         The server may need a database upgrade (<code>user_messenger_handles</code> table). You will see an error or red notice on Profile if storage is not set up. Also check username format (WhatsApp lowercase; Signal must end with <code>.01</code> style digits) and that optional share links are valid.</p>
         <p><strong>Is my data private?</strong><br>

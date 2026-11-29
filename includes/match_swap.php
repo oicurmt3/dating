@@ -129,7 +129,6 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
             flash_set('error', 'Too many submission attempts.');
         } else {
             try {
-                messenger_swap_clear_if_closed($swapId);
                 $wasUpdate = messenger_swap_user_has_submitted($swapId, $userId);
                 messenger_swap_replace_user_entries($swapId, $userId, $rows);
                 rate_limit_hit('swap_submit', 'swap_' . $swapId . '_user_' . $userId, SWAP_SUBMIT_WINDOW);

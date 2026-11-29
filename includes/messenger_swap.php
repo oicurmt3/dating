@@ -182,11 +182,6 @@ function messenger_swap_handles_from_entries(array $entries): array
     return $handles;
 }
 
-function messenger_swap_visible_hours(): int
-{
-    return defined('SWAP_VISIBLE_HOURS') ? (int) SWAP_VISIBLE_HOURS : 24;
-}
-
 /** @return list<int> */
 function messenger_swap_match_user_ids(int $swapId): array
 {
@@ -208,10 +203,8 @@ function messenger_swap_match_user_ids(int $swapId): array
 }
 
 /**
- * Open the 24-hour window as soon as either member shares a username.
- * Sharing is one-way: the recipient can read it without sharing their own.
- * A share after the window closed reopens it — the caller first resets the swap
- * with messenger_swap_clear_if_closed() so stale usernames are not reused.
+ * Mark the swap active as soon as either member shares a username. It stays active
+ * until either member unmatches, which deletes the swap (messenger_swap_delete_for_match).
  */
 function messenger_swap_activate_if_ready(int $swapId): void
 {
@@ -225,55 +218,9 @@ function messenger_swap_activate_if_ready(int $swapId): void
     if (!$shared) {
         return;
     }
-    $hours = messenger_swap_visible_hours();
     db()->prepare(
-        "UPDATE messenger_swaps SET status = 'active', visible_until = DATE_ADD(NOW(), INTERVAL ? HOUR)
-         WHERE id = ? AND status = 'pending'"
-    )->execute([$hours, $swapId]);
-}
-
-/** Drop a closed window's entries so only newly shared usernames are visible in the next window. */
-function messenger_swap_clear_if_closed(int $swapId): bool
-{
-    if ($swapId < 1) {
-        return false;
-    }
-    $stmt = db()->prepare('SELECT status, visible_until FROM messenger_swaps WHERE id = ? LIMIT 1');
-    $stmt->execute([$swapId]);
-    $swap = $stmt->fetch();
-    if (!$swap || !messenger_swap_window_closed($swap)) {
-        return false;
-    }
-    $pdo = db();
-    $pdo->beginTransaction();
-    try {
-        $pdo->prepare('DELETE FROM messenger_swap_entries WHERE swap_id = ?')->execute([$swapId]);
-        if (messenger_swap_history_table_exists()) {
-            $pdo->prepare('DELETE FROM messenger_swap_entry_history WHERE swap_id = ?')->execute([$swapId]);
-        }
-        if (messenger_swap_viewer_reveal_table_exists()) {
-            $pdo->prepare('DELETE FROM messenger_swap_viewer_reveals WHERE swap_id = ?')->execute([$swapId]);
-        }
-        $pdo->prepare(
-            "UPDATE messenger_swaps SET status = 'pending', visible_until = NULL WHERE id = ?"
-        )->execute([$swapId]);
-        $pdo->commit();
-    } catch (Throwable $e) {
-        $pdo->rollBack();
-        throw $e;
-    }
-    messenger_swap_entries_cache_forget($swapId);
-    return true;
-}
-
-/** True when the swap opened its window and that window has since closed. */
-function messenger_swap_window_closed(?array $swap): bool
-{
-    if (!$swap || ($swap['status'] ?? '') !== 'active') {
-        return false;
-    }
-    $until = $swap['visible_until'] ?? null;
-    return $until !== null && strtotime((string) $until) <= time();
+        "UPDATE messenger_swaps SET status = 'active' WHERE id = ? AND status = 'pending'"
+    )->execute([$swapId]);
 }
 
 /**
@@ -381,36 +328,18 @@ function messenger_swap_replace_user_entries(int $swapId, int $userId, array $pl
 
 function messenger_swap_is_visible(array $swap): bool
 {
-    if (($swap['status'] ?? '') !== 'active') {
-        return false;
-    }
-    $until = $swap['visible_until'] ?? null;
-    if ($until === null) {
-        return false;
-    }
-    return strtotime((string) $until) > time();
+    return ($swap['status'] ?? '') === 'active';
 }
 
+/**
+ * Shared usernames are never deleted by age. They are removed only when the match is
+ * unmatched (messenger_swap_delete_for_match). This only clears legacy retention rows.
+ */
 function purge_expired_swaps(): void
 {
     if (function_exists('purge_legacy_unmatch_retention')) {
         purge_legacy_unmatch_retention();
     }
-    if (!messenger_swap_table_exists()) {
-        return;
-    }
-    db()->exec(
-        "DELETE FROM messenger_swaps
-         WHERE (visible_until IS NOT NULL AND visible_until < NOW())
-            OR (status = 'pending' AND created_at < DATE_SUB(NOW(), INTERVAL "
-        . (defined('SWAP_STALE_HOURS') ? (int) SWAP_STALE_HOURS : 48)
-        . " HOUR))"
-    );
-}
-
-function expire_stale_swaps(): void
-{
-    purge_expired_swaps();
 }
 
 function messenger_swap_delete_for_match(int $matchId): void
@@ -478,7 +407,6 @@ function messenger_swap_reveal_partner(int $userId, int $matchId, int $swapId, ?
         'username' => $first['username'],
         'link' => $first['link'],
         'qr_target' => $first['qr_target'],
-        'visible_until' => (string) ($swap['visible_until'] ?? ''),
         'past_usernames' => $pastUsernames,
     ];
 }

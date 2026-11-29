@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /** @var int $matchId @var int $userId @var string $partnerName @var array|null $swap */
 /** @var array $profileMessengers — vars from match_swap_vars.php */
-/** @var bool $partnerShared @var bool $userSubmitted @var bool $swapClosed @var bool $visible */
+/** @var bool $partnerShared @var bool $userSubmitted @var bool $visible */
 
 $canUpdateSwap = $canUpdateSwap ?? false;
 ?>
@@ -14,14 +14,9 @@ $canUpdateSwap = $canUpdateSwap ?? false;
     <?php elseif (!$swapReady): ?>
     <p class="muted">Refresh this page to start the username exchange.</p>
 
-    <?php elseif ($swapClosed): ?>
-    <p class="muted match-swap-panel__intro">The 24-hour username window has closed. Anything shared has been removed — share a username again to start a new window.</p>
-    <?php $swapSubmitShowTitle = false;
-    require __DIR__ . '/swap_submit_form.php'; ?>
-
     <?php else: ?>
     <?php if ($visible && $swap): ?>
-    <p class="muted match-swap-panel__intro">Shared usernames are available until <?= e(format_datetime((string) ($swap['visible_until'] ?? ''))) ?>.</p>
+    <p class="muted match-swap-panel__intro">Shared usernames stay visible until either of you unmatches.</p>
     <?php endif; ?>
 
     <?php if (!$userSubmitted): ?>
@@ -31,7 +26,7 @@ $canUpdateSwap = $canUpdateSwap ?? false;
         } elseif ($partnerShared) {
             echo 'You can reveal their username above without sharing yours — sharing is optional and only needed if you want them to have yours too.';
         } else {
-            echo 'Share your WhatsApp and/or Signal username. ' . e($partnerName) . ' can see it as soon as you share it — you do not need to wait for them. Stored encrypted for ' . (int) messenger_swap_visible_hours() . ' hours, then deleted.';
+            echo 'Share your WhatsApp and/or Signal username. ' . e($partnerName) . ' can see it as soon as you share it — you do not need to wait for them. Stored encrypted until either of you unmatches.';
         }
     ?></p>
     <?php $swapSubmitShowTitle = false;

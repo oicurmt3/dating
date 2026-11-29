@@ -13,8 +13,6 @@ define('TOTP_WINDOW_STEPS', 1);
 define('TOTP_RATE_LIMIT', 10);
 define('TOTP_RATE_WINDOW', 900);
 define('TOTP_REVEAL_SESSION_SEC', 900);
-define('SWAP_VISIBLE_HOURS', 24);
-define('SWAP_STALE_HOURS', 48);
 define('SWAP_SUBMIT_LIMIT', 5);
 define('SWAP_SUBMIT_WINDOW', 3600);
 define('LOGIN_RATE_LIMIT', 5);

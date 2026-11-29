@@ -54,7 +54,7 @@ HTML,
         [
             'slug' => 'chat-on-your-terms',
             'title' => 'Chat on WhatsApp or Signal — not here',
-            'teaser' => 'No inbox to babysit. When you both agree, you share usernames for 24 hours, then we delete them.',
+            'teaser' => 'No inbox to babysit. When you both agree, you share usernames, and they stay shared until either of you unmatches.',
             'description' => 'Sandgroper Date has no in-app chat. Matched members share encrypted WhatsApp or Signal usernames, then talk on apps they already use.',
             'body' => <<<'HTML'
 <p>We are not trying to keep you scrolling in a chat box. When two people match and both feel ready, they <strong>share WhatsApp or Signal usernames</strong>.</p>
@@ -62,7 +62,7 @@ HTML,
 <ol>
 <li>You match with someone.</li>
 <li>Either of you shares a WhatsApp or Signal username (phone numbers and emails are rejected). You can read theirs without sharing your own.</li>
-<li>Shared usernames stay visible for <strong>24 hours</strong>, then they are deleted.</li>
+<li>Shared usernames stay visible until either of you <strong>unmatches</strong>, then they are deleted.</li>
 <li>To see theirs, you <strong>confirm it is you</strong> with your passkey or linked Google/Facebook account, then tap <strong>Reveal username</strong>.</li>
 </ol>
 <p>You can save those usernames on your Profile (encrypted) so they pre-fill when you share. Or leave them blank and type them only when you are ready.</p>

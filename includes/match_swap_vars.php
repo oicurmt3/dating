@@ -25,5 +25,4 @@ $swapReady = $swap && messenger_swap_table_exists() && $swap['accepted_at'] !== 
 // Sharing is one-way: a member can reveal whatever their match shared without sharing back.
 $showRevealUi = $partnerSubmitted && $visible && !$revealGranted;
 $partnerShared = $partnerSubmitted && $visible;
-$swapClosed = messenger_swap_window_closed($swap);
 $canUpdateSwap = $swapId > 0 && messenger_swap_user_can_update($swapId, $userId, $swap);

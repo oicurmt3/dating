@@ -16,7 +16,7 @@ if ($showRevealUi) {
 }
 
 if ($partnerSubmitted && !$visible) {
-    echo '<p class="muted match-partner-handles__hint">Their shared username has expired.</p>';
+    echo '<p class="muted match-partner-handles__hint">Their shared username is no longer available.</p>';
     return;
 }
 
