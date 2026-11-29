@@ -1020,6 +1020,42 @@
         });
     });
 
+    (function initRevealAfterConfirm() {
+        var KEY = 'revealAfterConfirm';
+        var MAX_AGE_MS = 5 * 60 * 1000;
+
+        function pendingMatchId() {
+            try {
+                var pending = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+                if (!pending || Date.now() - pending.at > MAX_AGE_MS) {
+                    sessionStorage.removeItem(KEY);
+                    return null;
+                }
+                return String(pending.matchId);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        document.querySelectorAll('.match-partner-handles--action[data-match-id]').forEach(function (box) {
+            var matchId = box.getAttribute('data-match-id');
+
+            box.querySelectorAll('.step-up-actions a, .step-up-actions [data-step-up-passkey]').forEach(function (el) {
+                el.addEventListener('click', function () {
+                    try {
+                        sessionStorage.setItem(KEY, JSON.stringify({ matchId: matchId, at: Date.now() }));
+                    } catch (e) { /* storage unavailable: member taps Reveal instead */ }
+                });
+            });
+
+            var form = box.querySelector('.swap-reveal-form[data-reveal-step-up]');
+            if (form && pendingMatchId() === matchId) {
+                sessionStorage.removeItem(KEY);
+                form.dispatchEvent(new Event('submit', { cancelable: true }));
+            }
+        });
+    })();
+
     (function initDirectoryActivityAck() {
         if (window.location.pathname.indexOf('directory.php') === -1) {
             return;
