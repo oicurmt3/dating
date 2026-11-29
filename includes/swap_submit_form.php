@@ -53,8 +53,8 @@ if (!$checkWhatsapp && !$checkSignal) {
             </label>
         </div>
         <p class="muted messenger-platform-pick-hint"><?= $swapSubmitRequestId > 0
-            ? 'Saved here until they accept. They cannot see these until they submit their own after matching.'
-            : 'Select one or both. Your match will see each username you submit here.' ?></p>
+            ? 'Saved here until they accept. They can read these without sharing their own.'
+            : 'Select one or both. Your match can see each username as soon as you share it.' ?></p>
     </fieldset>
 
     <div class="messenger-swap-platform-fields" data-platform-fields="whatsapp" <?= $checkWhatsapp ? '' : 'hidden' ?>>
@@ -91,5 +91,5 @@ if (!$checkWhatsapp && !$checkSignal) {
            data-hint-signal="Username like nickname.01. Optional https://signal.me/#eu/… link for one-tap open.">Username like nickname.01. Optional https://signal.me/#eu/… link for one-tap open.</p>
     </div>
 
-    <button type="submit" class="btn btn-primary"><?= $swapSubmitRequestId > 0 ? 'Save for when they accept' : 'Submit username(s)' ?></button>
+    <button type="submit" class="btn btn-primary"><?= $swapSubmitRequestId > 0 ? 'Save for when they accept' : 'Share my username(s)' ?></button>
 </form>

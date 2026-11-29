@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($swap) {
                 match_request_swap_apply_to_swap($requestId, $requesterId, (int) $swap['id']);
             }
-            flash_set('success', 'You\'re matched — submit your messenger username below.');
+            flash_set('success', 'You\'re matched — share your messenger username below.');
             match_swap_redirect($matchId);
         } catch (Exception $e) {
             $pdo->rollBack();
@@ -195,7 +195,8 @@ if ($swapsByMatchId !== []) {
     ));
 }
 $blockedUsers = user_blocked_list($userId);
-$profileMessengers = user_messenger_load($userId);
+$profileMessengersDefault = user_messenger_load($userId);
+$profileMessengers = $profileMessengersDefault;
 $unmatchRetentions = $tab === 'matches' ? match_unmatch_retention_active_for_viewer($userId) : [];
 $unmatchRetentionRows = [];
 if ($tab === 'matches' && $unmatchRetentions !== []) {
@@ -300,7 +301,7 @@ ob_start();
             </div>
             <?php if ($outPending && match_request_swap_table_exists()): ?>
             <div class="match-swap-panel">
-                <p class="muted match-swap-panel__intro">Your username(s) stay private until you are both matched and they submit theirs.</p>
+                <p class="muted match-swap-panel__intro">Your username(s) are shared with them as soon as they accept. You can read theirs without sharing your own.</p>
                 <?php
                 $profileMessengers = match_request_swap_form_values($outRequestId, $userId);
                 $swapSubmitShowTitle = false;
@@ -336,7 +337,7 @@ ob_start();
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="unmatch">
                         <input type="hidden" name="match_id" value="<?= $matchId ?>">
-                        <button type="submit" class="btn btn-danger btn-sm" data-confirm="End this match? You will lose access to their username immediately. If you both already submitted usernames, they can still see yours for 24 hours.">Unmatch</button>
+                        <button type="submit" class="btn btn-danger btn-sm" data-confirm="End this match? You will lose access to their username immediately. If they already revealed yours, they can still see it for 24 hours.">Unmatch</button>
                     </form>
                 </div>
                 <div class="match-request-card__header-meta">

@@ -445,7 +445,7 @@ function render_directory_user_card(array $u, array $options = []): void
                 <input type="hidden" name="filter" value="<?= e($filter) ?>">
                 <input type="hidden" name="action" value="request">
                 <input type="hidden" name="target_id" value="<?= (int) $u['id'] ?>">
-                <button type="submit" class="btn btn-primary btn-sm" data-confirm="Send a request to <?= e($u['username']) ?>? If you have WhatsApp or Signal on your profile, those usernames will be saved and shared only if they accept and submit their own.">Send request</button>
+                <button type="submit" class="btn btn-primary btn-sm" data-confirm="Send a request to <?= e($u['username']) ?>? If you have WhatsApp or Signal on your profile, those usernames will be saved and shared with them if they accept.">Send request</button>
             </form>
             <?php endif; ?>
             <?php if ($blockedByViewer): ?>

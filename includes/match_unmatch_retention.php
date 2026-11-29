@@ -100,12 +100,27 @@ function match_unmatch_execute(int $unmatcherId, int $matchId): void
     $partnerId = $unmatcherId === $userA ? $userB : $userA;
 
     $swap = messenger_swap_for_match($matchId);
-    if ($swap && match_unmatch_retention_table_exists()) {
+    if ($swap && match_unmatch_retention_table_exists() && messenger_swap_is_visible($swap)) {
         $swapId = (int) $swap['id'];
-        $bothSubmitted = messenger_swap_user_has_submitted($swapId, $unmatcherId)
-            && messenger_swap_user_has_submitted($swapId, $partnerId);
-        if ($bothSubmitted) {
-            match_unmatch_retention_create_from_swap($partnerId, $unmatcherId, $swapId);
+        try {
+            // Sharing is one-way: keep the unmatcher's username for the partner only if the
+            // partner actually revealed it while the window was open. Without the reveal
+            // tracking table we cannot prove they saw it, so nothing is retained.
+            $unmatcherShared = messenger_swap_user_has_submitted($swapId, $unmatcherId);
+            $partnerRevealed = messenger_swap_viewer_reveal_table_exists()
+                && messenger_swap_viewer_first_revealed_at($swapId, $partnerId) !== null;
+            if ($unmatcherShared && $partnerRevealed) {
+                match_unmatch_retention_create_from_swap($partnerId, $unmatcherId, $swapId);
+            }
+        } catch (Throwable $e) {
+            // Retention is a courtesy — never let it stop the unmatch itself.
+            if (function_exists('app_log_error')) {
+                app_log_error('Unmatch retention skipped: ' . $e->getMessage(), [
+                    'type' => $e::class,
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                ]);
+            }
         }
     }
 
