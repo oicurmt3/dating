@@ -6,12 +6,13 @@ function match_unmatch_retention_table_exists(): bool
     return db_table_columns('match_unmatch_username_retention') !== [];
 }
 
-function purge_expired_unmatch_retention(): void
+/** Post-unmatch retention was removed; clear any rows left over from earlier releases. */
+function purge_legacy_unmatch_retention(): void
 {
     if (!match_unmatch_retention_table_exists()) {
         return;
     }
-    db()->exec('DELETE FROM match_unmatch_username_retention WHERE visible_until < NOW()');
+    db()->exec('DELETE FROM match_unmatch_username_retention');
 }
 
 function match_unmatch_execute(int $unmatcherId, int $matchId): void

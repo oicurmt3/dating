@@ -393,8 +393,8 @@ function messenger_swap_is_visible(array $swap): bool
 
 function purge_expired_swaps(): void
 {
-    if (function_exists('purge_expired_unmatch_retention')) {
-        purge_expired_unmatch_retention();
+    if (function_exists('purge_legacy_unmatch_retention')) {
+        purge_legacy_unmatch_retention();
     }
     if (!messenger_swap_table_exists()) {
         return;
