@@ -77,7 +77,7 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
     }
 
     if (!messenger_swap_table_exists()) {
-        flash_set('error', 'Username swap is not available yet. Run migration_messenger_swap.sql.');
+        flash_set('error', 'Username sharing is not available yet. Run migration_messenger_swap.sql.');
         match_swap_redirect($matchId);
     }
 
@@ -93,7 +93,7 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
         db()->prepare(
             'UPDATE messenger_swaps SET accepted_at = NOW() WHERE id = ? AND status = ?'
         )->execute([(int) $swap['id'], 'pending']);
-        flash_set('success', 'Swap accepted. Share your messenger username when ready.');
+        flash_set('success', 'Accepted. Share your messenger username when ready.');
         match_swap_redirect($matchId);
     }
 
@@ -101,7 +101,7 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
         db()->prepare(
             "UPDATE messenger_swaps SET status = 'declined' WHERE id = ?"
         )->execute([(int) $swap['id']]);
-        flash_set('success', 'Swap request declined.');
+        flash_set('success', 'Request declined.');
         match_swap_redirect($matchId);
     }
 
@@ -109,7 +109,7 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
         db()->prepare(
             "UPDATE messenger_swaps SET status = 'cancelled' WHERE id = ?"
         )->execute([(int) $swap['id']]);
-        flash_set('success', 'Swap request cancelled.');
+        flash_set('success', 'Request cancelled.');
         match_swap_redirect($matchId);
     }
 
@@ -141,6 +141,6 @@ function match_swap_handle_post(int $userId, int $matchId, string $action): neve
         match_swap_redirect($matchId);
     }
 
-    flash_set('error', 'That swap action is not available right now.');
+    flash_set('error', 'That action is not available right now.');
     match_swap_redirect($matchId);
 }

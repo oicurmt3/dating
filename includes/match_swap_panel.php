@@ -9,7 +9,7 @@ $canUpdateSwap = $canUpdateSwap ?? false;
 ?>
 <div class="match-swap-panel">
     <?php if (!messenger_swap_table_exists()): ?>
-    <p class="muted">Username swap is not available yet. Run migration_messenger_swap.sql.</p>
+    <p class="muted">Username sharing is not available yet. Run migration_messenger_swap.sql.</p>
 
     <?php elseif (!$swapReady): ?>
     <p class="muted">Refresh this page to start the username exchange.</p>

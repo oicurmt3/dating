@@ -40,7 +40,7 @@ ob_start();
         <div class="stat-card"><div class="number"><?= $stats['users'] ?></div><div class="label">Active users</div></div>
         <div class="stat-card"><div class="number"><?= $stats['directory_visible'] ?></div><div class="label">Directory visible</div></div>
         <div class="stat-card"><div class="number"><?= $stats['matches'] ?></div><div class="label">Matches</div></div>
-        <div class="stat-card"><div class="number"><?= $stats['pending_swaps'] ?></div><div class="label">Pending swaps</div></div>
+        <div class="stat-card"><div class="number"><?= $stats['pending_swaps'] ?></div><div class="label">Pending shares</div></div>
         <div class="stat-card"><div class="number"><?= $stats['reports'] ?></div><div class="label">Open reports</div></div>
     </div>
     <?php if ($stats['users'] > 0 && $stats['directory_visible'] === 0): ?>

@@ -12,7 +12,7 @@ function report_reason_options(): array
         'underage' => 'Underage or child safety concern',
         'stalking' => 'Unwanted contact or stalking',
         'impersonation' => 'Impersonation',
-        'dishonest_swap' => 'Dishonest username swap',
+        'dishonest_swap' => 'Dishonest username sharing',
         'other' => 'Other',
     ];
 }

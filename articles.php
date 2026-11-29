@@ -32,7 +32,7 @@ ob_start();
 <div class="card article-index">
     <p class="article-kicker">Why us</p>
     <h1>A dating site that stays out of your way</h1>
-    <p class="lead">Private. Free. Western Australia only. No email, no phone number, no swipe deck, no in-app chat. You browse people who fit your rules, send a request, and — if you both agree — swap WhatsApp or Signal usernames.</p>
+    <p class="lead">Private. Free. Western Australia only. No email, no phone number, no swipe deck, no in-app chat. You browse people who fit your rules, send a request, and — if you both agree — share WhatsApp or Signal usernames.</p>
     <div class="btn-row article-hero-actions">
         <a class="btn btn-primary" href="<?= e(APP_PATH) ?>/index.php">Create a free account</a>
         <a class="btn btn-secondary" href="<?= e(APP_PATH) ?>/faq.php">How it works</a>

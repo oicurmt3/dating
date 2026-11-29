@@ -19,10 +19,10 @@ if (!$checkWhatsapp && !$checkSignal) {
 }
 ?>
 <?php if ($swapSubmitShowTitle ?? true): ?>
-<h2 class="match-swap-panel__subtitle">Submit your messenger username(s)</h2>
+<h2 class="match-swap-panel__subtitle">Share your messenger username(s)</h2>
 <?php endif; ?>
 <div class="alert alert-info messenger-safety-note">
-    <strong>Privacy:</strong> Stored encrypted for this swap only. Never enter a phone number or email —
+    <strong>Privacy:</strong> Stored encrypted and removed when sharing ends. Never enter a phone number or email —
     use your WhatsApp or Signal <em>username</em> only.
 </div>
 <form method="post" class="messenger-submit-form"

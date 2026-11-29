@@ -33,11 +33,11 @@ ob_start();
         <li>Display names are unique among active accounts. If you change yours, your previous name may become available to someone else.</li>
         <li>Be respectful. No harassment, threats, hate speech, scams, or illegal activity.</li>
         <li>Do not post or share phone numbers, email addresses, or other contact details in profile fields meant for traits or preferences.</li>
-        <li>Messenger usernames (WhatsApp / Signal) are exchanged only through the swap flow described in the <a href="<?= e(APP_PATH) ?>/faq.php">FAQ</a>.</li>
+        <li>Messenger usernames (WhatsApp / Signal) are shared only through the username sharing described in the <a href="<?= e(APP_PATH) ?>/faq.php">FAQ</a>.</li>
     </ul>
 
-    <h2>Matching and swaps</h2>
-    <p>Sandgroper Date helps you discover members and request matches. We do not guarantee any number of matches, responses, or outcomes. You decide whether to accept requests and whether to swap messenger usernames. Chat happens on third-party apps (WhatsApp, Signal), not on this site.</p>
+    <h2>Matching and username sharing</h2>
+    <p>Sandgroper Date helps you discover members and request matches. We do not guarantee any number of matches, responses, or outcomes. You decide whether to accept requests and whether to share messenger usernames. Chat happens on third-party apps (WhatsApp, Signal), not on this site.</p>
 
     <h2>Blocking, reports, and enforcement</h2>
     <p>Members can block and report others. Administrators may suspend or delete accounts that breach these terms or harm the community, with or without notice where urgent. Decisions are at the administrator&apos;s reasonable discretion.</p>
