@@ -299,7 +299,7 @@ ob_start();
             <p class="muted match-swap-panel__intro">Your username(s) are shared with them as soon as they accept. You can read theirs without sharing your own.</p>
             <form method="get" action="<?= e(APP_PATH) ?>/matches.php" class="match-swap-picker">
                 <input type="hidden" name="tab" value="sent">
-                <label for="swap-panel-request">Save usernames for</label>
+                <label for="swap-panel-request">Profile</label>
                 <select id="swap-panel-request" name="request" data-auto-submit>
                     <?php foreach ($pendingSentRows as $pendingRow): ?>
                     <option value="<?= (int) $pendingRow['id'] ?>"<?= (int) $pendingRow['id'] === $swapPanelRequestId ? ' selected' : '' ?>><?= e($pendingRow['username']) ?></option>

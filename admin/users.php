@@ -11,9 +11,29 @@ $show = $_GET['show'] ?? 'active';
 if (!in_array($show, ['active', 'suspended', 'all'], true)) {
     $show = 'active';
 }
-$sort = $_GET['sort'] ?? 'last_active';
-if (!in_array($sort, ['last_active', 'username', 'reports'], true)) {
+$sortColumns = [
+    'username' => 'u.username',
+    'age' => 'u.age',
+    'suburb' => 'u.suburb',
+    'gender' => 'u.gender',
+    'last_active' => 'u.last_active',
+    'reports' => 'open_reports',
+];
+$sortDefaults = [
+    'username' => 'asc',
+    'age' => 'asc',
+    'suburb' => 'asc',
+    'gender' => 'asc',
+    'last_active' => 'desc',
+    'reports' => 'desc',
+];
+$sort = (string) ($_GET['sort'] ?? 'last_active');
+if (!isset($sortColumns[$sort])) {
     $sort = 'last_active';
+}
+$dir = strtolower((string) ($_GET['dir'] ?? $sortDefaults[$sort]));
+if (!in_array($dir, ['asc', 'desc'], true)) {
+    $dir = $sortDefaults[$sort];
 }
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $offset = ($page - 1) * ADMIN_PAGE_SIZE;
@@ -32,11 +52,7 @@ if ($search !== '') {
     $params[] = '%' . $search . '%';
 }
 
-$orderBy = match ($sort) {
-    'username' => 'u.username ASC',
-    'reports' => 'open_reports DESC, u.last_active DESC',
-    default => 'u.last_active DESC',
-};
+$orderBy = 'u.is_admin DESC, ' . $sortColumns[$sort] . ' ' . strtoupper($dir) . ', u.id ASC';
 
 $whereSql = implode(' AND ', $where);
 
@@ -67,8 +83,18 @@ $users = $listStmt->fetchAll();
 $queryBase = http_build_query(array_filter([
     'q' => $search !== '' ? $search : null,
     'show' => $show !== 'active' ? $show : null,
-    'sort' => $sort !== 'last_active' ? $sort : null,
+    'sort' => ($sort !== 'last_active' || $dir !== 'desc') ? $sort : null,
+    'dir' => ($sort !== 'last_active' || $dir !== 'desc') ? $dir : null,
 ]));
+$sortLink = static function (string $column) use ($search, $show, $sort, $dir, $sortDefaults): string {
+    $nextDir = $sort === $column ? ($dir === 'asc' ? 'desc' : 'asc') : $sortDefaults[$column];
+    return APP_PATH . '/admin/users.php?' . http_build_query(array_filter([
+        'q' => $search !== '' ? $search : null,
+        'show' => $show !== 'active' ? $show : null,
+        'sort' => $column,
+        'dir' => $nextDir,
+    ], static fn($value): bool => $value !== null && $value !== ''));
+};
 
 ob_start();
 ?>
@@ -85,11 +111,8 @@ ob_start();
             <option value="suspended"<?= $show === 'suspended' ? ' selected' : '' ?>>Suspended</option>
             <option value="all"<?= $show === 'all' ? ' selected' : '' ?>>All</option>
         </select>
-        <select name="sort">
-            <option value="last_active"<?= $sort === 'last_active' ? ' selected' : '' ?>>Last active</option>
-            <option value="username"<?= $sort === 'username' ? ' selected' : '' ?>>Display name</option>
-            <option value="reports"<?= $sort === 'reports' ? ' selected' : '' ?>>Open reports</option>
-        </select>
+        <input type="hidden" name="sort" value="<?= e($sort) ?>">
+        <input type="hidden" name="dir" value="<?= e($dir) ?>">
         <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
     </form>
 
@@ -100,12 +123,23 @@ ob_start();
     <table class="data-table">
         <thead>
             <tr>
-                <th>Display name</th>
-                <th>Age</th>
-                <th>Suburb</th>
-                <th>Gender</th>
-                <th>Last active</th>
-                <th>Reports</th>
+                <?php
+                $headers = [
+                    'username' => 'Display name',
+                    'age' => 'Age',
+                    'suburb' => 'Suburb',
+                    'gender' => 'Gender',
+                    'last_active' => 'Last active',
+                    'reports' => 'Reports',
+                ];
+                foreach ($headers as $column => $label):
+                    $active = $sort === $column;
+                    $mark = $active ? ($dir === 'asc' ? '▲' : '▼') : '';
+                ?>
+                <th<?= $active ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
+                    <a class="sort-link" href="<?= e($sortLink($column)) ?>"><?= e($label) ?><?php if ($mark !== ''): ?> <span class="sort-link__mark" aria-hidden="true"><?= $mark ?></span><?php endif; ?></a>
+                </th>
+                <?php endforeach; ?>
                 <th></th>
             </tr>
         </thead>
