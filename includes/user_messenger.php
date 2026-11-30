@@ -56,7 +56,7 @@ function user_messenger_load(int $userId): array
         if (!isset($out[$platform])) {
             continue;
         }
-        $plain = decrypt_handoff($row['value_encrypted'], $row['value_iv'], $row['value_tag']);
+        $plain = decrypt_handoff($row['value_encrypted'], $row['value_iv'], $row['value_tag'], handoff_aad_profile($userId, $platform));
         if ($plain === null) {
             continue;
         }
@@ -175,7 +175,7 @@ function user_messenger_save_from_post(int $userId, array $post): array
             continue;
         }
         $payload = handoff_payload_encode($username, $link !== '' ? $link : null);
-        $enc = encrypt_handoff($payload);
+        $enc = encrypt_handoff($payload, handoff_aad_profile($userId, $platform));
         $pdo->prepare(
             'INSERT INTO user_messenger_handles (user_id, platform, value_encrypted, value_iv, value_tag)
              VALUES (?, ?, ?, ?, ?)

@@ -102,7 +102,7 @@ ob_start();
             <li>On the <strong>Matches</strong> tab, open a match card — the username panel is ready as soon as you are matched.</li>
             <li>Either of you can share a messenger username first — check <strong>WhatsApp</strong>, <strong>Signal</strong>, or <strong>both</strong>, enter each username, and optionally paste share links. Profile-saved usernames pre-fill when you tick an app.</li>
             <li>Their username is ready to reveal as soon as they share it. You do not have to share yours first, and they do not have to share theirs.</li>
-            <li>Shared usernames stay available for <strong>24 hours</strong>, then are deleted automatically.</li>
+            <li>Shared usernames stay available until you <strong>unmatch</strong>, then are deleted.</li>
             <?php if ($modernAuth): ?>
             <li>To see your match&apos;s username(s), <strong>confirm it&apos;s you</strong> with your passkey or linked Google/Facebook, then tap <strong>Reveal username</strong>. You see every app they shared (WhatsApp, Signal, or both).</li>
             <?php else: ?>
@@ -134,7 +134,7 @@ ob_start();
         <p><strong>Why can&apos;t I send a request?</strong><br>
         You may have hit the daily limit (10), been blocked, or the person declined you recently.</p>
         <p><strong>Why can&apos;t I see my match&apos;s username?</strong><br>
-        They have not shared a username yet. Either of you can share first — you do not need to share yours.<?php if ($modernAuth): ?> Once they share, confirm your identity to reveal.<?php else: ?> Once they share, enter your authenticator code to reveal.<?php endif; ?> It must still be within the 24-hour window.</p>
+        They have not shared a username yet. Either of you can share first — you do not need to share yours.<?php if ($modernAuth): ?> Once they share, confirm your identity to reveal.<?php else: ?> Once they share, enter your authenticator code to reveal.<?php endif; ?> Shares stay available until either of you unmatches.</p>
         <p><strong>Why didn&apos;t my messenger usernames save on Profile?</strong><br>
         The server may need a database upgrade (<code>user_messenger_handles</code> table). You will see an error or red notice on Profile if storage is not set up. Also check username format (WhatsApp lowercase; Signal must end with <code>.01</code> style digits) and that optional share links are valid.</p>
         <p><strong>Is my data private?</strong><br>

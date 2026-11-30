@@ -153,7 +153,14 @@ function messenger_swap_partner_entry(int $swapId, int $userId): ?array
 
 function messenger_swap_decode_entry(array $entry): array
 {
-    $plain = decrypt_handoff($entry['value_encrypted'], $entry['value_iv'], $entry['value_tag']);
+    if (isset($entry['swap_id'], $entry['user_id'])) {
+        $aad = handoff_aad_swap((int) $entry['swap_id'], (int) $entry['user_id']);
+    } elseif (isset($entry['match_request_id'])) {
+        $aad = handoff_aad_request((int) $entry['match_request_id']);
+    } else {
+        $aad = '';
+    }
+    $plain = decrypt_handoff($entry['value_encrypted'], $entry['value_iv'], $entry['value_tag'], $aad);
     if ($plain === null) {
         return ['username' => '', 'link' => null];
     }
@@ -225,11 +232,10 @@ function messenger_swap_activate_if_ready(int $swapId): void
     if (!$shared) {
         return;
     }
-    $hours = messenger_swap_visible_hours();
     db()->prepare(
-        "UPDATE messenger_swaps SET status = 'active', visible_until = DATE_ADD(NOW(), INTERVAL ? HOUR)
+        "UPDATE messenger_swaps SET status = 'active', visible_until = NULL
          WHERE id = ? AND status = 'pending'"
-    )->execute([$hours, $swapId]);
+    )->execute([$swapId]);
 }
 
 /** Drop a closed window's entries so only newly shared usernames are visible in the next window. */
@@ -334,7 +340,7 @@ function messenger_swap_rows_from_post(?string &$error): array
 function messenger_swap_store_entry(int $swapId, int $userId, string $platform, string $username, ?string $shareLink): void
 {
     $payload = handoff_payload_encode($username, $shareLink !== '' && $shareLink !== null ? $shareLink : null);
-    $enc = encrypt_handoff($payload);
+    $enc = encrypt_handoff($payload, handoff_aad_swap($swapId, $userId));
     db()->prepare(
         'INSERT INTO messenger_swap_entries (swap_id, user_id, platform, value_encrypted, value_iv, value_tag)
          VALUES (?, ?, ?, ?, ?, ?)
@@ -379,6 +385,7 @@ function messenger_swap_replace_user_entries(int $swapId, int $userId, array $pl
     messenger_swap_activate_if_ready($swapId);
 }
 
+/** Active shares stay visible until unmatch (visible_until is NULL); legacy timed rows still expire. */
 function messenger_swap_is_visible(array $swap): bool
 {
     if (($swap['status'] ?? '') !== 'active') {
@@ -386,7 +393,7 @@ function messenger_swap_is_visible(array $swap): bool
     }
     $until = $swap['visible_until'] ?? null;
     if ($until === null) {
-        return false;
+        return true;
     }
     return strtotime((string) $until) > time();
 }
@@ -399,12 +406,12 @@ function purge_expired_swaps(): void
     if (!messenger_swap_table_exists()) {
         return;
     }
+    // Shares are kept until unmatch. Only never-finished pending rows are cleaned up here.
     db()->exec(
         "DELETE FROM messenger_swaps
-         WHERE (visible_until IS NOT NULL AND visible_until < NOW())
-            OR (status = 'pending' AND created_at < DATE_SUB(NOW(), INTERVAL "
+         WHERE status = 'pending' AND created_at < DATE_SUB(NOW(), INTERVAL "
         . (defined('SWAP_STALE_HOURS') ? (int) SWAP_STALE_HOURS : 48)
-        . " HOUR))"
+        . " HOUR)"
     );
 }
 

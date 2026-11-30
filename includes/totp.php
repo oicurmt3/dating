@@ -129,14 +129,14 @@ function totp_table_exists(): bool
     return db_table_columns('user_totp') !== [];
 }
 
-function totp_encrypt_secret(string $secretBase32): array
+function totp_encrypt_secret(string $secretBase32, int $userId): array
 {
-    return encrypt_handoff($secretBase32);
+    return encrypt_handoff($secretBase32, handoff_aad_totp($userId));
 }
 
-function totp_decrypt_secret(string $encrypted, string $iv, string $tag): ?string
+function totp_decrypt_secret(string $encrypted, string $iv, string $tag, int $userId): ?string
 {
-    return decrypt_handoff($encrypted, $iv, $tag);
+    return decrypt_handoff($encrypted, $iv, $tag, handoff_aad_totp($userId));
 }
 
 function totp_user_has(int $userId): bool
@@ -162,7 +162,7 @@ function totp_load_secret(int $userId): ?string
     if (!$row) {
         return null;
     }
-    return totp_decrypt_secret($row['secret_encrypted'], $row['secret_iv'], $row['secret_tag']);
+    return totp_decrypt_secret($row['secret_encrypted'], $row['secret_iv'], $row['secret_tag'], $userId);
 }
 
 function totp_store(int $userId, string $secretBase32): void
@@ -170,7 +170,7 @@ function totp_store(int $userId, string $secretBase32): void
     if (!totp_table_exists()) {
         throw new RuntimeException('user_totp table is missing. Run migration_user_totp.sql.');
     }
-    $enc = totp_encrypt_secret(strtoupper(preg_replace('/\s+/', '', $secretBase32) ?? $secretBase32));
+    $enc = totp_encrypt_secret(strtoupper(preg_replace('/\s+/', '', $secretBase32) ?? $secretBase32), $userId);
     $pdo = db();
     $pdo->prepare('DELETE FROM user_totp WHERE user_id = ?')->execute([$userId]);
     $pdo->prepare(

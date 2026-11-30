@@ -253,7 +253,7 @@ ob_start();
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="accept">
                     <input type="hidden" name="request_id" value="<?= (int) $r['id'] ?>">
-                    <button type="submit" class="btn btn-primary btn-sm" data-confirm="Accepting a match will reveal your WhatsApp/Signal Messenger username to this member">Accept</button>
+                    <button type="submit" class="btn btn-primary btn-sm" data-confirm="Accepting a match may reveal your WhatsApp/Signal Messenger username to this member">Accept</button>
                 </form>
                 <form method="post" class="inline-form">
                     <?= csrf_field() ?>

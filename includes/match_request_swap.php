@@ -83,7 +83,7 @@ function match_request_swap_replace_entries(int $requestId, int $requesterId, ar
                 (string) $row['username'],
                 isset($row['link']) && is_string($row['link']) && $row['link'] !== '' ? $row['link'] : null
             );
-            $enc = encrypt_handoff($payload);
+            $enc = encrypt_handoff($payload, handoff_aad_request($requestId));
             $pdo->prepare(
                 'INSERT INTO match_request_swap_entries (match_request_id, platform, value_encrypted, value_iv, value_tag)
                  VALUES (?, ?, ?, ?, ?)'

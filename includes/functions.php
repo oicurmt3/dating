@@ -164,29 +164,119 @@ function bump_session_version(int $userId): void
     $stmt->execute([$userId]);
 }
 
-function encrypt_handoff(string $plaintext): array
+/**
+ * Raw 32-byte encryption keys, current key first, then older keys kept for rotation.
+ * Current key: env SANDGROPER_HANDOFF_KEY, then HANDOFF_KEY_FILE (outside the web root),
+ * then HANDOFF_ENCRYPTION_KEY from config.local.php.
+ * Older keys: HANDOFF_KEY_PREVIOUS_FILE (one per line) and HANDOFF_ENCRYPTION_KEY_PREVIOUS (array).
+ *
+ * @return list<string>
+ */
+function handoff_key_ring(): array
 {
-    $key = base64_decode(HANDOFF_ENCRYPTION_KEY, true);
-    if ($key === false || strlen($key) !== 32) {
+    static $ring = null;
+    if ($ring !== null) {
+        return $ring;
+    }
+
+    $encodedKeys = [];
+    $envKey = getenv('SANDGROPER_HANDOFF_KEY');
+    if (is_string($envKey) && $envKey !== '') {
+        $encodedKeys[] = $envKey;
+    }
+    if (defined('HANDOFF_KEY_FILE') && is_string(HANDOFF_KEY_FILE) && HANDOFF_KEY_FILE !== '' && is_readable(HANDOFF_KEY_FILE)) {
+        $encodedKeys[] = (string) file_get_contents(HANDOFF_KEY_FILE);
+    }
+    if (defined('HANDOFF_ENCRYPTION_KEY')) {
+        $encodedKeys[] = (string) HANDOFF_ENCRYPTION_KEY;
+    }
+    if (defined('HANDOFF_KEY_PREVIOUS_FILE') && is_string(HANDOFF_KEY_PREVIOUS_FILE) && HANDOFF_KEY_PREVIOUS_FILE !== '' && is_readable(HANDOFF_KEY_PREVIOUS_FILE)) {
+        foreach (preg_split('/\R/', (string) file_get_contents(HANDOFF_KEY_PREVIOUS_FILE)) ?: [] as $line) {
+            $encodedKeys[] = $line;
+        }
+    }
+    if (defined('HANDOFF_ENCRYPTION_KEY_PREVIOUS') && is_array(HANDOFF_ENCRYPTION_KEY_PREVIOUS)) {
+        foreach (HANDOFF_ENCRYPTION_KEY_PREVIOUS as $line) {
+            $encodedKeys[] = (string) $line;
+        }
+    }
+
+    $ring = [];
+    foreach ($encodedKeys as $encoded) {
+        $raw = base64_decode(trim($encoded), true);
+        if ($raw !== false && strlen($raw) === 32 && !in_array($raw, $ring, true)) {
+            $ring[] = $raw;
+        }
+    }
+    return $ring;
+}
+
+/** Binds a swap entry to its swap and user, so it cannot be moved to another row. */
+function handoff_aad_swap(int $swapId, int $userId): string
+{
+    return 'swap:' . $swapId . ':user:' . $userId;
+}
+
+/** Binds a sent-request entry to its request. */
+function handoff_aad_request(int $requestId): string
+{
+    return 'request:' . $requestId;
+}
+
+/** Binds a profile username to its user and platform. */
+function handoff_aad_profile(int $userId, string $platform): string
+{
+    return 'profile:' . $userId . ':' . $platform;
+}
+
+/** Binds a TOTP secret to its user. */
+function handoff_aad_totp(int $userId): string
+{
+    return 'totp:' . $userId;
+}
+
+/**
+ * Encrypts with the current key. $aad ties the ciphertext to its row; the same value is required to decrypt.
+ *
+ * @return array{encrypted:string,iv:string,tag:string}
+ */
+function encrypt_handoff(string $plaintext, string $aad = ''): array
+{
+    $ring = handoff_key_ring();
+    if ($ring === []) {
         throw new RuntimeException('Invalid encryption key.');
     }
     $iv = random_bytes(12);
     $tag = '';
-    $encrypted = openssl_encrypt($plaintext, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
+    $encrypted = openssl_encrypt($plaintext, 'aes-256-gcm', $ring[0], OPENSSL_RAW_DATA, $iv, $tag, $aad);
     if ($encrypted === false) {
         throw new RuntimeException('Encryption failed.');
     }
     return ['encrypted' => $encrypted, 'iv' => $iv, 'tag' => $tag];
 }
 
-function decrypt_handoff(string $encrypted, string $iv, string $tag): ?string
+/**
+ * Tries every key in the ring with the bound $aad. Rows written before binding existed
+ * (no AAD) are still readable through the fallback at the end.
+ */
+function decrypt_handoff(string $encrypted, string $iv, string $tag, string $aad = ''): ?string
 {
-    $key = base64_decode(HANDOFF_ENCRYPTION_KEY, true);
-    if ($key === false || strlen($key) !== 32) {
-        return null;
+    $ring = handoff_key_ring();
+    foreach ($ring as $key) {
+        $plaintext = openssl_decrypt($encrypted, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, $aad);
+        if ($plaintext !== false) {
+            return $plaintext;
+        }
     }
-    $plaintext = openssl_decrypt($encrypted, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);
-    return $plaintext === false ? null : $plaintext;
+    if ($aad !== '') {
+        foreach ($ring as $key) {
+            $plaintext = openssl_decrypt($encrypted, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, '');
+            if ($plaintext !== false) {
+                return $plaintext;
+            }
+        }
+    }
+    return null;
 }
 
 function canonical_pair(int $a, int $b): array

@@ -284,7 +284,8 @@ function user_activity_counts(int $userId, ?string $since = null): array
             // and once theirs is available, sharing yours back is optional — never a pending action.
             if ($partnerSubmitted && $visible) {
                 if (!totp_swap_reveal_granted($swapId)) {
-                    if ($since === null || ($row['visible_until'] ?? '') > $since) {
+                    // Shares have no end time now, so notify from acceptance onward.
+                    if ($since === null || ($row['accepted_at'] ?? '') > $since) {
                         $swapAction++;
                         $swapOpen = 1;
                         $swapOpenPartner = (string) $row['partner_name'];
