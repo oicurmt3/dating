@@ -964,6 +964,34 @@
         }
     });
 
+    document.querySelectorAll('[data-web-share]').forEach(function (btn) {
+        if (!navigator.share) {
+            return;
+        }
+        btn.hidden = false;
+        btn.addEventListener('click', function () {
+            var payload = {
+                title: btn.getAttribute('data-share-title') || '',
+                text: btn.getAttribute('data-share-text') || '',
+                url: btn.getAttribute('data-share-url') || '',
+            };
+            if (!payload.title) delete payload.title;
+            if (!payload.text) delete payload.text;
+            if (!payload.url) delete payload.url;
+            if (navigator.canShare && !navigator.canShare(payload) && payload.title) {
+                delete payload.title;
+            }
+            navigator.share(payload).catch(function (err) {
+                if (err && err.name === 'AbortError') {
+                    return;
+                }
+                if (payload.url && window.copyToClipboard) {
+                    window.copyToClipboard(payload.text ? payload.text + ' ' + payload.url : payload.url);
+                }
+            });
+        });
+    });
+
     document.querySelectorAll('[data-copy-text]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             var text = btn.getAttribute('data-copy-text') || '';

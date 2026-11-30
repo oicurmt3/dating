@@ -114,7 +114,8 @@ ob_start();
 
     <div class="faq-section">
         <h2>Invitation codes</h2>
-        <p>When the administrator turns on invite-only sign-up, you need an invitation code from a member to create an account. Each code works once. After you join, you get your own code under <strong>Profile → Invite friends</strong> to give to one person. Admins can see which member's code was used for each new account.</p>
+        <p>When the administrator turns on invite-only sign-up, you need an invitation code from a member to create an account. Enter it on the welcome page, or open the link they send you and the code is filled in. Each code works once. Members who already have an account just sign in.</p>
+        <p>After you join, you get your own code under <strong>Profile → Invite friends</strong>. <strong>Share invite</strong> opens your phone or browser share sheet with the code and the link. You can also copy the code or the link. After someone joins with it, you get a new code. Admins can see which member's code was used for each new account. Other members cannot.</p>
     </div>
     <div class="faq-section">
         <h2>Dating-site profile links</h2>

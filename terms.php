@@ -18,6 +18,7 @@ ob_start();
         <li>You must provide accurate profile information and keep it reasonably up to date.</li>
         <li>The service is intended for people connecting in <strong>Western Australia</strong>. You choose a WA town or suburb on your profile.</li>
         <li>One person, one account. Do not create accounts to harass others, evade blocks, or mislead members.</li>
+        <li>When invite-only sign-up is on, an invitation code admits one new member. Share it with one person. Whoever uses it first gets the account, so do not post it publicly.</li>
     </ul>
 
     <h2>Sign-in</h2>

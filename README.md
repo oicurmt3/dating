@@ -18,7 +18,8 @@ Source: [github.com/oicurmt3/dating](https://github.com/oicurmt3/dating) — dep
 - **Expandable profile cards** — tap **Show details** / **Hide details** for traits
 - **Messenger usernames** — optional encrypted storage on Profile; one-way sharing, kept until unmatch; recent step-up (passkey or linked OAuth) required to reveal partner username
 - **Dating-site profiles** — members tick sites (Plenty of Fish, Match, Zoosk, Tinder, Bumble, OkCupid, RedHotPie by default) and add a profile link; each linked site shows as a **See my photos on** pill on the member's profile and match card, opening that profile in a new window. Sites and allowed hostnames are admin-managed (**Admin → Dating sites**); links are encrypted, not verified, and never fetched
-- **Admin panel** — sortable users table (admin pinned first), "Act as" any non-admin member with one-click switch back, reports, profile catalog, **Hard rules**, JSON import/export per section or all admin data, SQL backups, demo/test seed
+- **Invitation codes** — optional, off until an admin turns it on (**Admin → Invitations**). New accounts then need a single-use code from a member. Each member has one code under **Profile → Invite friends**, with a **Share invite** button (device share sheet) plus copy. After it is used they get a new one. Admins see who joined with which code
+- **Admin panel** — sortable users table (admin pinned first), "Act as" any non-admin member with one-click switch back, reports, profile catalog, **Hard rules**, invitations, JSON import/export per section or all admin data, SQL backups, demo/test seed
 
 ---
 
@@ -41,7 +42,7 @@ No framework, no npm build step. Upload PHP/CSS/JS directly to the server.
 
 ```
 date/
-├── index.php                  # Welcome — Google / Facebook / passkey sign-in & create account
+├── index.php                  # Welcome — sign-in, and invitation code when invite-only is on
 ├── register.php               # Redirects to index.php (join)
 ├── auth/                      # OAuth start + callbacks (google, facebook)
 ├── totp_enroll.php            # Legacy one-time admin TOTP (pre–federated cutover)
@@ -49,7 +50,7 @@ date/
 ├── reveal_username.php        # Step-up–gated reveal API
 ├── member_profile_expand.php  # Profile trait HTML fragment
 ├── directory.php              # Browse matches
-├── profile.php                # Edit profile + messenger usernames + dating profiles + authenticator
+├── profile.php                # Edit profile + messenger usernames + dating profiles + invite code + authenticator
 ├── profile_setup.php          # Profile setup (Me + Match)
 ├── matches.php                # Accepted matches
 ├── faq.php                    # FAQ (help)
@@ -67,6 +68,7 @@ date/
 │   ├── user_messenger.php
 │   ├── dating_sites.php       # Dating-site allowlist, validation, encrypted storage
 │   ├── dating_profile_fields.php  # Profile form section + "See my photos on" pills
+│   ├── invitations.php        # Single-use invitation codes, share panel, sign-up gate
 │   ├── deepseek.php
 │   ├── distance.php
 │   └── config.local.php       # Secrets (not in git)

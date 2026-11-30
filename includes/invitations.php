@@ -331,11 +331,18 @@ function render_invite_panel(int $userId): void
         <p class="muted">Sign-up is by invitation only. Your code works once. After someone joins with it, you get a new code.</p>
         <div class="invite-code-box">
             <code class="invite-code"><?= e($display) ?></code>
-            <button type="button" class="btn btn-secondary btn-sm" data-copy-text="<?= e($display) ?>">Copy code</button>
         </div>
-        <p>
-            <button type="button" class="btn btn-secondary btn-sm" data-copy-text="<?= e($shareUrl) ?>">Copy invite link</button>
-        </p>
+        <div class="btn-row">
+            <button type="button" class="btn btn-primary invite-share-btn" data-web-share hidden
+                data-share-title="Sandgroper Date"
+                data-share-text="<?= e('Join Sandgroper Date. My invitation code is ' . $display . '.') ?>"
+                data-share-url="<?= e($shareUrl) ?>">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7a3.3 3.3 0 0 0 0-1.39l7.05-4.11A2.99 2.99 0 1 0 15 5a2.99 2.99 0 0 0 .04.49L8 9.6a3 3 0 1 0 0 4.8l7.12 4.16c-.02.15-.04.3-.04.44a3 3 0 1 0 3-3z"/></svg>
+                Share invite
+            </button>
+            <button type="button" class="btn btn-secondary" data-copy-text="<?= e($display) ?>">Copy code</button>
+            <button type="button" class="btn btn-secondary" data-copy-text="<?= e($shareUrl) ?>">Copy invite link</button>
+        </div>
         <p class="muted"><?= $joined ?> <?= $joined === 1 ? 'person has' : 'people have' ?> joined with your codes.</p>
     </div>
     <?php

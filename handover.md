@@ -22,6 +22,17 @@
 - **Member fresh start**: `php tools/wipe_non_admin_users.php` or `migration_wipe_non_admin_users.sql` (keeps `is_admin = 1`).
 - **Sensitive actions** (with identities table): username reveal and account delete require recent step-up (passkey or linked OAuth), not TOTP. `recover.php` redirects when identities are enabled.
 
+## Invitation codes
+
+- **Off by default.** `app_settings.invite_only` (0/1). Missing table or missing row means off, so sign-up stays open until an admin switches it on. Run `migration_invitations.sql` (also in `schema.sql`).
+- **Table** `invitation_codes`: `code` (unique, plain text — members must be able to read it), `owner_user_id`, `used_by_user_id` (unique), `used_at` (NULL = unused). FKs are `ON DELETE SET NULL`.
+- **One unused code per member.** `invite_ensure_code()` creates one if they have none. Using it issues a new code to the inviter and one to the new member, in the same transaction as the account (`invite_register_new_member()`, row locked with `FOR UPDATE`). A failed sign-up does not use the code up. Entering a code only stores it in the session for 30 minutes.
+- **Gate**: `identity_login_or_register_oauth()` (Google/Facebook) and `webauthn_signup_register_options()` / `webauthn_signup_register_finish()` (passkey). Returning members sign in with no code. `setup.php` is not gated.
+- **Welcome page**: `index.php` code form (CSRF, 10 attempts/minute/IP). `index.php?invite=CODE` prefills. Same error for unknown and already-used codes.
+- **Profile → Invite friends** (`render_invite_panel()`, only while invite-only is on): the code, **Share invite** (Web Share API: title, text with the code, and the invite URL; hidden when the browser has no share sheet; a failed share copies the text and link), plus Copy code and Copy invite link.
+- **Admin → Invitations** (`admin/invitations.php`): on/off toggle (audited), "Give codes to members who have none", counts, latest 200 sign-ups (new member, invited by, code), unused codes.
+- **Deletion**: `delete_user_data()` removes that member's unused codes. Used codes stay as the sign-up record.
+
 ## Messenger usernames
 
 - **Profile storage** (optional): `profile.php` / `profile_setup.php` — WhatsApp + Signal fields via `includes/messenger_profile_fields.php`, saved by `user_messenger_save_from_post()` into encrypted `user_messenger_handles`. **Table required** — run `migration_user_messenger_handles.sql` or `php tools/run_messenger_migration.php`.
@@ -70,7 +81,7 @@
 
 1. Backup
 2. `tools/wipe_non_admin_users.php` (optional fresh start)
-3. Migrations (skip applied): `migration_user_totp.sql`, `migration_login_totp_optional.sql`, `migration_profile_score_age_component.sql`, `migration_profile_hard_rules_defaults.sql`, `migration_hard_rules_age_range.sql` (existing installs), `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, `migration_messenger_swap.sql`, `migration_user_messenger_handles.sql`, `migration_match_request_swap.sql`, `migration_match_unmatch_retention.sql`, `migration_swap_history_and_reports.sql`, `migration_swap_viewer_reveals.sql`, `migration_profile_match_prefer_not.sql`, `migration_ai_settings.sql`, `migration_swap_persist_until_unmatch.sql`, `migration_dating_sites.sql`, plus any older profile migrations
+3. Migrations (skip applied): `migration_user_totp.sql`, `migration_login_totp_optional.sql`, `migration_profile_score_age_component.sql`, `migration_profile_hard_rules_defaults.sql`, `migration_hard_rules_age_range.sql` (existing installs), `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, `migration_messenger_swap.sql`, `migration_user_messenger_handles.sql`, `migration_match_request_swap.sql`, `migration_match_unmatch_retention.sql`, `migration_swap_history_and_reports.sql`, `migration_swap_viewer_reveals.sql`, `migration_profile_match_prefer_not.sql`, `migration_ai_settings.sql`, `migration_swap_persist_until_unmatch.sql`, `migration_dating_sites.sql`, `migration_invitations.sql`, plus any older profile migrations
 4. Upload code; bump `ASSET_VERSION` when CSS/JS change
 5. Admin TOTP enroll if needed
 6. `migration_drop_recovery_words.sql`
@@ -84,6 +95,7 @@
 | Messenger profile | `includes/user_messenger.php`, `includes/messenger_profile_fields.php` |
 | Swap | `includes/messenger_swap.php`, `includes/messenger_swap_history.php`, `includes/match_swap.php`, … — swap **updates** with partner **past usernames** (only if viewer revealed before that batch was superseded); display name **locked** after set; **dishonest_swap** via Safety → Report a user (optional `reports.match_id` column for future use) |
 | Dating sites | `includes/dating_sites.php`, `includes/dating_profile_fields.php`, `admin/dating_sites.php`, `migration_dating_sites.sql` |
+| Invitations | `includes/invitations.php`, `admin/invitations.php`, `migration_invitations.sql`, welcome form in `index.php` |
 | Profile expand | `includes/profile_fields.php`, `member_profile_expand.php` |
 | Hard rules / Directory | `admin/profile_matching.php`, `includes/directory_prefs.php`, `includes/profile_hard_rules.php`, `directory.php` |
 | Public pages / footer | `includes/layout.php` — **Why us** (`articles.php`), **FAQ** (`faq.php`), **Terms** (`terms.php`), **Privacy** (`privacy.php`); SEO titles in `includes/seo.php` |
@@ -117,7 +129,7 @@
 
 - **Hashed (irreversible):** passwords (`password_hash`), rate-limit keys/IPs (SHA-256).
 - **AES-256-GCM encrypted** (key from `HANDOFF_KEY_FILE`, outside the web root): TOTP secrets (`user_totp`), messenger usernames (`user_messenger_handles`, `messenger_swap_entries`, `match_request_swap_entries`), and dating-site profile links (`user_dating_profiles`). Each value is bound via AAD to its row (`handoff_aad_swap/request/profile/totp/dating` in `includes/functions.php`); decrypt tries every ring key, then empty AAD for legacy rows. Do not change the AAD strings or existing rows become unreadable.
-- **Intentionally plain:** profile catalog slugs (`user_profile_values`), match prefs, suburb/lat-lng (public suburb centroids, not GPS), and display names (shown publicly; not the encrypted messenger usernames or dating-site links). These must stay plain — Directory SQL filters and PHP matching compare them directly, and the slugs come from a public catalog so encrypting them adds no real secrecy. There are no real names, emails, or phone numbers anywhere in the DB.
+- **Intentionally plain:** profile catalog slugs (`user_profile_values`), match prefs, suburb/lat-lng (public suburb centroids, not GPS), display names (shown publicly; not the encrypted messenger usernames or dating-site links), and invitation codes (`invitation_codes`, because the member has to read and share them). Catalog slugs and prefs must stay plain — Directory SQL filters and PHP matching compare them directly, and the slugs come from a public catalog so encrypting them adds no real secrecy. There are no real names, emails, or phone numbers anywhere in the DB.
 - **File-level protection:** `.htaccess` denies `backups/`, `logs/`, `data/`, `includes/`, `tools/`, all `.sql`/`.log`/`.bak`/`.md` files, and dotfiles; HSTS is set. `db_write_backup_file()` / `db_try_mysqldump()` and the error logger drop a `Require all denied` `.htaccess` into their folders. Never leave real DB dumps in the webroot — keep them in `backups/` locally and off the live server.
 
 ## Legacy / unused DB columns
