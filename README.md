@@ -17,7 +17,7 @@ Source: [github.com/oicurmt3/dating](https://github.com/oicurmt3/dating) — dep
 - **Directory** — sort by Active (default), New, or Nearest; max distance 5–5000 km
 - **Expandable profile cards** — tap **Show details** / **Hide details** for traits
 - **Messenger usernames** — optional encrypted storage on Profile; one-way sharing, kept until unmatch; recent step-up (passkey or linked OAuth) required to reveal partner username
-- **Dating-site profiles** — members tick sites (Plenty of Fish, Match, Zoosk, Tinder, Bumble, OkCupid, RedHotPie by default) and add a profile link and/or username; accepted matches see them on the match card to check photos before swapping usernames. Sites and allowed hostnames are admin-managed (**Admin → Dating sites**); values are encrypted, not verified, and never fetched
+- **Dating-site profiles** — members tick sites (Plenty of Fish, Match, Zoosk, Tinder, Bumble, OkCupid, RedHotPie by default) and add a profile link; each linked site shows as a **See my photos on** pill on the member's profile and match card, opening that profile in a new window. Sites and allowed hostnames are admin-managed (**Admin → Dating sites**); links are encrypted, not verified, and never fetched
 - **Admin panel** — sortable users table (admin pinned first), "Act as" any non-admin member with one-click switch back, reports, profile catalog, **Hard rules**, JSON import/export per section or all admin data, SQL backups, demo/test seed
 
 ---
@@ -66,7 +66,7 @@ date/
 │   ├── totp.php
 │   ├── user_messenger.php
 │   ├── dating_sites.php       # Dating-site allowlist, validation, encrypted storage
-│   ├── dating_profile_fields.php  # Profile form section + match-card links
+│   ├── dating_profile_fields.php  # Profile form section + "See my photos on" pills
 │   ├── deepseek.php
 │   ├── distance.php
 │   └── config.local.php       # Secrets (not in git)
@@ -160,7 +160,7 @@ Seeded test accounts use password `TestProfile2026!` and shared TOTP secret `JBS
 
 - Passwords: bcrypt/Argon2 hashes (`password_hash`), never reversible
 - TOTP secrets + WhatsApp/Signal usernames: AES-256-GCM, each value bound to its row (swap + user, request, profile, or TOTP user) so ciphertext cannot be moved between rows; key loaded from `HANDOFF_KEY_FILE` outside the web root. Older unbound rows still decrypt and become bound when re-saved
-- Dating-site profile links and usernames: same AES-256-GCM key, bound to member and site (`handoff_aad_dating`). Links must be `https` on an admin-listed hostname for that site (exact match, no credentials, port or IP); the stored URL is rebuilt from scheme, host and path only and re-checked on display
+- Dating-site profile links: same AES-256-GCM key, bound to member and site (`handoff_aad_dating`). Links must be `https` on an admin-listed hostname for that site (exact match, no credentials, port or IP); the stored URL is rebuilt from scheme, host, path and query (fragment dropped) and re-checked on display
 - Rate-limit keys (IPs): SHA-256 hashed
 - Profile traits and match prefs are catalog slugs stored plain — required for matching/scoring; no real names, emails, or phone numbers exist anywhere
 - Suburb-level location only (public suburb centroids, not GPS)

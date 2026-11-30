@@ -116,7 +116,7 @@ ob_start();
         <h2>Dating-site profile links</h2>
         <p>If you also use other dating sites, you can add your profile link for each one under <strong>Profile → Dating profiles</strong>. Tick a site and paste your profile link. The site list is managed by the administrator, and a link must be an <code>https://</code> address on that site.</p>
         <ul>
-            <li><strong>How it looks</strong> — each site appears as a button on your profile (under <strong>Show details</strong>, and on your match card). Tapping a button opens your profile on that site in a new window so people can see your photos, then they can come back here to share messenger usernames.</li>
+            <li><strong>How it looks</strong> — each site appears as a button labelled <strong>See my photos on</strong> under <strong>Show details</strong> (below <strong>More detail</strong>), on your match card, and in your own preview. Tapping a button opens your profile on that site in a new window so people can see your photos, then they can come back here to share messenger usernames.</li>
             <li><strong>Who sees them</strong> — other members who can view your profile. Only add profiles you are happy for them to see.</li>
             <li><strong>Viewers may need an account</strong> — the button opens the other site, not ours. Most sites only show profiles to people who have an account there and are logged in, so the page may ask them to sign in or join first.</li>
             <li><strong>Not verified</strong> — we do not check that a profile belongs to the person who added it. Treat it as a hint, not proof.</li>
