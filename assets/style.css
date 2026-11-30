@@ -3843,6 +3843,10 @@ tr.preset-row--edit > td {
     font-weight: 600;
 }
 
+.auth-invite-form {
+    margin-bottom: 1.5rem;
+}
+
 .auth-section-title {
     margin: 1.75rem 0 0.25rem;
     padding-top: 1.25rem;
