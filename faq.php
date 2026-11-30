@@ -14,8 +14,8 @@ ob_start();
 
     <div class="faq-section">
         <h2>What is this site?</h2>
-        <p>Sandgroper Date is a free, secure and simple matching service. You browse profiles, send requests, and — when you are both ready — share <strong>WhatsApp</strong> or <strong>Signal Messenger</strong> usernames so you can chat in apps built for private messaging.</p>
-        <p>We do not offer in-app chat on purpose. <strong>WhatsApp</strong> and <strong>Signal</strong> are much more secure than messaging inside a small dating website — they use strong encryption and are maintained for billions of users. This site only helps you find a match and exchange usernames briefly; your messaging and conversation happens privately on the messenger app you choose — you&apos;re in control of your messages.</p>
+        <p>Sandgroper Date cuts to the chase. You tell us what you are looking for and what you are <em>not</em> looking for, and we build a directory of profiles that match. No weeks of &quot;what are you looking for?&quot; chatting. It is direct and to the point. When you are both ready, you can share <strong>WhatsApp</strong> or <strong>Signal Messenger</strong> usernames so you can chat in apps built for private messaging.</p>
+        <p>We do not offer in-app chat on purpose. If you want to chat, you do it in a secure messaging app of your choice. <strong>WhatsApp</strong> and <strong>Signal</strong> have far better security than online dating apps: end-to-end encryption, disappearing messages, blocking, and deleting messages. Signal also lets you use an anonymous username instead of a phone number. This site only helps you find a match and exchange usernames briefly; your conversation stays in the messenger app you choose, and you&apos;re in control of your messages.</p>
         <p>We never ask for your email or mobile (most dating apps use/sell your email address to marketing companies to flood you with spam emails). Your <strong>display name</strong> is not your real name. Messenger usernames are encrypted and deleted when you unmatch.</p>
     </div>
 

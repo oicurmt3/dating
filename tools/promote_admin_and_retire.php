@@ -152,4 +152,4 @@ echo "Retired admin user id {$result['retired_id']}.\n";
 if ($result['cleaned'] !== []) {
     echo 'Cleaned up user id(s): ' . implode(', ', $result['cleaned']) . ".\n";
 }
-echo "Sign in with Google/Facebook/passkey on the promoted account, then open Admin.\n";
+echo "Sign in with the promoted account login (passkey, or Google/Facebook if on), then open Admin.\n";

@@ -159,7 +159,7 @@ function promote_admin_replace(
         }
         if ($fromId < 1) {
             throw new RuntimeException(
-                'New admin has no login methods. Sign in with Google/Facebook on the site first, '
+                'New admin has no login methods. Create the member account on the site first (passkey, or Google/Facebook if on), '
                 . 'or pass --move-identities-from=USER_ID.'
             );
         }

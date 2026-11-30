@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'transfer') {
             $user = current_user();
             if (!$user) {
-                $error = 'Sign in with Google or Facebook on the home page first, then return here.';
+                $error = 'Create the temporary member account on the home page first (a passkey always works, or Google/Facebook if switched on), then return here.';
             } elseif ((int) $user['is_admin'] === 1 && user_has_login_identity((int) $user['id'])) {
                 $error = 'You are already signed in as an admin with linked login methods.';
             } else {
@@ -91,13 +91,13 @@ ob_start();
         <div class="alert alert-info">Every admin account already has at least one login method, or no admin username is set. Use normal sign-in or Profile → Login methods.</div>
         <?php elseif (!$user): ?>
         <div class="alert alert-info">
-            Step 1: <a href="<?= e(APP_PATH) ?>/index.php">Sign in</a> with Google or Facebook (this creates a short-lived member account).
+            Step 1: <a href="<?= e(APP_PATH) ?>/index.php">home page</a>: create a short-lived member account with a passkey (or Google or Facebook, if switched on). If invitation codes are on, enter a code first.
             Step 2: Open this recovery page again while still signed in.
         </div>
         <?php elseif ((int) $user['is_admin'] === 1 && user_has_login_identity((int) $user['id'])): ?>
         <div class="alert alert-success">You are signed in as admin with linked login methods. <a href="<?= e(APP_PATH) ?>/admin/index.php">Open Admin</a></div>
         <?php elseif (!user_has_login_identity((int) $user['id'])): ?>
-        <div class="alert alert-error">Your session has no linked Google/Facebook/passkey. Sign out, sign in from the home page, then return here.</div>
+        <div class="alert alert-error">Your session has no linked Google/Facebook/passkey. Sign out, then sign in with your passkey (or Google/Facebook if on) from the home page, and return here.</div>
         <?php else: ?>
         <p class="card-intro">Signed in as temporary user #<?= (int) $user['id'] ?> (not admin). Choose the admin username to receive your login methods.</p>
         <form method="post">
