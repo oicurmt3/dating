@@ -260,7 +260,7 @@ function render_auth_signin_section(): void
 
     <?php if ($dialog && $signinOn): ?>
     <p class="auth-hint auth-hint--center">
-        <button type="button" class="auth-hint-link" data-auth-dialog-open="auth-existing-dialog">Existing users with Google or Facebook sign in</button>
+        <button type="button" class="auth-hint-link" data-auth-dialog-open="auth-existing-dialog">Google or Facebook sign in</button>
     </p>
     <?php endif; ?>
 
