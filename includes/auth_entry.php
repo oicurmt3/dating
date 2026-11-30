@@ -131,11 +131,12 @@ function render_auth_entry(string $mode = 'login'): void
     $hasFederated = $googleOk || $facebookOk;
     $signupOn = $isSetup || federated_signup_enabled();
     $signinOn = $isSetup || federated_signin_enabled();
-    $publicFederated = $hasFederated && ($signupOn || $signinOn);
-    $adminOnlyFederated = $hasFederated && !$publicFederated;
+    // Both switches on: buttons inline, as before. Either off: hint + dialog (setup always inline).
+    $inlineFederated = $hasFederated && $signupOn && $signinOn;
+    $dialogFederated = $hasFederated && !$inlineFederated && !$isSetup;
     $fbLabel = $isSetup ? 'Finish with Facebook' : 'Continue with Facebook';
     ?>
-    <?php if ($publicFederated): ?>
+    <?php if ($inlineFederated): ?>
     <div class="auth-federated stack-tight">
         <?php if ($googleOk): ?>
         <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=' . $oauthMode, 'Sign in with Google', true); ?>
@@ -144,15 +145,22 @@ function render_auth_entry(string $mode = 'login'): void
         <?php render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=' . $oauthMode, $fbLabel); ?>
         <?php endif; ?>
     </div>
-    <?php if (!$signupOn): ?>
-    <p class="auth-hint">Google and Facebook are for existing members only. New accounts need a passkey.</p>
-    <?php elseif (!$signinOn): ?>
-    <p class="auth-hint">Google and Facebook are for new accounts only. Existing members sign in with a passkey.</p>
     <?php endif; ?>
+
+    <?php if ($dialogFederated): ?>
+    <div class="auth-federated-hint stack-tight">
+        <?php if ($signinOn): ?>
+        <p class="auth-hint">Existing users with Google or Facebook sign in</p>
+        <button type="button" class="btn btn-secondary btn-sm" data-auth-dialog-open="auth-existing-dialog">Show Google or Facebook sign-in</button>
+        <?php else: ?>
+        <p class="auth-hint">Google and Facebook sign-in is switched off. Please sign in with your passkey.</p>
+        <button type="button" class="btn btn-secondary btn-sm" data-auth-dialog-open="auth-admin-dialog">Admin sign-in</button>
+        <?php endif; ?>
+    </div>
     <?php endif; ?>
 
     <div class="auth-passkey-block" hidden>
-        <?php if ($publicFederated): ?>
+        <?php if ($inlineFederated): ?>
         <p class="auth-or">or</p>
         <?php endif; ?>
         <?php if ($isSetup): ?>
@@ -172,22 +180,40 @@ function render_auth_entry(string $mode = 'login'): void
                 Create account with passkey
             </button>
         </div>
-        <p class="auth-hint">Use Face ID, fingerprint, or your device screen lock. We do not store your name or email<?= $publicFederated ? ' from Google or Facebook' : '' ?>.</p>
+        <p class="auth-hint">Use Face ID, fingerprint, or your device screen lock. We do not store your name or email<?= $inlineFederated ? ' from Google or Facebook' : '' ?>.</p>
         <?php endif; ?>
     </div>
 
-    <?php if ($adminOnlyFederated): ?>
-    <details class="auth-admin-signin">
-        <summary>Admin sign-in</summary>
+    <?php if ($dialogFederated && $signinOn): ?>
+    <dialog id="auth-existing-dialog" class="auth-dialog" aria-labelledby="auth-existing-title">
+        <h2 id="auth-existing-title">Existing members</h2>
+        <p class="muted">Sign in with the Google or Facebook login you already use.</p>
         <div class="auth-federated stack-tight">
             <?php if ($googleOk): ?>
             <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=login', 'Sign in with Google', true); ?>
             <?php endif; ?>
             <?php if ($facebookOk): ?>
-            <?php render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=login', $fbLabel); ?>
+            <?php render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=login', 'Continue with Facebook'); ?>
             <?php endif; ?>
         </div>
-    </details>
+        <button type="button" class="btn btn-secondary btn-block" data-auth-dialog-close>Cancel</button>
+    </dialog>
+    <?php endif; ?>
+
+    <?php if ($dialogFederated && !$signinOn): ?>
+    <dialog id="auth-admin-dialog" class="auth-dialog" aria-labelledby="auth-admin-title">
+        <h2 id="auth-admin-title">Admin sign-in</h2>
+        <p class="muted">Google and Facebook sign-in is off for members. Admins can still use them.</p>
+        <div class="auth-federated stack-tight">
+            <?php if ($googleOk): ?>
+            <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=login', 'Sign in with Google', true); ?>
+            <?php endif; ?>
+            <?php if ($facebookOk): ?>
+            <?php render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=login', 'Continue with Facebook'); ?>
+            <?php endif; ?>
+        </div>
+        <button type="button" class="btn btn-secondary btn-block" data-auth-dialog-close>Cancel</button>
+    </dialog>
     <?php endif; ?>
 
     <?php if (!$hasFederated): ?>

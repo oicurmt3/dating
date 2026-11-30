@@ -3843,23 +3843,37 @@ tr.preset-row--edit > td {
     font-weight: 600;
 }
 
-.auth-admin-signin {
-    margin-top: 1.25rem;
+.auth-federated-hint {
+    margin-top: 1rem;
     text-align: center;
+    align-items: center;
 }
 
-.auth-admin-signin summary {
-    cursor: pointer;
+.auth-federated-hint .btn {
     min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    color: var(--muted-text, var(--text));
-    font-size: 0.92rem;
 }
 
-.auth-admin-signin .auth-federated {
-    margin-top: 0.5rem;
-    align-items: center;
+.auth-dialog {
+    width: min(24rem, calc(100vw - 2rem));
+    max-width: none;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface, #fff);
+    color: var(--text);
+}
+
+.auth-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.auth-dialog h2 {
+    margin-top: 0;
+}
+
+.auth-dialog .btn {
+    min-height: 44px;
+    margin-top: 0.75rem;
 }
 
 .auth-hint {

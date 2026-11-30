@@ -39,7 +39,40 @@
         alert((err && err.message) ? err.message : (fallback || 'Something went wrong.'));
     }
 
+    function openAuthDialog(dialog) {
+        if (!dialog) return;
+        if (typeof dialog.showModal === 'function') {
+            if (!dialog.open) dialog.showModal();
+        } else {
+            dialog.setAttribute('open', '');
+        }
+    }
+
+    function closeAuthDialog(dialog) {
+        if (!dialog) return;
+        if (typeof dialog.close === 'function') {
+            dialog.close();
+        } else {
+            dialog.removeAttribute('open');
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-auth-dialog-open]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                openAuthDialog(document.getElementById(btn.getAttribute('data-auth-dialog-open')));
+            });
+        });
+        document.querySelectorAll('dialog.auth-dialog').forEach(function (dialog) {
+            dialog.querySelectorAll('[data-auth-dialog-close]').forEach(function (btn) {
+                btn.addEventListener('click', function () { closeAuthDialog(dialog); });
+            });
+            // Click on the backdrop (outside the card) closes it.
+            dialog.addEventListener('click', function (e) {
+                if (e.target === dialog) closeAuthDialog(dialog);
+            });
+        });
+
         if (typeof webauthnSupported === 'function' && webauthnSupported()) {
             document.querySelectorAll('.auth-passkey-block').forEach(function (block) {
                 block.hidden = false;
