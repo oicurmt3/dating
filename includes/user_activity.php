@@ -348,7 +348,9 @@ function render_activity_banner(array $user, array $counts): void
     }
     if ($counts['incoming_requests'] > 0) {
         $n = (int) $counts['incoming_requests'];
-        $parts[] = '<a href="' . e(APP_PATH) . '/matches.php?tab=requests">' . $n . ' request' . ($n === 1 ? '' : 's') . '</a>';
+        $requestsUrl = e(APP_PATH) . '/matches.php?tab=requests';
+        $parts[] = '<a href="' . $requestsUrl . '">' . $n . ' request' . ($n === 1 ? '' : 's') . '</a>'
+            . ' - <a href="' . $requestsUrl . '">Go see them!</a>';
     }
     if ($counts['matches'] > 0) {
         $n = (int) $counts['matches'];

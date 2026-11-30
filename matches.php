@@ -245,7 +245,7 @@ ob_start();
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="accept">
                     <input type="hidden" name="request_id" value="<?= (int) $r['id'] ?>">
-                    <button type="submit" class="btn btn-primary btn-sm">Accept &amp; exchange usernames</button>
+                    <button type="submit" class="btn btn-primary btn-sm" data-confirm="Accepting a match will reveal your WhatsApp/Signal Messenger username to this member">Accept</button>
                 </form>
                 <form method="post" class="inline-form">
                     <?= csrf_field() ?>
@@ -262,6 +262,45 @@ ob_start();
         <?php if (empty($outgoingRows)): ?>
         <p class="muted">No outgoing requests.</p>
         <?php else: ?>
+        <?php
+        $pendingSentRows = array_values(array_filter(
+            $outgoingRows,
+            static fn(array $row): bool => ($row['status'] ?? '') === 'pending'
+        ));
+        $swapPanelRequestId = (int) ($_GET['request'] ?? 0);
+        $swapPanelRow = null;
+        foreach ($pendingSentRows as $pendingRow) {
+            if ((int) $pendingRow['id'] === $swapPanelRequestId) {
+                $swapPanelRow = $pendingRow;
+                break;
+            }
+        }
+        if ($swapPanelRow === null && $pendingSentRows !== []) {
+            $swapPanelRow = $pendingSentRows[0];
+        }
+        ?>
+        <?php if ($swapPanelRow !== null && match_request_swap_table_exists()):
+            $swapPanelRequestId = (int) $swapPanelRow['id'];
+            $profileMessengers = match_request_swap_form_values($swapPanelRequestId, $userId);
+            $swapSubmitShowTitle = true;
+            $swapSubmitRequestId = $swapPanelRequestId;
+            $swapSubmitFormAction = 'save_request_swap';
+            $matchId = 0;
+        ?>
+        <div class="card match-swap-panel match-swap-panel--standalone" id="sent-swap-panel">
+            <p class="muted match-swap-panel__intro">Your username(s) are shared with them as soon as they accept. You can read theirs without sharing your own.</p>
+            <form method="get" action="<?= e(APP_PATH) ?>/matches.php" class="match-swap-picker">
+                <input type="hidden" name="tab" value="sent">
+                <label for="swap-panel-request">Save usernames for</label>
+                <select id="swap-panel-request" name="request" data-auto-submit>
+                    <?php foreach ($pendingSentRows as $pendingRow): ?>
+                    <option value="<?= (int) $pendingRow['id'] ?>"<?= (int) $pendingRow['id'] === $swapPanelRequestId ? ' selected' : '' ?>><?= e($pendingRow['username']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </form>
+            <?php require __DIR__ . '/includes/swap_submit_form.php'; ?>
+        </div>
+        <?php endif; ?>
         <?php foreach ($outgoingRows as $r):
             $outRequestId = (int) $r['id'];
             $outPending = ($r['status'] ?? '') === 'pending';
@@ -275,7 +314,7 @@ ob_start();
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="remove_request">
                     <input type="hidden" name="request_id" value="<?= $outRequestId ?>">
-                    <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Remove your request to <?= e($r['username']) ?>? Saved usernames will be deleted.">Remove request</button>
+                    <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Remove your match with <?= e($r['username']) ?>? Usernames will no longer be shared.">Unmatch</button>
                 </form>
                 <?php endif; ?>
             </div>
@@ -285,22 +324,12 @@ ob_start();
                 <?php if ($outPending && $outStaged): ?>
                 · Username(s) ready to share on accept
                 <?php elseif ($outPending): ?>
-                · Add username(s) below before they accept
+                · Add username(s) above before they accept
+                <?php endif; ?>
+                <?php if ($outPending): ?>
+                · <a href="<?= e(APP_PATH) ?>/matches.php?tab=sent&amp;request=<?= $outRequestId ?>#sent-swap-panel">Edit usernames</a>
                 <?php endif; ?>
             </div>
-            <?php if ($outPending && match_request_swap_table_exists()): ?>
-            <div class="match-swap-panel">
-                <p class="muted match-swap-panel__intro">Your username(s) are shared with them as soon as they accept. You can read theirs without sharing your own.</p>
-                <?php
-                $profileMessengers = match_request_swap_form_values($outRequestId, $userId);
-                $swapSubmitShowTitle = false;
-                $swapSubmitRequestId = $outRequestId;
-                $swapSubmitFormAction = 'save_request_swap';
-                $matchId = 0;
-                require __DIR__ . '/includes/swap_submit_form.php';
-                ?>
-            </div>
-            <?php endif; ?>
         </div>
         <?php endforeach; ?>
         <?php endif; ?>

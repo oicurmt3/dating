@@ -434,7 +434,7 @@ function render_directory_user_card(array $u, array $options = []): void
                 <input type="hidden" name="filter" value="<?= e($filter) ?>">
                 <input type="hidden" name="action" value="remove_request">
                 <input type="hidden" name="target_id" value="<?= (int) $u['id'] ?>">
-                <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Remove your request to <?= e($u['username']) ?>? Saved usernames for this request will be deleted and nothing will be shared.">Remove request</button>
+                <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Remove your match with <?= e($u['username']) ?>? Usernames will no longer be shared.">Unmatch</button>
             </form>
             <?php elseif ($requestAccepted): ?>
             <span class="btn btn-success btn-sm btn-state btn-state--disabled" aria-disabled="true">Matched</span>
@@ -445,7 +445,7 @@ function render_directory_user_card(array $u, array $options = []): void
                 <input type="hidden" name="filter" value="<?= e($filter) ?>">
                 <input type="hidden" name="action" value="request">
                 <input type="hidden" name="target_id" value="<?= (int) $u['id'] ?>">
-                <button type="submit" class="btn btn-primary btn-sm" data-confirm="Send a request to <?= e($u['username']) ?>? If you have WhatsApp or Signal on your profile, those usernames will be saved and shared with them if they accept.">Send request</button>
+                <button type="submit" class="btn btn-primary btn-sm" data-confirm="Send a Match request to <?= e($u['username']) ?>? If you have WhatsApp or Signal on your profile, your usernames will be shared with <?= e($u['username']) ?> if they accept your match request.">Match</button>
             </form>
             <?php endif; ?>
             <?php if ($blockedByViewer): ?>

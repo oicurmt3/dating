@@ -78,7 +78,7 @@ ob_start();
     <div class="faq-section">
         <h2>How matching works</h2>
         <ol>
-            <li>Find someone in the <strong>Directory</strong> and click <strong>Send request</strong>.</li>
+            <li>Find someone in the <strong>Directory</strong> and click <strong>Match</strong>.</li>
             <li>They see it under <strong>Matches → Requests</strong> and can Accept or Decline.</li>
             <li>When accepted, you both appear under <strong>Matches</strong>.</li>
             <li>Declined requests cannot be re-sent for 7 days.</li>

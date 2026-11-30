@@ -39,7 +39,7 @@ if (!$checkWhatsapp && !$checkSignal) {
     <?php endif; ?>
 
     <fieldset class="messenger-platform-pick">
-        <legend>Which app(s) are you sharing?</legend>
+        <legend>Which usernames are you sharing?</legend>
         <div class="messenger-platform-options messenger-platform-options--checkboxes">
             <label class="messenger-platform-option">
                 <input type="checkbox" id="<?= e($fieldPrefix) ?>share-whatsapp" name="share_whatsapp" value="1"

@@ -202,13 +202,14 @@ function match_request_swap_handle_save(int $userId): never
     }
     $error = null;
     $rows = messenger_swap_rows_from_post($error);
+    $returnUrl = 'matches.php?tab=sent&request=' . $requestId . '#sent-swap-panel';
     if ($error !== null) {
         flash_set('error', $error);
-        redirect('matches.php?tab=sent#sent-' . $requestId);
+        redirect($returnUrl);
     }
     if (!rate_limit_check('swap_submit', 'req_swap_' . $requestId . '_user_' . $userId, SWAP_SUBMIT_LIMIT, SWAP_SUBMIT_WINDOW)) {
         flash_set('error', 'Too many submission attempts.');
-        redirect('matches.php?tab=sent#sent-' . $requestId);
+        redirect($returnUrl);
     }
     try {
         match_request_swap_replace_entries($requestId, $userId, $rows);
@@ -217,5 +218,5 @@ function match_request_swap_handle_save(int $userId): never
     } catch (Throwable $e) {
         flash_set('error', 'Could not save. Check the request is still pending.');
     }
-    redirect('matches.php?tab=sent#sent-' . $requestId);
+    redirect($returnUrl);
 }

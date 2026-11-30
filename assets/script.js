@@ -58,6 +58,14 @@
         return fetch(url, options);
     };
 
+    document.querySelectorAll('select[data-auto-submit]').forEach(function (select) {
+        select.addEventListener('change', function () {
+            if (select.form) {
+                select.form.submit();
+            }
+        });
+    });
+
     document.querySelectorAll('[data-confirm]').forEach(function (el) {
         el.addEventListener('click', function (e) {
             var msg = el.getAttribute('data-confirm') || 'Are you sure?';
