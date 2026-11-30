@@ -75,11 +75,6 @@ function render_header(string $title, ?array $user = null, ?array $seoOverrides 
                 <?php endif; ?>
                 <a href="<?= e(APP_PATH) ?>/logout.php" class="nav-logout">Logout</a>
             </nav>
-            <?php else: ?>
-            <nav class="main-nav main-nav--guest" aria-label="Main">
-                <?php $joinActive = in_array($currentScript, ['index.php', 'register.php'], true); ?>
-                <a href="<?= e(APP_PATH) ?>/index.php"<?= $joinActive ? ' class="active" aria-current="page"' : '' ?>>Join</a>
-            </nav>
             <?php endif; ?>
         </div>
     </header>

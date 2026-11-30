@@ -2842,10 +2842,6 @@ tr.preset-row--edit > td {
         border-bottom: none;
     }
 
-    .main-nav--guest {
-        font-size: 0.9rem;
-    }
-
     .tabs--dashboard {
         justify-content: space-between;
         gap: 0;
