@@ -50,6 +50,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($cooldown->fetch()) {
                     flash_set('error', 'Unable to send request at this time.');
                 } else {
+                    [$pairLow, $pairHigh] = canonical_pair($userId, $targetId);
+                    $alreadyMatched = db()->prepare('SELECT 1 FROM matches WHERE user_a_id = ? AND user_b_id = ? LIMIT 1');
+                    $alreadyMatched->execute([$pairLow, $pairHigh]);
+                    if ($alreadyMatched->fetch()) {
+                        flash_set('error', 'You are already matched.');
+                        redirect('directory.php' . $listQuery);
+                    }
                     $existing = db()->prepare(
                         'SELECT status FROM match_requests WHERE requester_id = ? AND target_id = ?'
                     );

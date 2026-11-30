@@ -647,6 +647,19 @@ a:hover {
     border-top: 1px solid var(--border);
 }
 
+.sent-clear {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin: 0 0 1rem;
+}
+
+.sent-clear__hint {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
 .match-swap-panel--standalone {
     margin-top: 0;
     padding-top: 0;
@@ -664,29 +677,15 @@ a:hover {
 
 .match-swap-picker select {
     min-height: 44px;
+    min-width: 12rem;
     max-width: 100%;
-    padding: 0.4rem 2.25rem 0.4rem 0.9rem;
-    border: none;
-    border-radius: 999px;
-    background-color: var(--secondary);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231a5276' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.9rem center;
-    -webkit-appearance: none;
-    appearance: none;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
     color: var(--text);
     font: inherit;
-    font-weight: 600;
     cursor: pointer;
-}
-
-.match-swap-picker select:hover {
-    background-color: var(--secondary-hover);
-}
-
-.match-swap-picker select:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
 }
 
 .match-partner-handles__hint,

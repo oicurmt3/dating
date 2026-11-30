@@ -301,6 +301,21 @@ function directory_outgoing_request_map(int $viewerId, array $targetIds): array
     while ($row = $stmt->fetch()) {
         $map[(int) $row['target_id']] = (string) $row['status'];
     }
+
+    $matched = db()->prepare(
+        "SELECT CASE WHEN user_a_id = ? THEN user_b_id ELSE user_a_id END AS partner_id
+         FROM matches
+         WHERE (user_a_id = ? AND user_b_id IN ($placeholders))
+            OR (user_b_id = ? AND user_a_id IN ($placeholders))"
+    );
+    $matched->execute(array_merge([$viewerId, $viewerId], $targetIds, [$viewerId], $targetIds));
+    while ($row = $matched->fetch()) {
+        $partnerId = (int) $row['partner_id'];
+        if (!isset($map[$partnerId])) {
+            $map[$partnerId] = 'accepted';
+        }
+    }
+
     return $map;
 }
 

@@ -99,6 +99,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('error', 'No pending request to remove.');
         }
         redirect('matches.php?tab=sent');
+    } elseif ($action === 'clear_sent_list') {
+        $cleared = match_request_clear_finished($userId);
+        if ($cleared > 0) {
+            flash_set('success', 'Cleared declined and accepted profiles. Pending requests remain.');
+        } else {
+            flash_set('error', 'No declined or accepted profiles to clear.');
+        }
+        redirect('matches.php?tab=sent');
     } elseif ($action === 'unblock') {
         $targetId = (int) ($_POST['target_id'] ?? 0);
         if ($targetId > 0 && user_unblock($userId, $targetId)) {
@@ -301,6 +309,24 @@ ob_start();
             <?php require __DIR__ . '/includes/swap_submit_form.php'; ?>
         </div>
         <?php endif; ?>
+        <?php
+        $finishedSentCount = 0;
+        foreach ($outgoingRows as $finishedRow) {
+            if (in_array($finishedRow['status'] ?? '', ['accepted', 'declined'], true)) {
+                $finishedSentCount++;
+            }
+        }
+        ?>
+        <?php if ($finishedSentCount > 0): ?>
+        <div class="sent-clear">
+            <form method="post" class="inline-form">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="clear_sent_list">
+                <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Clear declined and accepted profiles from this list? Pending requests stay.">Clear list</button>
+            </form>
+            <p class="muted sent-clear__hint">Clear list removes declined and accepted profiles only. Pending profiles remain.</p>
+        </div>
+        <?php endif; ?>
         <?php foreach ($outgoingRows as $r):
             $outRequestId = (int) $r['id'];
             $outPending = ($r['status'] ?? '') === 'pending';
@@ -337,6 +363,28 @@ ob_start();
     <?php elseif ($tab === 'matches'): ?>
         <?php if (empty($matches)): ?>
         <p class="muted">No matches yet. Browse the <a href="<?= e(APP_PATH) ?>/directory.php">directory</a> to send requests.</p>
+        <?php else: ?>
+        <?php
+        $panelMatchId = (int) ($_GET['match_id'] ?? 0);
+        $panelMatch = null;
+        foreach ($matches as $candidate) {
+            if ((int) $candidate['id'] === $panelMatchId) {
+                $panelMatch = $candidate;
+                break;
+            }
+        }
+        if ($panelMatch === null) {
+            $panelMatch = $matches[0];
+        }
+        $matchId = (int) $panelMatch['id'];
+        $swap = $swapsByMatchId[$matchId] ?? null;
+        $partnerName = (string) $panelMatch['partner_name'];
+        $partnerId = (int) $panelMatch['partner_id'];
+        $matchSwapPickerRows = count($matches) > 1 ? $matches : [];
+        require __DIR__ . '/includes/match_swap_vars.php';
+        require __DIR__ . '/includes/match_swap_panel.php';
+        unset($matchSwapPickerRows);
+        ?>
         <?php endif; ?>
         <?php foreach ($matches as $m):
             $matchId = (int) $m['id'];
@@ -358,11 +406,10 @@ ob_start();
                 </div>
                 <div class="match-request-card__header-meta">
                     <?php require __DIR__ . '/includes/match_swap_partner_hints.php'; ?>
-                    <div class="muted match-request-card__matched">Matched <?= e(format_datetime($m['created_at'])) ?></div>
+                    <div class="muted match-request-card__matched">Matched <?= e(format_datetime($m['created_at'])) ?> · <a href="<?= e(APP_PATH) ?>/matches.php?tab=matches&amp;match_id=<?= $matchId ?>#match-swap-panel">Edit usernames</a></div>
                 </div>
             </div>
             <?php require __DIR__ . '/includes/match_swap_partner_reveal.php'; ?>
-            <?php require __DIR__ . '/includes/match_swap_panel.php'; ?>
         </div>
         <?php endforeach; ?>
     <?php else: /* safety */ ?>

@@ -174,6 +174,20 @@ function match_request_swap_delete(int $requestId): void
     db()->prepare('DELETE FROM match_request_swap_entries WHERE match_request_id = ?')->execute([$requestId]);
 }
 
+/** Removes this user's declined and accepted sent rows. Pending requests and matches stay. */
+function match_request_clear_finished(int $requesterId): int
+{
+    if ($requesterId < 1) {
+        return 0;
+    }
+    $stmt = db()->prepare(
+        "DELETE FROM match_requests WHERE requester_id = ? AND status IN ('accepted', 'declined')"
+    );
+    $stmt->execute([$requesterId]);
+
+    return $stmt->rowCount();
+}
+
 function match_request_remove_pending(int $requesterId, int $targetId): bool
 {
     if ($requesterId < 1 || $targetId < 1) {
