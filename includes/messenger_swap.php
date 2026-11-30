@@ -215,7 +215,7 @@ function messenger_swap_match_user_ids(int $swapId): array
 }
 
 /**
- * Open the 24-hour window as soon as either member shares a username.
+ * Activate the share (no expiry, kept until unmatch) as soon as either member shares a username.
  * Sharing is one-way: the recipient can read it without sharing their own.
  * A share after the window closed reopens it — the caller first resets the swap
  * with messenger_swap_clear_if_closed() so stale usernames are not reused.

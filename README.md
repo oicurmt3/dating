@@ -1,6 +1,6 @@
 # Sandgroper Date
 
-A private, no-email dating web app for Western Australia. Members sign in with Google, Facebook, or a passkey (no password login). They browse a hard-rule-filtered Directory with preference tally chips, send match requests, and — when ready — share WhatsApp or Signal usernames one way (encrypted, 24-hour visibility, step-up–gated reveal) without needing the other person to share first.
+A private, no-email dating web app for Western Australia. Members sign in with Google, Facebook, or a passkey (no password login). They browse a hard-rule-filtered Directory with preference tally chips, send match requests, and — when ready — share WhatsApp or Signal usernames one way (encrypted, kept until unmatch, step-up–gated reveal) without needing the other person to share first.
 
 Production URL: `https://sandgroper.net/date/`
 
@@ -16,8 +16,8 @@ Source: [github.com/oicurmt3/dating](https://github.com/oicurmt3/dating) — dep
 - **Preference highlights** — green / blue / amber tally chips on cards; coloured Me-value chips when expanded
 - **Directory** — sort by Active (default), New, or Nearest; max distance 5–5000 km
 - **Expandable profile cards** — tap **Show details** / **Hide details** for traits
-- **Messenger usernames** — optional encrypted storage on Profile; one-way sharing with a 24h window; recent step-up (passkey or linked OAuth) required to reveal partner username
-- **Admin panel** — users, reports, profile catalog, **Hard rules**, JSON import/export per section or all admin data, SQL backups, demo/test seed
+- **Messenger usernames** — optional encrypted storage on Profile; one-way sharing, kept until unmatch; recent step-up (passkey or linked OAuth) required to reveal partner username
+- **Admin panel** — sortable users table (admin pinned first), "Act as" any non-admin member with one-click switch back, reports, profile catalog, **Hard rules**, JSON import/export per section or all admin data, SQL backups, demo/test seed
 
 ---
 
@@ -45,7 +45,7 @@ date/
 ├── auth/                      # OAuth start + callbacks (google, facebook)
 ├── totp_enroll.php            # Legacy one-time admin TOTP (pre–federated cutover)
 ├── swap.php                   # Redirect to matches (legacy URL)
-├── reveal_username.php        # TOTP-gated reveal API
+├── reveal_username.php        # Step-up–gated reveal API
 ├── member_profile_expand.php  # Profile trait HTML fragment
 ├── directory.php              # Browse matches
 ├── profile.php                # Edit profile + messenger usernames + authenticator
@@ -95,7 +95,7 @@ cp includes/config.local.php.example includes/config.local.php
 Edit `includes/config.local.php`:
 
 - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`
-- `HANDOFF_ENCRYPTION_KEY` — encrypts TOTP secrets, swap payloads, and profile messenger handles
+- `HANDOFF_KEY_FILE` — path to a file **outside the web root** (e.g. `/home/USER/private/handoff.key`, folder 0700, file 0600) holding the base64 32-byte key that encrypts TOTP secrets, swap payloads, and profile messenger handles. `HANDOFF_ENCRYPTION_KEY` (inline) still works as a fallback; `SANDGROPER_HANDOFF_KEY` env var takes priority. For rotation, keep old keys in `HANDOFF_KEY_PREVIOUS_FILE` (one per line)
 - `RECOVERY_HMAC_SECRET` — activity banner cookie signing
 - `SETUP_TOKEN` — for one-time first admin at `setup.php?token=...`
 - `DEEPSEEK_API_KEY` (optional) — AI text for Profile fields suggestions; toggle on Admin dashboard
@@ -143,7 +143,7 @@ Guest footer links (`includes/layout.php`): **Why us** · **FAQ** · **Terms** �
 */10 * * * * php /home/USER/public_html/date/tools/maintenance.php
 ```
 
-Purges expired swaps and old rate-limit rows.
+Purges stale pending swaps and old rate-limit rows. Active shares do not expire; they are deleted on unmatch.
 
 ### Test users
 
@@ -156,7 +156,7 @@ Seeded test accounts use password `TestProfile2026!` and shared TOTP secret `JBS
 **Data at rest**
 
 - Passwords: bcrypt/Argon2 hashes (`password_hash`), never reversible
-- TOTP secrets + WhatsApp/Signal usernames: AES-256-GCM (`HANDOFF_ENCRYPTION_KEY`)
+- TOTP secrets + WhatsApp/Signal usernames: AES-256-GCM, each value bound to its row (swap + user, request, profile, or TOTP user) so ciphertext cannot be moved between rows; key loaded from `HANDOFF_KEY_FILE` outside the web root. Older unbound rows still decrypt and become bound when re-saved
 - Rate-limit keys (IPs): SHA-256 hashed
 - Profile traits and match prefs are catalog slugs stored plain — required for matching/scoring; no real names, emails, or phone numbers exist anywhere
 - Suburb-level location only (public suburb centroids, not GPS)

@@ -17,6 +17,8 @@
 - **First admin**: `setup.php?token=…` — username + age, then Google/Facebook/passkey (`includes/setup_admin.php`).
 - **Admin locked out (password-only admin, identities never linked)**: `admin_link_recovery.php?token=…` (web) or `tools/transfer_login_to_admin.php` (CLI). Logic in `includes/admin_link_recovery.php`. Remove the web file after recovery.
 - **Promote member to admin and retire old admin**: `promote_admin.php?token=…` or `tools/promote_admin_and_retire.php`. Logic in `includes/promote_admin.php`. Remove the web file after use.
+- **Admin "Act as"**: `admin/user.php` → `impersonate.php` (`impersonation_start()` / `impersonation_stop()` in `includes/auth.php`); non-admin members only; banner in `includes/layout.php` switches back. Session keys `impersonator_id`, `impersonator_session_version`.
+- **Admin users table**: `admin/users.php` — sortable columns (`sort`, `dir`), Gender column, admin rows always first (`u.is_admin DESC`).
 - **Member fresh start**: `php tools/wipe_non_admin_users.php` or `migration_wipe_non_admin_users.sql` (keeps `is_admin = 1`).
 - **Sensitive actions** (with identities table): username reveal and account delete require recent step-up (passkey or linked OAuth), not TOTP. `recover.php` redirects when identities are enabled.
 
@@ -24,7 +26,7 @@
 
 - **Profile storage** (optional): `profile.php` / `profile_setup.php` — WhatsApp + Signal fields via `includes/messenger_profile_fields.php`, saved by `user_messenger_save_from_post()` into encrypted `user_messenger_handles`. **Table required** — run `migration_user_messenger_handles.sql` or `php tools/run_messenger_migration.php`.
 - **Validation**: no phones/emails; WhatsApp lowercase `name.smith`; Signal `nickname.01`; Signal share links `https://signal.me/#eu/…` (regex must not use `#` as delimiter — see `messenger_share_link_valid()` in `includes/functions.php`).
-- **Share flow** (user-facing wording is "share" / "reveal"; code, tables and config keep the legacy `swap` name): `matches.php` (Matches tab) — inline panel per match: either member shares a username → 24h `visible_until` → the other reveals it without sharing back; pre-fills from profile if stored. A share after the window closed clears the stale entries and starts a fresh 24h window (`messenger_swap_clear_if_closed()`). Unmatch (either side) deletes the swap and its entries immediately via `match_unmatch_execute()`; nothing is retained after unmatch. `swap.php` redirects here for old links.
+- **Share flow** (user-facing wording is "share" / "reveal"; code, tables and config keep the legacy `swap` name): `matches.php` (Matches tab) — inline panel per match: either member shares a username → swap becomes `active` with `visible_until = NULL` (no expiry) → the other reveals it without sharing back; pre-fills from profile if stored. Legacy timed rows still expire via `messenger_swap_clear_if_closed()`; run `migration_swap_persist_until_unmatch.sql` once to clear their expiry. Unmatch (either side) deletes the swap and its entries immediately via `match_unmatch_execute()`; nothing is retained after unmatch. The Matches tab and Sent tab each use one profile picker (`includes/match_swap_panel.php`); the share form sits inside the selected match card (`includes/match_swap_exchange.php`). Sent tab "Clear list" (`match_request_clear_finished()`) deletes only accepted/declined requests. `swap.php` redirects here for old links.
 - **Reveal**: `reveal_username.php` — POST JSON; step-up or legacy TOTP via `includes/messenger_swap.php`.
 - Tables: `messenger_swaps`, `messenger_swap_entries`, `user_messenger_handles`. Dual-app swap per user: run `migration_messenger_swap_dual_platform.sql` (PK includes `platform`).
 - Removed: preset messages, meetups, handoffs, `messages.php`, `meetup.php`.
@@ -57,7 +59,7 @@
 
 1. Backup
 2. `tools/wipe_non_admin_users.php` (optional fresh start)
-3. Migrations (skip applied): `migration_user_totp.sql`, `migration_login_totp_optional.sql`, `migration_profile_score_age_component.sql`, `migration_profile_hard_rules_defaults.sql`, `migration_hard_rules_age_range.sql` (existing installs), `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, `migration_messenger_swap.sql`, `migration_user_messenger_handles.sql`, `migration_match_request_swap.sql`, `migration_match_unmatch_retention.sql`, `migration_swap_history_and_reports.sql`, `migration_swap_viewer_reveals.sql`, `migration_profile_match_prefer_not.sql`, `migration_ai_settings.sql`, plus any older profile migrations
+3. Migrations (skip applied): `migration_user_totp.sql`, `migration_login_totp_optional.sql`, `migration_profile_score_age_component.sql`, `migration_profile_hard_rules_defaults.sql`, `migration_hard_rules_age_range.sql` (existing installs), `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, `migration_messenger_swap.sql`, `migration_user_messenger_handles.sql`, `migration_match_request_swap.sql`, `migration_match_unmatch_retention.sql`, `migration_swap_history_and_reports.sql`, `migration_swap_viewer_reveals.sql`, `migration_profile_match_prefer_not.sql`, `migration_ai_settings.sql`, `migration_swap_persist_until_unmatch.sql`, plus any older profile migrations
 4. Upload code; bump `ASSET_VERSION` when CSS/JS change
 5. Admin TOTP enroll if needed
 6. `migration_drop_recovery_words.sql`
@@ -92,17 +94,17 @@
 
 ## Constants (`includes/config.php`)
 
-- `SWAP_VISIBLE_HOURS` (24), `SWAP_STALE_HOURS` (48)
+- `SWAP_STALE_HOURS` (48) — pending swaps only. `SWAP_VISIBLE_HOURS` (24) is legacy and no longer applied to new shares
 - `TOTP_WINDOW_STEPS`, `TOTP_RATE_LIMIT`, `TOTP_REVEAL_SESSION_SEC`
 - `PREF_DISTANCE_MIN_KM` (5), `PREF_DISTANCE_MAX_KM` (5000)
 - `ADMIN_IMPORT_RATE_LIMIT` (10/hour), `ADMIN_IMPORT_MAX_BYTES` (8 MB)
 - `ADMIN_FIELD_AI_RATE_LIMIT` (20/hour) for field matching suggestions
-- `HANDOFF_ENCRYPTION_KEY` in config.local — AES-256-GCM for TOTP secrets, swap payloads, and profile messenger handles
+- `HANDOFF_KEY_FILE` in config.local — path to the AES-256-GCM key file outside the web root (live: `/home/perthrel/private/handoff.key`). Fallbacks: env `SANDGROPER_HANDOFF_KEY`, inline `HANDOFF_ENCRYPTION_KEY`. Rotation: `HANDOFF_KEY_PREVIOUS_FILE` / `HANDOFF_ENCRYPTION_KEY_PREVIOUS`
 
 ## Data security model
 
 - **Hashed (irreversible):** passwords (`password_hash`), rate-limit keys/IPs (SHA-256).
-- **AES-256-GCM encrypted** (`HANDOFF_ENCRYPTION_KEY` in `config.local.php`): TOTP secrets (`user_totp`), messenger usernames (`user_messenger_handles`, `messenger_swap_entries`).
+- **AES-256-GCM encrypted** (key from `HANDOFF_KEY_FILE`, outside the web root): TOTP secrets (`user_totp`), messenger usernames (`user_messenger_handles`, `messenger_swap_entries`, `match_request_swap_entries`). Each value is bound via AAD to its row (`handoff_aad_swap/request/profile/totp` in `includes/functions.php`); decrypt tries every ring key, then empty AAD for legacy rows. Do not change the AAD strings or existing rows become unreadable.
 - **Intentionally plain:** profile catalog slugs (`user_profile_values`), match prefs, suburb/lat-lng (public suburb centroids, not GPS), usernames. These must stay plain — Directory SQL filters and PHP matching compare them directly, and the slugs come from a public catalog so encrypting them adds no real secrecy. There are no real names, emails, or phone numbers anywhere in the DB.
 - **File-level protection:** `.htaccess` denies `backups/`, `logs/`, `data/`, `includes/`, `tools/`, all `.sql`/`.log`/`.bak`/`.md` files, and dotfiles; HSTS is set. `db_write_backup_file()` / `db_try_mysqldump()` and the error logger drop a `Require all denied` `.htaccess` into their folders. Never leave real DB dumps in the webroot — keep them in `backups/` locally and off the live server.
 

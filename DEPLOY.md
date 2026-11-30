@@ -78,6 +78,7 @@ php -r "echo 'HMAC_SECRET=' . bin2hex(random_bytes(32)) . PHP_EOL;"
 php -r "echo 'SETUP_TOKEN=' . bin2hex(random_bytes(32)) . PHP_EOL;"
 ```
 
+3a. Preferred: save the `HANDOFF_KEY` value (without the `HANDOFF_KEY=` prefix) in a file **outside the web root**, e.g. `/home/USER/private/handoff.key` (folder 0700, file 0600), and set `define('HANDOFF_KEY_FILE', '/home/USER/private/handoff.key');` in `config.local.php`. An inline `HANDOFF_ENCRYPTION_KEY` still works but keeps the key inside the site folder. Never change the key without keeping the old one in `HANDOFF_KEY_PREVIOUS_FILE`, or stored usernames become unreadable.
 4. Set `SETUP_TOKEN` in `config.local.php` (see example file).
 5. Set **`SITE_BASE_URL`** and OAuth keys (required for login).
 6. Never commit `config.local.php`.
@@ -92,7 +93,7 @@ Add a cPanel cron job (recommended every 10 minutes):
 php /home/USER/public_html/date/tools/maintenance.php
 ```
 
-Purges expired messenger swaps and expired rate-limit rows.
+Purges stale pending messenger swaps and expired rate-limit rows. Active shares do not expire.
 
 ## 3. Upload
 
@@ -132,7 +133,8 @@ There is no password or authenticator-app step for new installs.
 - [ ] Send / accept match request
 - [ ] Share: either member shares a username → other member reveals it without sharing back
 - [ ] Step-up → reveal partner username
-- [ ] Verify shared usernames are purged after 24h (or run maintenance)
+- [ ] Shared usernames stay visible until unmatch; unmatch removes them
+- [ ] Existing installs: run `migration_swap_persist_until_unmatch.sql` once
 - [ ] Delete account (requires step-up)
 - [ ] Admin panel, backup
 - [ ] `php tools/wipe_non_admin_users.php` on staging only (optional)
