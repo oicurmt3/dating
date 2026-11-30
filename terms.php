@@ -34,7 +34,7 @@ ob_start();
         <li>Be respectful. No harassment, threats, hate speech, scams, or illegal activity.</li>
         <li>Do not post or share phone numbers, email addresses, or other contact details in profile fields meant for traits or preferences.</li>
         <li>Messenger usernames (WhatsApp / Signal) are shared only through the username sharing described in the <a href="<?= e(APP_PATH) ?>/faq.php">FAQ</a>.</li>
-        <li>Dating-site profile links and usernames must be your own. Do not add another person&apos;s profile, photos, or details, and follow the rules of the other site. We do not verify these profiles and are not responsible for other sites or their content.</li>
+        <li>Dating-site profile links must be to your own profile. Do not link to another person&apos;s profile, photos, or details, and follow the rules of the other site. We do not verify these profiles and are not responsible for other sites or their content.</li>
     </ul>
 
     <h2>Matching and username sharing</h2>

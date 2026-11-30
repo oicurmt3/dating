@@ -2,18 +2,17 @@
 declare(strict_types=1);
 
 /**
- * Dating-site profile links and usernames.
+ * Dating-site profile links.
  *
- * Admins manage the allowed sites (table dating_sites). Members tick a site and add a
- * profile link (https on an allowed host) and/or a username. Values are encrypted per
- * member and site (handoff_aad_dating) and are only shown to accepted matches.
+ * Admins manage the allowed sites (table dating_sites). Members tick a site and add their
+ * profile link (https on an allowed host). Links are encrypted per member and site
+ * (handoff_aad_dating) and shown as site-name pills on the member's profile.
  */
 
 const DATING_SITE_SLUG_PATTERN = '/^[a-z0-9_]{2,32}$/';
 const DATING_SITE_MAX_HOSTS = 8;
 const DATING_URL_MAX_LEN = 300;
 const DATING_URL_MAX_PATH_LEN = 200;
-const DATING_USERNAME_MAX_LEN = 40;
 
 function dating_sites_table_ready(): bool
 {
@@ -28,7 +27,7 @@ function dating_sites_all(bool $enabledOnly = false): array
     if (!dating_sites_table_ready()) {
         return [];
     }
-    $sql = 'SELECT slug, label, hosts, supports_url, supports_username, enabled, sort_order FROM dating_sites';
+    $sql = 'SELECT slug, label, hosts, enabled, sort_order FROM dating_sites';
     if ($enabledOnly) {
         $sql .= ' WHERE enabled = 1';
     }
@@ -42,7 +41,7 @@ function dating_site_find(string $slug): ?array
     if (!dating_sites_table_ready() || !preg_match(DATING_SITE_SLUG_PATTERN, $slug)) {
         return null;
     }
-    $stmt = db()->prepare('SELECT * FROM dating_sites WHERE slug = ? LIMIT 1');
+    $stmt = db()->prepare('SELECT slug, label, hosts, enabled, sort_order FROM dating_sites WHERE slug = ? LIMIT 1');
     $stmt->execute([$slug]);
     $row = $stmt->fetch();
     return $row ?: null;
@@ -108,26 +107,11 @@ function dating_site_normalise_url(string $raw, array $allowedHosts): ?string
     return 'https://' . $host . $path;
 }
 
-function dating_site_username_normalise(string $raw): ?string
-{
-    $username = trim($raw);
-    if (str_starts_with($username, '@')) {
-        $username = substr($username, 1);
-    }
-    if ($username === '' || mb_strlen($username) > DATING_USERNAME_MAX_LEN) {
-        return null;
-    }
-    if (!preg_match('/^[\p{L}\p{N}._\-]+$/u', $username)) {
-        return null;
-    }
-    return $username;
-}
-
 /**
  * Validates the Profile form. Only sites that are currently enabled are read or changed;
  * stored entries for disabled sites are left alone.
  *
- * @return array{ok: bool, errors: list<string>, rows: array<string, array{url: ?string, username: ?string}>, remove: list<string>, submitted: bool}
+ * @return array{ok: bool, errors: list<string>, rows: array<string, string>, remove: list<string>, submitted: bool}
  */
 function dating_sites_validate_from_post(array $post): array
 {
@@ -148,34 +132,17 @@ function dating_sites_validate_from_post(array $post): array
         }
 
         $allowedHosts = dating_site_host_list((string) $site['hosts']);
-        $url = null;
-        $username = null;
-        $siteOk = true;
-
         $rawUrl = trim((string) ($entry['url'] ?? ''));
-        if ((int) $site['supports_url'] === 1 && $rawUrl !== '') {
-            $url = dating_site_normalise_url($rawUrl, $allowedHosts);
-            if ($url === null) {
-                $siteOk = false;
-                $result['errors'][] = $label . ': paste the full https:// profile link. It must be on ' . implode(' or ', $allowedHosts) . '.';
-            }
+        if ($rawUrl === '') {
+            $result['errors'][] = $label . ': add your profile link, or untick ' . $label . '.';
+            continue;
         }
-
-        $rawUsername = trim((string) ($entry['username'] ?? ''));
-        if ((int) $site['supports_username'] === 1 && $rawUsername !== '') {
-            $username = dating_site_username_normalise($rawUsername);
-            if ($username === null) {
-                $siteOk = false;
-                $result['errors'][] = $label . ': username can use letters, numbers, dots, underscores and hyphens (max ' . DATING_USERNAME_MAX_LEN . ').';
-            }
+        $url = dating_site_normalise_url($rawUrl, $allowedHosts);
+        if ($url === null) {
+            $result['errors'][] = $label . ': paste the full https:// profile link. It must be on ' . implode(' or ', $allowedHosts) . '.';
+            continue;
         }
-
-        if ($siteOk && $url === null && $username === null) {
-            $siteOk = false;
-            $result['errors'][] = $label . ': add a profile link or a username, or untick ' . $label . '.';
-        }
-
-        $result['rows'][$slug] = ['url' => $url, 'username' => $username];
+        $result['rows'][$slug] = $url;
     }
 
     $result['ok'] = $result['errors'] === [];
@@ -204,13 +171,8 @@ function dating_sites_save_from_post(int $userId, array $post): array
         $pdo->prepare('DELETE FROM user_dating_profiles WHERE user_id = ? AND site_slug = ?')
             ->execute([$userId, $slug]);
     }
-    foreach ($validation['rows'] as $slug => $row) {
-        if ($row['url'] === null && $row['username'] === null) {
-            $pdo->prepare('DELETE FROM user_dating_profiles WHERE user_id = ? AND site_slug = ?')
-                ->execute([$userId, $slug]);
-            continue;
-        }
-        $payload = handoff_payload_encode((string) ($row['username'] ?? ''), $row['url']);
+    foreach ($validation['rows'] as $slug => $url) {
+        $payload = handoff_payload_encode('', $url);
         $enc = encrypt_handoff($payload, handoff_aad_dating($userId, $slug));
         $pdo->prepare(
             'INSERT INTO user_dating_profiles (user_id, site_slug, value_encrypted, value_iv, value_tag)
@@ -224,9 +186,10 @@ function dating_sites_save_from_post(int $userId, array $post): array
 }
 
 /**
- * Decrypts every stored site entry for a member, including sites that are now disabled.
+ * Decrypts every stored profile link for a member, including sites that are now disabled.
+ * Entries without a link (e.g. old username-only rows) are skipped.
  *
- * @return array<string, array{url: string, username: string}>
+ * @return array<string, string> site slug => stored URL
  */
 function dating_sites_load_for_user(int $userId): array
 {
@@ -243,26 +206,26 @@ function dating_sites_load_for_user(int $userId): array
             continue;
         }
         $decoded = handoff_payload_decode($plain);
-        $out[$slug] = [
-            'url' => (string) ($decoded['link'] ?? ''),
-            'username' => (string) ($decoded['username'] ?? ''),
-        ];
+        $url = (string) ($decoded['link'] ?? '');
+        if ($url !== '') {
+            $out[$slug] = $url;
+        }
     }
     return $out;
 }
 
 /**
- * What an accepted match may see: enabled sites only, URLs re-checked against the current
- * allowlist (so a host removed by an admin is hidden), and capabilities respected.
+ * Pills to show on a member's profile: enabled sites only, with each URL re-checked against the
+ * current allowlist (so a host removed by an admin is hidden).
  *
- * @return list<array{label: string, url: ?string, username: ?string}>
+ * @return list<array{label: string, url: string}>
  */
-function dating_sites_visible_for_partner(int $partnerId): array
+function dating_sites_links_for_user(int $userId): array
 {
-    if ($partnerId < 1 || !dating_sites_table_ready()) {
+    if ($userId < 1 || !dating_sites_table_ready()) {
         return [];
     }
-    $stored = dating_sites_load_for_user($partnerId);
+    $stored = dating_sites_load_for_user($userId);
     if ($stored === []) {
         return [];
     }
@@ -272,19 +235,11 @@ function dating_sites_visible_for_partner(int $partnerId): array
         if (!isset($stored[$slug])) {
             continue;
         }
-        $allowedHosts = dating_site_host_list((string) $site['hosts']);
-        $url = null;
-        if ((int) $site['supports_url'] === 1 && $stored[$slug]['url'] !== '') {
-            $url = dating_site_normalise_url($stored[$slug]['url'], $allowedHosts);
-        }
-        $username = null;
-        if ((int) $site['supports_username'] === 1 && $stored[$slug]['username'] !== '') {
-            $username = $stored[$slug]['username'];
-        }
-        if ($url === null && $username === null) {
+        $url = dating_site_normalise_url($stored[$slug], dating_site_host_list((string) $site['hosts']));
+        if ($url === null) {
             continue;
         }
-        $out[] = ['label' => (string) $site['label'], 'url' => $url, 'username' => $username];
+        $out[] = ['label' => (string) $site['label'], 'url' => $url];
     }
     return $out;
 }
@@ -307,8 +262,6 @@ function dating_site_admin_save(string $mode, array $post): array
     $errors = [];
     $slug = strtolower(trim((string) ($post['slug'] ?? '')));
     $label = trim((string) ($post['label'] ?? ''));
-    $supportsUrl = !empty($post['supports_url']) ? 1 : 0;
-    $supportsUsername = !empty($post['supports_username']) ? 1 : 0;
     $enabled = !empty($post['enabled']) ? 1 : 0;
     $sortOrder = max(0, min(9999, (int) ($post['sort_order'] ?? 0)));
 
@@ -324,9 +277,6 @@ function dating_site_admin_save(string $mode, array $post): array
 
     if ($label === '' || mb_strlen($label) > 80) {
         $errors[] = 'Name is required (max 80 characters).';
-    }
-    if ($supportsUrl === 0 && $supportsUsername === 0) {
-        $errors[] = 'Allow a profile link, a username, or both.';
     }
 
     $hosts = [];
@@ -361,14 +311,12 @@ function dating_site_admin_save(string $mode, array $post): array
     $pdo = db();
     if ($mode === 'create') {
         $pdo->prepare(
-            'INSERT INTO dating_sites (slug, label, hosts, supports_url, supports_username, enabled, sort_order)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
-        )->execute([$slug, $label, $hostsText, $supportsUrl, $supportsUsername, $enabled, $sortOrder]);
+            'INSERT INTO dating_sites (slug, label, hosts, enabled, sort_order) VALUES (?, ?, ?, ?, ?)'
+        )->execute([$slug, $label, $hostsText, $enabled, $sortOrder]);
     } else {
         $pdo->prepare(
-            'UPDATE dating_sites SET label = ?, hosts = ?, supports_url = ?, supports_username = ?, enabled = ?, sort_order = ?
-             WHERE slug = ?'
-        )->execute([$label, $hostsText, $supportsUrl, $supportsUsername, $enabled, $sortOrder, $slug]);
+            'UPDATE dating_sites SET label = ?, hosts = ?, enabled = ?, sort_order = ? WHERE slug = ?'
+        )->execute([$label, $hostsText, $enabled, $sortOrder, $slug]);
     }
     return ['ok' => true, 'errors' => []];
 }

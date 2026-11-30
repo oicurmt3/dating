@@ -60,8 +60,8 @@ ob_start();
     <h1>Dating sites</h1>
     <?php require __DIR__ . '/_nav.php'; ?>
     <p class="card-intro muted">
-        Sites members can link or name on their profile. Only the hostnames listed here are accepted, and a
-        link must use https. Disable a site to hide it from new entries and from matches (member data is kept).
+        Sites members can link to from their profile. Only the hostnames listed here are accepted, and a
+        link must use https. Disable a site to hide it from new entries and from profiles (member data is kept).
         Changing hostnames hides links that no longer match.
     </p>
 
@@ -75,8 +75,6 @@ ob_start();
                 <th>Name</th>
                 <th>Key</th>
                 <th>Hostnames</th>
-                <th>Link</th>
-                <th>Username</th>
                 <th>Enabled</th>
                 <th>Members</th>
                 <th>Actions</th>
@@ -90,15 +88,13 @@ ob_start();
                 <td><?= e((string) $site['label']) ?></td>
                 <td><code><?= e($slug) ?></code></td>
                 <td><?= e(implode(', ', dating_site_host_list((string) $site['hosts']))) ?></td>
-                <td><?= (int) $site['supports_url'] === 1 ? 'Yes' : 'No' ?></td>
-                <td><?= (int) $site['supports_username'] === 1 ? 'Yes' : 'No' ?></td>
                 <td><?= (int) $site['enabled'] === 1 ? 'Yes' : '<span class="muted">No</span>' ?></td>
                 <td><?= (int) ($memberCounts[$slug] ?? 0) ?></td>
                 <td><a href="<?= e(APP_PATH) ?>/admin/dating_sites.php?edit=<?= urlencode($slug) ?>#dating-site-form">Edit</a></td>
             </tr>
         <?php endforeach; ?>
         <?php if ($sites === []): ?>
-            <tr><td colspan="8" class="muted">No dating sites yet.</td></tr>
+            <tr><td colspan="6" class="muted">No dating sites yet.</td></tr>
         <?php endif; ?>
         </tbody>
     </table>
@@ -156,8 +152,6 @@ function render_dating_site_admin_fields(?array $site): void
 {
     $label = (string) ($site['label'] ?? '');
     $hosts = $site !== null ? implode("\n", dating_site_host_list((string) $site['hosts'])) : '';
-    $supportsUrl = $site === null || (int) $site['supports_url'] === 1;
-    $supportsUsername = $site === null || (int) $site['supports_username'] === 1;
     $enabled = $site === null || (int) $site['enabled'] === 1;
     $sortOrder = (int) ($site['sort_order'] ?? 0);
     ?>
@@ -169,10 +163,6 @@ function render_dating_site_admin_fields(?array $site): void
         <label for="site-hosts">Hostnames</label>
         <textarea id="site-hosts" name="hosts" rows="4" required><?= e($hosts) ?></textarea>
         <p class="muted">One per line, bare hostnames only, e.g. <code>bumble.com</code> and <code>www.bumble.com</code>. Up to <?= (int) DATING_SITE_MAX_HOSTS ?>.</p>
-    </div>
-    <div class="form-group">
-        <label><input type="checkbox" name="supports_url" value="1"<?= $supportsUrl ? ' checked' : '' ?>> Members can add a profile link</label>
-        <label><input type="checkbox" name="supports_username" value="1"<?= $supportsUsername ? ' checked' : '' ?>> Members can add a username</label>
     </div>
     <div class="form-group">
         <label><input type="checkbox" name="enabled" value="1"<?= $enabled ? ' checked' : '' ?>> Enabled</label>

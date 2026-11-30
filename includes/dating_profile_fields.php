@@ -2,10 +2,10 @@
 declare(strict_types=1);
 
 /**
- * Profile form section and match-card display for dating-site links and usernames.
+ * Profile form section and profile pills for dating-site links.
  */
 
-/** @param array<string, array{url: string, username: string}> $saved */
+/** @param array<string, string> $saved site slug => profile URL */
 function render_dating_profile_fields(array $saved): void
 {
     $sites = dating_sites_all(true);
@@ -20,16 +20,15 @@ function render_dating_profile_fields(array $saved): void
         <?php else: ?>
         <input type="hidden" name="dating_form" value="1">
         <p class="muted">
-            Tick each dating site you use and add your profile link and/or username. Accepted matches can open
-            these to check your photos before you share usernames. Links and usernames are stored encrypted and
-            are only shown to accepted matches. Only add profiles you are happy for matches to see.
+            Tick each dating site you use and add your profile link. It appears on your profile as a button other
+            members can tap to see your photos on that site. Links are stored encrypted. Only add profiles you
+            are happy for other members to see.
         </p>
         <?php foreach ($sites as $site):
             $slug = (string) $site['slug'];
             $label = (string) $site['label'];
             $on = isset($saved[$slug]);
-            $url = (string) ($saved[$slug]['url'] ?? '');
-            $username = (string) ($saved[$slug]['username'] ?? '');
+            $url = (string) ($saved[$slug] ?? '');
             $hosts = dating_site_host_list((string) $site['hosts']);
             $placeholder = $hosts !== [] ? 'https://' . $hosts[0] . '/…' : 'https://…';
         ?>
@@ -39,7 +38,6 @@ function render_dating_profile_fields(array $saved): void
                 <span><?= e($label) ?></span>
             </label>
             <div class="dating-site-fields"<?= $on ? '' : ' hidden' ?>>
-                <?php if ((int) $site['supports_url'] === 1): ?>
                 <div class="form-group">
                     <label for="dating-<?= e($slug) ?>-url"><?= e($label) ?> profile link</label>
                     <input type="text"
@@ -52,19 +50,6 @@ function render_dating_profile_fields(array $saved): void
                            inputmode="url"
                            placeholder="<?= e($placeholder) ?>">
                 </div>
-                <?php endif; ?>
-                <?php if ((int) $site['supports_username'] === 1): ?>
-                <div class="form-group">
-                    <label for="dating-<?= e($slug) ?>-username"><?= e($label) ?> username</label>
-                    <input type="text"
-                           id="dating-<?= e($slug) ?>-username"
-                           name="dating[<?= e($slug) ?>][username]"
-                           value="<?= e($username) ?>"
-                           maxlength="<?= (int) DATING_USERNAME_MAX_LEN ?>"
-                           autocomplete="off"
-                           spellcheck="false">
-                </div>
-                <?php endif; ?>
             </div>
         </div>
         <?php endforeach; ?>
@@ -74,39 +59,23 @@ function render_dating_profile_fields(array $saved): void
 }
 
 /**
- * Shown on a matched card for accepted matches only. Values are self-declared by the partner
- * and are not verified by Sandgroper Date.
+ * Site-name pills on a member's profile. Each pill opens that member's profile on the other
+ * site in a new window and goes nowhere else. Links are self-declared and not verified.
  */
-function render_match_partner_dating_links(int $partnerId): void
+function render_dating_profile_pills(int $userId): int
 {
-    $rows = dating_sites_visible_for_partner($partnerId);
-    if ($rows === []) {
-        return;
+    $links = dating_sites_links_for_user($userId);
+    if ($links === []) {
+        return 0;
     }
     ?>
-    <div class="dating-partner-links">
-        <h4 class="dating-partner-links__title">Their dating profiles</h4>
-        <p class="muted dating-partner-links__hint">
-            Added by this member. Sandgroper Date has not verified these profiles. Open a profile to check
-            photos, then come back here to share usernames.
-        </p>
-        <ul class="dating-partner-links__list">
-            <?php foreach ($rows as $row): ?>
-            <li>
-                <span class="badge"><?= e($row['label']) ?></span>
-                <?php if ($row['url'] !== null): ?>
-                <a class="btn btn-secondary btn-sm" href="<?= e($row['url']) ?>" target="_blank" rel="noopener noreferrer">Open profile</a>
-                <?php endif; ?>
-                <?php if ($row['username'] !== null): ?>
-                <span class="dating-partner-links__user"><?= e($row['username']) ?></span>
-                <button type="button" class="copy-pill" data-copy-text="<?= e($row['username']) ?>"
-                    aria-label="Copy <?= e($row['label']) ?> username" title="Copy username">
-                    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-                </button>
-                <?php endif; ?>
-            </li>
-            <?php endforeach; ?>
-        </ul>
+    <div class="dating-pills" role="group" aria-label="Also on other dating sites">
+        <span class="dating-pills__label muted">Also on</span>
+        <?php foreach ($links as $link): ?>
+        <a class="dating-pill" href="<?= e($link['url']) ?>" target="_blank" rel="noopener noreferrer"
+           title="Open on <?= e($link['label']) ?> (new window, not verified by Sandgroper Date)"><?= e($link['label']) ?></a>
+        <?php endforeach; ?>
     </div>
     <?php
+    return count($links);
 }

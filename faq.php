@@ -114,12 +114,12 @@ ob_start();
 
     <div class="faq-section">
         <h2>Dating-site profile links</h2>
-        <p>If you also use other dating sites, you can add your profile link and/or username for each one under <strong>Profile → Dating profiles</strong>. Tick a site, then enter its profile link, its username, or both. The site list is managed by the administrator, and a link must be an <code>https://</code> address on that site.</p>
+        <p>If you also use other dating sites, you can add your profile link for each one under <strong>Profile → Dating profiles</strong>. Tick a site and paste your profile link. The site list is managed by the administrator, and a link must be an <code>https://</code> address on that site.</p>
         <ul>
-            <li><strong>Who sees them</strong> — only members you have matched with. They appear on your match card as <strong>Their dating profiles</strong>, so a match can open your profile on that site to see your photos, then come back here to share messenger usernames.</li>
+            <li><strong>How it looks</strong> — each site appears as a button on your profile (under <strong>Show details</strong>, and on your match card). Tapping a button opens your profile on that site in a new window so people can see your photos, then they can come back here to share messenger usernames.</li>
+            <li><strong>Who sees them</strong> — other members who can view your profile. Only add profiles you are happy for them to see.</li>
             <li><strong>Not verified</strong> — we do not check that a profile belongs to the person who added it. Treat it as a hint, not proof.</li>
-            <li><strong>Private</strong> — links and usernames are stored encrypted, stop being shown as soon as you unmatch, and are deleted if you delete your account. Photos stay on the other site; we never store or copy them.</li>
-            <li><strong>Opens in a new window</strong> — the other site is not part of Sandgroper Date and has its own rules. Only add profiles you are happy for your matches to see.</li>
+            <li><strong>Private storage</strong> — links are stored encrypted and deleted if you delete your account. You can remove a link any time by unticking the site and saving. Photos stay on the other site; we never store or copy them.</li>
         </ul>
     </div>
 
