@@ -31,6 +31,17 @@
 - Tables: `messenger_swaps`, `messenger_swap_entries`, `user_messenger_handles`. Dual-app swap per user: run `migration_messenger_swap_dual_platform.sql` (PK includes `platform`).
 - Removed: preset messages, meetups, handoffs, `messages.php`, `meetup.php`.
 
+## Dating-site profiles
+
+- **Purpose**: members add a link and/or username for other dating sites so accepted matches can open them (new window) to see photos, then return to share messenger usernames. The app never fetches or stores photos.
+- **Tables** (`migration_dating_sites.sql`, also in `schema.sql`): `dating_sites` (slug, label, `hosts` newline-separated, `supports_url`, `supports_username`, `enabled`, `sort_order`) and `user_dating_profiles` (encrypted payload per user + `site_slug`; FK to `dating_sites` is `ON DELETE RESTRICT`).
+- **Code**: `includes/dating_sites.php` (allowlist, validation, save/load, admin save/delete), `includes/dating_profile_fields.php` (Profile section `render_dating_profile_fields()` and match-card `render_match_partner_dating_links()`), `admin/dating_sites.php`. Saved through `profile_save_full()`; the Profile form posts `dating_form=1`, and saves are skipped when it is absent (e.g. setup wizard).
+- **Validation**: https only; exact host match against that site's hostnames; no user/pass, port or IP; URL rebuilt from scheme + host + path (query and fragment dropped, path max 200); usernames `[\p{L}\p{N}._-]` max 40 with a leading `@` stripped. Links are re-checked on display, so removing a host hides existing links.
+- **Visibility**: only accepted matches (rows in `matches`); gone on unmatch. No step-up. Labelled as not verified.
+- **Admin**: Admin → Dating sites. Disabling hides a site everywhere but keeps member data. A site can only be deleted when no member has data for it. Seed hostnames (bare + `www.`) were not verified; check them.
+- **Encryption**: `handoff_aad_dating($userId, $slug)`. Do not change the AAD string.
+- **Not built**: ownership verification (bio code), admin export/import of the site list, rate limit on Profile saves.
+
 ## Directory profiles
 
 - Cards show **Show details** / **Hide details** (not auto trait teaser). Expand loads traits via `member_profile_expand.php` — plain list, **no signal dots**.
@@ -59,7 +70,7 @@
 
 1. Backup
 2. `tools/wipe_non_admin_users.php` (optional fresh start)
-3. Migrations (skip applied): `migration_user_totp.sql`, `migration_login_totp_optional.sql`, `migration_profile_score_age_component.sql`, `migration_profile_hard_rules_defaults.sql`, `migration_hard_rules_age_range.sql` (existing installs), `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, `migration_messenger_swap.sql`, `migration_user_messenger_handles.sql`, `migration_match_request_swap.sql`, `migration_match_unmatch_retention.sql`, `migration_swap_history_and_reports.sql`, `migration_swap_viewer_reveals.sql`, `migration_profile_match_prefer_not.sql`, `migration_ai_settings.sql`, `migration_swap_persist_until_unmatch.sql`, plus any older profile migrations
+3. Migrations (skip applied): `migration_user_totp.sql`, `migration_login_totp_optional.sql`, `migration_profile_score_age_component.sql`, `migration_profile_hard_rules_defaults.sql`, `migration_hard_rules_age_range.sql` (existing installs), `migration_profile_matching_enabled.sql`, `migration_profile_matching_rules.sql`, `migration_messenger_swap.sql`, `migration_user_messenger_handles.sql`, `migration_match_request_swap.sql`, `migration_match_unmatch_retention.sql`, `migration_swap_history_and_reports.sql`, `migration_swap_viewer_reveals.sql`, `migration_profile_match_prefer_not.sql`, `migration_ai_settings.sql`, `migration_swap_persist_until_unmatch.sql`, `migration_dating_sites.sql`, plus any older profile migrations
 4. Upload code; bump `ASSET_VERSION` when CSS/JS change
 5. Admin TOTP enroll if needed
 6. `migration_drop_recovery_words.sql`
@@ -72,6 +83,7 @@
 | TOTP | `includes/totp.php`, `includes/totp_ui.php`, `totp_enroll.php` |
 | Messenger profile | `includes/user_messenger.php`, `includes/messenger_profile_fields.php` |
 | Swap | `includes/messenger_swap.php`, `includes/messenger_swap_history.php`, `includes/match_swap.php`, … — swap **updates** with partner **past usernames** (only if viewer revealed before that batch was superseded); display name **locked** after set; **dishonest_swap** via Safety → Report a user (optional `reports.match_id` column for future use) |
+| Dating sites | `includes/dating_sites.php`, `includes/dating_profile_fields.php`, `admin/dating_sites.php`, `migration_dating_sites.sql` |
 | Profile expand | `includes/profile_fields.php`, `member_profile_expand.php` |
 | Hard rules / Directory | `admin/profile_matching.php`, `includes/directory_prefs.php`, `includes/profile_hard_rules.php`, `directory.php` |
 | Public pages / footer | `includes/layout.php` — **Why us** (`articles.php`), **FAQ** (`faq.php`), **Terms** (`terms.php`), **Privacy** (`privacy.php`); SEO titles in `includes/seo.php` |
@@ -104,8 +116,8 @@
 ## Data security model
 
 - **Hashed (irreversible):** passwords (`password_hash`), rate-limit keys/IPs (SHA-256).
-- **AES-256-GCM encrypted** (key from `HANDOFF_KEY_FILE`, outside the web root): TOTP secrets (`user_totp`), messenger usernames (`user_messenger_handles`, `messenger_swap_entries`, `match_request_swap_entries`). Each value is bound via AAD to its row (`handoff_aad_swap/request/profile/totp` in `includes/functions.php`); decrypt tries every ring key, then empty AAD for legacy rows. Do not change the AAD strings or existing rows become unreadable.
-- **Intentionally plain:** profile catalog slugs (`user_profile_values`), match prefs, suburb/lat-lng (public suburb centroids, not GPS), usernames. These must stay plain — Directory SQL filters and PHP matching compare them directly, and the slugs come from a public catalog so encrypting them adds no real secrecy. There are no real names, emails, or phone numbers anywhere in the DB.
+- **AES-256-GCM encrypted** (key from `HANDOFF_KEY_FILE`, outside the web root): TOTP secrets (`user_totp`), messenger usernames (`user_messenger_handles`, `messenger_swap_entries`, `match_request_swap_entries`), and dating-site links/usernames (`user_dating_profiles`). Each value is bound via AAD to its row (`handoff_aad_swap/request/profile/totp/dating` in `includes/functions.php`); decrypt tries every ring key, then empty AAD for legacy rows. Do not change the AAD strings or existing rows become unreadable.
+- **Intentionally plain:** profile catalog slugs (`user_profile_values`), match prefs, suburb/lat-lng (public suburb centroids, not GPS), and display names (shown publicly; not the encrypted messenger or dating-site usernames). These must stay plain — Directory SQL filters and PHP matching compare them directly, and the slugs come from a public catalog so encrypting them adds no real secrecy. There are no real names, emails, or phone numbers anywhere in the DB.
 - **File-level protection:** `.htaccess` denies `backups/`, `logs/`, `data/`, `includes/`, `tools/`, all `.sql`/`.log`/`.bak`/`.md` files, and dotfiles; HSTS is set. `db_write_backup_file()` / `db_try_mysqldump()` and the error logger drop a `Require all denied` `.htaccess` into their folders. Never leave real DB dumps in the webroot — keep them in `backups/` locally and off the live server.
 
 ## Legacy / unused DB columns

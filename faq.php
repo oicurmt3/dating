@@ -16,7 +16,7 @@ ob_start();
         <h2>What is this site?</h2>
         <p>Sandgroper Date is a free, secure and simple matching service. You browse profiles, send requests, and — when you are both ready — share <strong>WhatsApp</strong> or <strong>Signal Messenger</strong> usernames so you can chat in apps built for private messaging.</p>
         <p>We do not offer in-app chat on purpose. <strong>WhatsApp</strong> and <strong>Signal</strong> are much more secure than messaging inside a small dating website — they use strong encryption and are maintained for billions of users. This site only helps you find a match and exchange usernames briefly; your messaging and conversation happens privately on the messenger app you choose — you&apos;re in control of your messages.</p>
-        <p>We never ask for your email or mobile (most dating apps use/sell your email address to marketing companies to flood you with spam emails). Your <strong>display name</strong> is not your real name. Messenger usernames are encrypted and deleted automatically after the sharing window.</p>
+        <p>We never ask for your email or mobile (most dating apps use/sell your email address to marketing companies to flood you with spam emails). Your <strong>display name</strong> is not your real name. Messenger usernames are encrypted and deleted when you unmatch.</p>
     </div>
 
     <div class="faq-section">
@@ -110,6 +110,17 @@ ob_start();
             <?php endif; ?>
         </ol>
         <p>Share your username whenever you are ready — their username is readable as soon as they share it, without needing you to share first.</p>
+    </div>
+
+    <div class="faq-section">
+        <h2>Dating-site profile links</h2>
+        <p>If you also use other dating sites, you can add your profile link and/or username for each one under <strong>Profile → Dating profiles</strong>. Tick a site, then enter its profile link, its username, or both. The site list is managed by the administrator, and a link must be an <code>https://</code> address on that site.</p>
+        <ul>
+            <li><strong>Who sees them</strong> — only members you have matched with. They appear on your match card as <strong>Their dating profiles</strong>, so a match can open your profile on that site to see your photos, then come back here to share messenger usernames.</li>
+            <li><strong>Not verified</strong> — we do not check that a profile belongs to the person who added it. Treat it as a hint, not proof.</li>
+            <li><strong>Private</strong> — links and usernames are stored encrypted, stop being shown as soon as you unmatch, and are deleted if you delete your account. Photos stay on the other site; we never store or copy them.</li>
+            <li><strong>Opens in a new window</strong> — the other site is not part of Sandgroper Date and has its own rules. Only add profiles you are happy for your matches to see.</li>
+        </ul>
     </div>
 
     <div class="faq-section">

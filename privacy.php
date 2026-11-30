@@ -24,7 +24,7 @@ ob_start();
         <li><strong>Profile information</strong> — age, suburb (WA), profile tags, gender, match preferences, optional extended traits</li>
         <li><strong>Match activity</strong> — requests, blocks, reports, username sharing status</li>
         <li><strong>Optional messenger usernames</strong> on your profile (WhatsApp / Signal — encrypted at rest if you save them)</li>
-        <li><strong>Messenger usernames while shared with a match</strong> (encrypted, deleted after the visibility window)</li>
+        <li><strong>Messenger usernames while shared with a match</strong> (encrypted, deleted when either of you unmatches)</li>
         <li><strong>Optional dating-site profile links and usernames</strong> (encrypted; shown only to accepted matches; not verified by us)</li>
         <li><strong>Technical data</strong> — session cookies, approximate last-active time, and security logs (e.g. rate-limit counters) needed to run the service</li>
     </ul>
@@ -47,13 +47,16 @@ ob_start();
     <?php endif; ?>
 
     <h2>Display names</h2>
-    <p>Other members see your display name on profile cards. You may change it on <strong>Profile</strong>; names must stay unique. If you rename yourself, your old name may become available to a new member.</p>
+    <p>Other members see your display name on profile cards. Display names must be unique and cannot be changed once set. If you delete your account, your name may become available to a new member.</p>
 
     <h2>Messenger usernames</h2>
     <p>You may optionally save WhatsApp or Signal usernames on your profile for convenience when sharing with a match. While shared, usernames are encrypted at rest. A match can reveal your username as soon as you share it — you do not need to wait for them to share theirs. Shared usernames remain available until either of you unmatches the other, then they stop being shared straight away and are not kept after the match ends.<?php if ($modernAuth): ?> Revealing a match&apos;s username requires a recent identity confirmation (passkey or linked sign-in).<?php else: ?> Revealing a match&apos;s username requires your authenticator code.<?php endif; ?> Phone numbers are never collected or accepted.</p>
 
+    <h2>Dating-site profile links</h2>
+    <p>You may optionally add a profile link and/or username for dating sites approved by the administrator. These are encrypted at rest and shown only to members you have matched with, so they can look at your photos on that site before you share messenger usernames. We do not fetch, copy, or store photos from other sites, and we do not verify that a profile belongs to you. Links open in a new window on the other site, which has its own privacy policy. They stop being shown when you unmatch and are deleted with your account. Only add profiles you are happy for your matches to see.</p>
+
     <h2>Retention and deletion</h2>
-    <p>You may delete your account at any time from <strong>Profile<?php if ($modernAuth): ?> → Delete account<?php endif; ?></strong><?php if ($modernAuth): ?> after confirming your identity under Login methods<?php endif; ?>. Deletion removes your profile, linked sign-in methods, matches, messenger handles, and associated data where applicable. Some anonymised audit or security records may be retained.</p>
+    <p>You may delete your account at any time from <strong>Profile<?php if ($modernAuth): ?> → Delete account<?php endif; ?></strong><?php if ($modernAuth): ?> after confirming your identity under Login methods<?php endif; ?>. Deletion removes your profile, linked sign-in methods, matches, messenger handles, dating-site profile links and usernames, and associated data where applicable. Some anonymised audit or security records may be retained.</p>
     <p>If you connected with Facebook and want data removed from our app, delete your Sandgroper Date account as above or contact the site administrator. We remove linked Facebook identifiers when your account is deleted.</p>
 
     <h2>Your rights</h2>

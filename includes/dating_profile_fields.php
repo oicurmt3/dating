@@ -41,7 +41,7 @@ function render_dating_profile_fields(array $saved): void
             <div class="dating-site-fields"<?= $on ? '' : ' hidden' ?>>
                 <?php if ((int) $site['supports_url'] === 1): ?>
                 <div class="form-group">
-                    <label for="dating-<?= e($slug) ?>-url">Profile link <span class="muted">(optional if you add a username)</span></label>
+                    <label for="dating-<?= e($slug) ?>-url"><?= e($label) ?> profile link</label>
                     <input type="text"
                            id="dating-<?= e($slug) ?>-url"
                            name="dating[<?= e($slug) ?>][url]"
@@ -55,7 +55,7 @@ function render_dating_profile_fields(array $saved): void
                 <?php endif; ?>
                 <?php if ((int) $site['supports_username'] === 1): ?>
                 <div class="form-group">
-                    <label for="dating-<?= e($slug) ?>-username">Username <span class="muted">(optional if you add a link)</span></label>
+                    <label for="dating-<?= e($slug) ?>-username"><?= e($label) ?> username</label>
                     <input type="text"
                            id="dating-<?= e($slug) ?>-username"
                            name="dating[<?= e($slug) ?>][username]"
@@ -65,9 +65,6 @@ function render_dating_profile_fields(array $saved): void
                            spellcheck="false">
                 </div>
                 <?php endif; ?>
-                <p class="muted messenger-platform-hint">
-                    Links must be https and on <?= e(implode(', ', $hosts)) ?>.
-                </p>
             </div>
         </div>
         <?php endforeach; ?>

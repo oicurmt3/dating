@@ -133,6 +133,10 @@ There is no password or authenticator-app step for new installs.
 - [ ] Send / accept match request
 - [ ] Share: either member shares a username → other member reveals it without sharing back
 - [ ] Step-up → reveal partner username
+- [ ] Run `migration_dating_sites.sql` once; `health.php` reports OK for `dating_sites` and `user_dating_profiles`
+- [ ] Admin → Dating sites: check each hostname, edit or disable as needed
+- [ ] Profile → Dating profiles: tick a site, save a link on an allowed host and a username; a link on another host is rejected
+- [ ] Accepted match sees **Their dating profiles** (Open profile + copy username); unmatching removes it
 - [ ] Shared usernames stay visible until unmatch; unmatch removes them
 - [ ] Existing installs: run `migration_swap_persist_until_unmatch.sql` once
 - [ ] Delete account (requires step-up)

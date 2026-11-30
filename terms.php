@@ -30,10 +30,11 @@ ob_start();
     <h2>Display names and conduct</h2>
     <ul>
         <li>Your <strong>display name</strong> is shown to other members. It must not be your legal name unless you choose that freely; do not impersonate another person or brand.</li>
-        <li>Display names are unique among active accounts. If you change yours, your previous name may become available to someone else.</li>
+        <li>Display names are unique among active accounts and cannot be changed once set. If you delete your account, your name may become available to someone else.</li>
         <li>Be respectful. No harassment, threats, hate speech, scams, or illegal activity.</li>
         <li>Do not post or share phone numbers, email addresses, or other contact details in profile fields meant for traits or preferences.</li>
         <li>Messenger usernames (WhatsApp / Signal) are shared only through the username sharing described in the <a href="<?= e(APP_PATH) ?>/faq.php">FAQ</a>.</li>
+        <li>Dating-site profile links and usernames must be your own. Do not add another person&apos;s profile, photos, or details, and follow the rules of the other site. We do not verify these profiles and are not responsible for other sites or their content.</li>
     </ul>
 
     <h2>Matching and username sharing</h2>
