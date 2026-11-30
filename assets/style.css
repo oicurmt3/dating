@@ -1606,10 +1606,6 @@ button.pill {
     margin: 0.75rem 0 0.15rem;
 }
 
-.match-cycle-demo-label {
-    font-weight: 600;
-}
-
 .match-cycle-demo-stage {
     position: relative;
     display: inline-flex;

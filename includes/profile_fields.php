@@ -203,7 +203,6 @@ function render_profile_match_legend(): void
         <span class="match-legend-never">Deal breaker</span>.
     </p>
     <div class="match-cycle-demo" data-match-cycle-demo>
-        <span class="match-cycle-demo-label">My match example</span>
         <span class="match-cycle-demo-stage">
             <button type="button"
                 class="match-cycle-btn match-ignore match-cycle-demo-btn"
