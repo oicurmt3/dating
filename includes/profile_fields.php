@@ -202,6 +202,17 @@ function render_profile_match_legend(): void
         <span class="match-legend-prefer-not">Prefer not</span> →
         <span class="match-legend-never">Deal breaker</span>.
     </p>
+    <div class="match-cycle-demo" data-match-cycle-demo>
+        <span class="match-cycle-demo-label">My match example</span>
+        <span class="match-cycle-demo-stage">
+            <button type="button"
+                class="match-cycle-btn match-ignore match-cycle-demo-btn"
+                data-mode="ignore"
+                tabindex="-1"
+                aria-hidden="true">No preference</button>
+            <span class="match-cycle-demo-finger material-symbols-outlined" aria-hidden="true">touch_app</span>
+        </span>
+    </div>
     <p class="profile-fields-hint">Choose all the options that apply to you and your match preferences below.</p>
     <?php
 }

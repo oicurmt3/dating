@@ -1598,6 +1598,88 @@ button.pill {
     margin: 0 0 0.25rem;
 }
 
+.match-cycle-demo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem 0.85rem;
+    margin: 0.75rem 0 0.15rem;
+}
+
+.match-cycle-demo-label {
+    font-weight: 600;
+}
+
+.match-cycle-demo-stage {
+    position: relative;
+    display: inline-flex;
+    padding: 0.55rem 1.15rem 0 0;
+}
+
+.match-cycle-demo-btn {
+    max-width: none;
+    min-width: 9.25rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.match-cycle-demo-finger.material-symbols-outlined {
+    position: absolute;
+    z-index: 2;
+    right: -0.45rem;
+    top: -0.55rem;
+    width: auto;
+    height: auto;
+    font-size: 2.75rem;
+    line-height: 1;
+    color: #1c2833;
+    pointer-events: none;
+    transform: rotate(-16deg);
+    transform-origin: 22% 78%;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.28));
+}
+
+.match-cycle-demo-stage.is-tapping .match-cycle-demo-finger {
+    animation: match-demo-tap 0.45s ease-out;
+}
+
+.match-cycle-demo-stage.is-tapping .match-cycle-demo-btn {
+    animation: match-demo-press 0.45s ease-out;
+}
+
+@keyframes match-demo-tap {
+    0% {
+        transform: rotate(-16deg);
+    }
+    42% {
+        transform: translate(-0.35rem, 0.55rem) rotate(-6deg) scale(0.94);
+    }
+    100% {
+        transform: rotate(-16deg);
+    }
+}
+
+@keyframes match-demo-press {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    42% {
+        transform: scale(0.94);
+        filter: brightness(0.9);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .match-cycle-demo-finger {
+        display: none;
+    }
+
+    .match-cycle-demo-stage {
+        padding: 0;
+    }
+}
+
 .advanced-section:not(.profile-public-advanced) > .advanced-toggle {
     cursor: pointer;
     list-style: none;
@@ -2892,6 +2974,12 @@ tr.preset-row--edit > td {
         font-size: 0.68rem;
         padding: 0.4rem 0.45rem;
         line-height: 1.2;
+    }
+
+    .match-cycle-demo-btn {
+        max-width: none;
+        min-width: 8.75rem;
+        font-size: 0.74rem;
     }
 
     .suburb-row {

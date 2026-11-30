@@ -285,7 +285,7 @@
 
     document.addEventListener('click', function (e) {
         var matchBtn = e.target.closest('.match-cycle-btn');
-        if (matchBtn) {
+        if (matchBtn && !matchBtn.closest('[data-match-cycle-demo]')) {
             e.preventDefault();
             cycleMatchMode(matchBtn);
             return;
@@ -321,6 +321,42 @@
     document.querySelectorAll('.option-field-group').forEach(function (group) {
         syncSelfHiddenInputs(group);
     });
+
+    function startMatchCycleDemos() {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        document.querySelectorAll('[data-match-cycle-demo]').forEach(function (root) {
+            if (root.getAttribute('data-demo-started') === '1') {
+                return;
+            }
+            root.setAttribute('data-demo-started', '1');
+            var btn = root.querySelector('.match-cycle-demo-btn');
+            var stage = root.querySelector('.match-cycle-demo-stage');
+            if (!btn || !stage) {
+                return;
+            }
+            function tick() {
+                stage.classList.remove('is-tapping');
+                void stage.offsetWidth;
+                stage.classList.add('is-tapping');
+                window.setTimeout(function () {
+                    var current = btn.getAttribute('data-mode') || 'ignore';
+                    var idx = MATCH_MODES.indexOf(current);
+                    if (idx < 0) {
+                        idx = 0;
+                    }
+                    applyMatchMode(btn, MATCH_MODES[(idx + 1) % MATCH_MODES.length]);
+                }, 200);
+            }
+            window.setTimeout(function () {
+                tick();
+                window.setInterval(tick, 1000);
+            }, 700);
+        });
+    }
+
+    startMatchCycleDemos();
 
     function serializeMatchOptions(form) {
         var payload = {};
