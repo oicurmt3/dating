@@ -323,7 +323,7 @@ function render_invite_panel(int $userId): void
     }
     $display = invite_format_code($code);
     $base = rtrim(site_base_url(), '/');
-    $shareUrl = $base . APP_PATH . '/index.php?invite=' . rawurlencode($display);
+    $shareUrl = $base . '/index.php?invite=' . rawurlencode($display);
     $joined = invite_joined_count($userId);
     ?>
     <div class="card" id="invite-friends">
