@@ -22,7 +22,7 @@ if (!$checkWhatsapp && !$checkSignal) {
 <h2 class="match-swap-panel__subtitle">Share your messenger username(s)</h2>
 <?php endif; ?>
 <div class="alert alert-info messenger-safety-note">
-    <strong>Privacy:</strong> Stored encrypted and removed when sharing ends. Never enter a phone number or email —
+    <strong>Privacy:</strong> Usernames are stored encrypted and removed when you unmatch that person. Never enter a phone number or email —
     use your WhatsApp or Signal <em>username</em> only.
 </div>
 <form method="post" class="messenger-submit-form"
@@ -39,7 +39,7 @@ if (!$checkWhatsapp && !$checkSignal) {
     <?php endif; ?>
 
     <fieldset class="messenger-platform-pick">
-        <legend>Which usernames are you sharing?</legend>
+        <legend>Usernames you are sharing</legend>
         <div class="messenger-platform-options messenger-platform-options--checkboxes">
             <label class="messenger-platform-option">
                 <input type="checkbox" id="<?= e($fieldPrefix) ?>share-whatsapp" name="share_whatsapp" value="1"
@@ -53,7 +53,7 @@ if (!$checkWhatsapp && !$checkSignal) {
             </label>
         </div>
         <p class="muted messenger-platform-pick-hint"><?= $swapSubmitRequestId > 0
-            ? 'Saved here until they accept. They can read these without sharing their own.'
+            ? 'These usernames are shared when you request a match or approve a match request'
             : 'Select one or both. Your match can see each username as soon as you share it.' ?></p>
     </fieldset>
 
