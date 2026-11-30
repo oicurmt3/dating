@@ -13,6 +13,7 @@ const DATING_SITE_SLUG_PATTERN = '/^[a-z0-9_]{2,32}$/';
 const DATING_SITE_MAX_HOSTS = 8;
 const DATING_URL_MAX_LEN = 300;
 const DATING_URL_MAX_PATH_LEN = 200;
+const DATING_URL_MAX_QUERY_LEN = 200;
 
 function dating_sites_table_ready(): bool
 {
@@ -72,8 +73,8 @@ function dating_site_host_valid(string $host): bool
 }
 
 /**
- * Returns a rebuilt https URL (scheme, host, path only) or null if it is not on an allowed host.
- * Query strings and fragments are dropped.
+ * Returns a rebuilt https URL (scheme, host, path and query) or null if it is not on an allowed host.
+ * Fragments are dropped. The query is kept because many profile URLs need it (e.g. profile_id=...).
  *
  * @param list<string> $allowedHosts
  */
@@ -104,7 +105,11 @@ function dating_site_normalise_url(string $raw, array $allowedHosts): ?string
     if (strlen($path) > DATING_URL_MAX_PATH_LEN || preg_match('/[<>"\'`\\\\]/', $path)) {
         return null;
     }
-    return 'https://' . $host . $path;
+    $query = (string) ($parts['query'] ?? '');
+    if ($query !== '' && (strlen($query) > DATING_URL_MAX_QUERY_LEN || preg_match('/[<>"\'`\\\\]/', $query))) {
+        return null;
+    }
+    return 'https://' . $host . $path . ($query !== '' ? '?' . $query : '');
 }
 
 /**

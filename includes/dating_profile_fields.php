@@ -69,11 +69,10 @@ function render_dating_profile_pills(int $userId): int
         return 0;
     }
     ?>
-    <div class="dating-pills" role="group" aria-label="Also on other dating sites">
-        <span class="dating-pills__label muted">Also on</span>
+    <div class="dating-pills" role="group" aria-label="See my photos on other dating sites">
+        <span class="dating-pills__label muted">See my photos on</span>
         <?php foreach ($links as $link): ?>
-        <a class="dating-pill" href="<?= e($link['url']) ?>" target="_blank" rel="noopener noreferrer"
-           title="Open on <?= e($link['label']) ?> (new window, not verified by Sandgroper Date)"><?= e($link['label']) ?></a>
+        <a class="dating-pill" href="<?= e($link['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($link['label']) ?></a>
         <?php endforeach; ?>
     </div>
     <?php

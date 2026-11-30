@@ -118,6 +118,7 @@ ob_start();
         <ul>
             <li><strong>How it looks</strong> — each site appears as a button on your profile (under <strong>Show details</strong>, and on your match card). Tapping a button opens your profile on that site in a new window so people can see your photos, then they can come back here to share messenger usernames.</li>
             <li><strong>Who sees them</strong> — other members who can view your profile. Only add profiles you are happy for them to see.</li>
+            <li><strong>Viewers may need an account</strong> — the button opens the other site, not ours. Most sites only show profiles to people who have an account there and are logged in, so the page may ask them to sign in or join first.</li>
             <li><strong>Not verified</strong> — we do not check that a profile belongs to the person who added it. Treat it as a hint, not proof.</li>
             <li><strong>Private storage</strong> — links are stored encrypted and deleted if you delete your account. You can remove a link any time by unticking the site and saving. Photos stay on the other site; we never store or copy them.</li>
         </ul>
