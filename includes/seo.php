@@ -70,7 +70,7 @@ function seo_page_registry(): array
         ],
         'articles.php' => [
             'title' => 'Why Sandgroper Date — ' . $site,
-            'description' => 'A Western Australian dating site.',
+            'description' => 'Why Sandgroper Date: free, direct matching for Western Australia. No swipe deck, no email, no phone number and no in-app chat, compared with what many dating apps do.',
             'robots' => 'index,follow',
             'canonical' => true,
         ],

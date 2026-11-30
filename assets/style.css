@@ -1144,6 +1144,58 @@ a:hover {
     margin: 1rem 0 1.5rem;
 }
 
+.article-compare {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1.25rem 0;
+}
+
+@media (min-width: 700px) {
+    .article-compare {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.article-compare-col {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+}
+
+.article-compare-col h2 {
+    margin: 0 0 0.6rem;
+    font-size: 1.05rem;
+}
+
+.article-compare-col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.article-compare-col li {
+    position: relative;
+    margin: 0 0 0.6rem;
+    padding-left: 1.6rem;
+}
+
+.article-compare-col li::before {
+    position: absolute;
+    left: 0;
+    font-weight: 700;
+}
+
+.article-compare-pros li::before {
+    content: "\2713";
+    color: #15803d;
+}
+
+.article-compare-cons li::before {
+    content: "\2717";
+    color: #b91c1c;
+}
+
 .article-series {
     list-style: none;
     padding: 0;
