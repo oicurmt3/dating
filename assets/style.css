@@ -4103,6 +4103,7 @@ a.facebook-signin-asset-link .facebook-signin-label {
 .dating-pill:focus-visible {
     background: var(--primary);
     color: #fff;
+    text-decoration: none;
 }
 
 @media (max-width: 640px) {

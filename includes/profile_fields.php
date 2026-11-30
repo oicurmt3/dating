@@ -310,8 +310,6 @@ function render_public_profile_field_rows(array $fields, array $candidate, array
 
 function render_public_profile_expand_body(array $candidate, array $viewer): void
 {
-    $datingPillCount = render_dating_profile_pills((int) ($candidate['id'] ?? 0));
-
     $core = profile_core_fields();
     $advanced = profile_advanced_fields();
     $hasCore = false;
@@ -350,6 +348,8 @@ function render_public_profile_expand_body(array $candidate, array $viewer): voi
         </dl>
     </details>
     <?php endif;
+
+    $datingPillCount = render_dating_profile_pills((int) ($candidate['id'] ?? 0));
 
     if (!$hasCore && !$hasAdvanced && $datingPillCount === 0): ?>
     <p class="muted profile-public-empty">No profile details to show yet.</p>
