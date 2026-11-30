@@ -43,7 +43,7 @@ ob_start();
 
     <?php if ($modernAuth): ?>
     <h2>Third-party sign-in</h2>
-    <p>Google and Facebook process sign-in on their own platforms under their privacy policies. We receive only the minimum needed to recognise your account on return visits. You can link or unlink providers under <strong>Profile → Login methods</strong> (keep at least one method).</p>
+    <p>Google and Facebook process sign-in on their own platforms under their privacy policies. We receive only the minimum needed to recognise your account on return visits. You can link or unlink providers under <strong>Profile → Login methods</strong> (keep at least one method). The site may stop accepting Google or Facebook for sign-up or sign-in; passkeys remain available.</p>
     <?php endif; ?>
 
     <h2>Display names</h2>

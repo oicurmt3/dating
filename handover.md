@@ -31,6 +31,7 @@
 - **Welcome page**: `index.php` code form (CSRF, 10 attempts/minute/IP). `index.php?invite=CODE` prefills. Same error for unknown and already-used codes.
 - **Profile → Invite friends** (`render_invite_panel()`, only while invite-only is on): the code, **Share invite** (Web Share API: title, text with the code, and the invite URL; hidden when the browser has no share sheet; a failed share copies the text and link), plus Copy code and Copy invite link.
 - **Admin → Invitations** (`admin/invitations.php`): on/off toggle (audited), "Give codes to members who have none", counts, latest 200 sign-ups (new member, invited by, code), unused codes.
+- **Admin → Sign-in** (`admin/signin_methods.php`, `includes/signin_methods.php`): two switches stored in `app_settings` (`federated_signup`, `federated_signin`), both default **on** when missing. Off = Google/Facebook cannot create accounts / existing members cannot sign in with them (also blocks linking a new one). **Admins are always exempt.** Enforced server-side in `identity_login_or_register_oauth()` and the link branch of the OAuth callbacks; welcome-page buttons hide when both are off (admins get an "Admin sign-in" disclosure). Step-up with an already-linked Google/Facebook and `setup.php` are unaffected. Page shows members with no passkey so you know when it is safe to switch sign-in off. Passkey sign-up/sign-in is never affected. No migration needed (uses `app_settings`).
 - **Deletion**: `delete_user_data()` removes that member's unused codes. Used codes stay as the sign-up record.
 
 ## Messenger usernames
@@ -96,6 +97,7 @@
 | Swap | `includes/messenger_swap.php`, `includes/messenger_swap_history.php`, `includes/match_swap.php`, … — swap **updates** with partner **past usernames** (only if viewer revealed before that batch was superseded); display name **locked** after set; **dishonest_swap** via Safety → Report a user (optional `reports.match_id` column for future use) |
 | Dating sites | `includes/dating_sites.php`, `includes/dating_profile_fields.php`, `admin/dating_sites.php`, `migration_dating_sites.sql` |
 | Invitations | `includes/invitations.php`, `admin/invitations.php`, `migration_invitations.sql`, welcome form in `index.php` |
+| Sign-in methods | `includes/signin_methods.php`, `admin/signin_methods.php`, `includes/auth_entry.php` |
 | Profile expand | `includes/profile_fields.php`, `member_profile_expand.php` |
 | Hard rules / Directory | `admin/profile_matching.php`, `includes/directory_prefs.php`, `includes/profile_hard_rules.php`, `directory.php` |
 | Public pages / footer | `includes/layout.php` — **Why us** (`articles.php`), **FAQ** (`faq.php`), **Terms** (`terms.php`), **Privacy** (`privacy.php`); SEO titles in `includes/seo.php` |

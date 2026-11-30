@@ -177,7 +177,14 @@ function identity_login_or_register_oauth(string $provider, string $providerUser
 {
     $row = identity_find_oauth($provider, $providerUserId);
     if ($row !== null) {
-        return identity_load_user_for_login((int) $row['user_id']);
+        $loginRow = identity_load_user_for_login((int) $row['user_id']);
+        if ($loginRow['is_admin'] !== 1 && !federated_signin_enabled()) {
+            throw new RuntimeException(FEDERATED_SIGNIN_OFF_MESSAGE);
+        }
+        return $loginRow;
+    }
+    if (!federated_signup_enabled()) {
+        throw new RuntimeException(FEDERATED_SIGNUP_OFF_MESSAGE);
     }
     $userId = invite_register_new_member(function () use ($provider, $providerUserId): int {
         $id = identity_create_minimal_user();

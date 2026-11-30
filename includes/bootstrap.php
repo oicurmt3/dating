@@ -29,6 +29,7 @@ require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/api_helpers.php';
 require_once __DIR__ . '/identity.php';
 require_once __DIR__ . '/invitations.php';
+require_once __DIR__ . '/signin_methods.php';
 require_once __DIR__ . '/step_up.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/auth_entry.php';

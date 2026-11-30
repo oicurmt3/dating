@@ -3843,6 +3843,25 @@ tr.preset-row--edit > td {
     font-weight: 600;
 }
 
+.auth-admin-signin {
+    margin-top: 1.25rem;
+    text-align: center;
+}
+
+.auth-admin-signin summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    color: var(--muted-text, var(--text));
+    font-size: 0.92rem;
+}
+
+.auth-admin-signin .auth-federated {
+    margin-top: 0.5rem;
+    align-items: center;
+}
+
 .auth-hint {
     margin: 0.5rem 0 0;
     font-size: 0.92rem;

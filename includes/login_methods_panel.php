@@ -12,6 +12,8 @@ function render_login_methods_panel(int $userId): void
     $unlinkConfirm = login_method_unlink_confirm_message();
     $googleOk = auth_oauth_configured('google');
     $facebookOk = auth_oauth_configured('facebook');
+    $viewer = current_user();
+    $canLinkFederated = federated_signin_enabled() || !empty($viewer['is_admin']);
     $hasGoogle = false;
     $hasFacebook = false;
     foreach ($identities as $row) {
@@ -70,7 +72,7 @@ function render_login_methods_panel(int $userId): void
     <?php endif; ?>
 
     <div class="login-methods-add stack-tight">
-        <?php if (($googleOk && !$hasGoogle) || ($facebookOk && !$hasFacebook)): ?>
+        <?php if ($canLinkFederated && (($googleOk && !$hasGoogle) || ($facebookOk && !$hasFacebook))): ?>
         <div class="auth-federated stack-tight">
             <?php if ($googleOk && !$hasGoogle): ?>
             <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=link', 'Sign in with Google', false); ?>

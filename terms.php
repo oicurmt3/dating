@@ -23,7 +23,7 @@ ob_start();
 
     <h2>Sign-in</h2>
     <?php if ($modernAuth): ?>
-    <p>You sign in with <strong>Google</strong>, <strong>Facebook</strong>, and/or a <strong>passkey</strong>. We do not offer password reset or email recovery. You are responsible for keeping access to your linked sign-in methods. Google and Facebook have their own terms and privacy policies.</p>
+    <p>You sign in with <strong>Google</strong>, <strong>Facebook</strong>, and/or a <strong>passkey</strong>. We do not offer password reset or email recovery. You are responsible for keeping access to your linked sign-in methods. Google and Facebook have their own terms and privacy policies. We may switch off Google or Facebook sign-up or sign-in at any time, so keep a passkey on your account.</p>
     <?php else: ?>
     <p>You are responsible for keeping your login credentials and authenticator app secure.</p>
     <?php endif; ?>

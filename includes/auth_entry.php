@@ -129,23 +129,32 @@ function render_auth_entry(string $mode = 'login'): void
     $googleOk = auth_oauth_configured('google');
     $facebookOk = auth_oauth_configured('facebook');
     $hasFederated = $googleOk || $facebookOk;
+    $signupOn = $isSetup || federated_signup_enabled();
+    $signinOn = $isSetup || federated_signin_enabled();
+    $publicFederated = $hasFederated && ($signupOn || $signinOn);
+    $adminOnlyFederated = $hasFederated && !$publicFederated;
+    $fbLabel = $isSetup ? 'Finish with Facebook' : 'Continue with Facebook';
     ?>
-    <?php if ($hasFederated): ?>
+    <?php if ($publicFederated): ?>
     <div class="auth-federated stack-tight">
         <?php if ($googleOk): ?>
         <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=' . $oauthMode, 'Sign in with Google', true); ?>
         <?php endif; ?>
         <?php if ($facebookOk): ?>
-        <?php
-        $fbLabel = $isSetup ? 'Finish with Facebook' : 'Continue with Facebook';
-        render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=' . $oauthMode, $fbLabel);
-        ?>
+        <?php render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=' . $oauthMode, $fbLabel); ?>
         <?php endif; ?>
     </div>
+    <?php if (!$signupOn): ?>
+    <p class="auth-hint">Google and Facebook are for existing members only. New accounts need a passkey.</p>
+    <?php elseif (!$signinOn): ?>
+    <p class="auth-hint">Google and Facebook are for new accounts only. Existing members sign in with a passkey.</p>
+    <?php endif; ?>
     <?php endif; ?>
 
     <div class="auth-passkey-block" hidden>
+        <?php if ($publicFederated): ?>
         <p class="auth-or">or</p>
+        <?php endif; ?>
         <?php if ($isSetup): ?>
         <button type="button" class="btn btn-primary btn-block" id="btn-passkey-setup-admin">
             <span class="material-symbols-outlined" aria-hidden="true">passkey</span>
@@ -163,9 +172,23 @@ function render_auth_entry(string $mode = 'login'): void
                 Create account with passkey
             </button>
         </div>
-        <p class="auth-hint">Use Face ID, fingerprint, or your device screen lock. We do not store your name or email from Google or Facebook.</p>
+        <p class="auth-hint">Use Face ID, fingerprint, or your device screen lock. We do not store your name or email<?= $publicFederated ? ' from Google or Facebook' : '' ?>.</p>
         <?php endif; ?>
     </div>
+
+    <?php if ($adminOnlyFederated): ?>
+    <details class="auth-admin-signin">
+        <summary>Admin sign-in</summary>
+        <div class="auth-federated stack-tight">
+            <?php if ($googleOk): ?>
+            <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=login', 'Sign in with Google', true); ?>
+            <?php endif; ?>
+            <?php if ($facebookOk): ?>
+            <?php render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=login', $fbLabel); ?>
+            <?php endif; ?>
+        </div>
+    </details>
+    <?php endif; ?>
 
     <?php if (!$hasFederated): ?>
     <p class="auth-hint">Passkey sign-in appears here when your browser supports it. Configure Google or Facebook login in config.local.php if buttons are missing.</p>

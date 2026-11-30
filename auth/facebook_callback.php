@@ -43,6 +43,9 @@ try {
     }
     if ($purpose === 'link') {
         $user = require_login();
+        if (!federated_signin_enabled() && !(int) $user['is_admin']) {
+            throw new RuntimeException(FEDERATED_SIGNIN_OFF_MESSAGE);
+        }
         identity_link_oauth((int) $user['id'], 'facebook', $fbId);
         flash_set('success', 'Facebook account linked.');
         redirect('profile.php#login-methods');

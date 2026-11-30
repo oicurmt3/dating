@@ -10,6 +10,7 @@ $navItems = [
     'profile_matching' => ['label' => 'Hard rules', 'href' => APP_PATH . '/admin/profile_matching.php'],
     'dating_sites' => ['label' => 'Dating sites', 'href' => APP_PATH . '/admin/dating_sites.php'],
     'invitations' => ['label' => 'Invitations', 'href' => APP_PATH . '/admin/invitations.php'],
+    'signin_methods' => ['label' => 'Sign-in', 'href' => APP_PATH . '/admin/signin_methods.php'],
     'performance' => ['label' => 'Performance', 'href' => APP_PATH . '/admin/performance.php'],
 ];
 ?>
