@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 function match_swap_redirect(int $matchId): never
 {
-    redirect('matches.php?tab=matches&match_id=' . $matchId . '#match-swap-panel');
+    redirect('matches.php?tab=matches&match_id=' . $matchId . '#match-' . $matchId);
 }
 
 function match_swap_clear_stale(?array $swap): ?array

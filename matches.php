@@ -376,13 +376,12 @@ ob_start();
         if ($panelMatch === null) {
             $panelMatch = $matches[0];
         }
-        $matchId = (int) $panelMatch['id'];
-        $swap = $swapsByMatchId[$matchId] ?? null;
-        $partnerName = (string) $panelMatch['partner_name'];
-        $partnerId = (int) $panelMatch['partner_id'];
+        $selectedMatchId = (int) $panelMatch['id'];
+        $matchId = $selectedMatchId;
         $matchSwapPickerRows = count($matches) > 1 ? $matches : [];
-        require __DIR__ . '/includes/match_swap_vars.php';
-        require __DIR__ . '/includes/match_swap_panel.php';
+        if ($matchSwapPickerRows !== []) {
+            require __DIR__ . '/includes/match_swap_panel.php';
+        }
         unset($matchSwapPickerRows);
         ?>
         <?php endif; ?>
@@ -406,10 +405,13 @@ ob_start();
                 </div>
                 <div class="match-request-card__header-meta">
                     <?php require __DIR__ . '/includes/match_swap_partner_hints.php'; ?>
-                    <div class="muted match-request-card__matched">Matched <?= e(format_datetime($m['created_at'])) ?> · <a href="<?= e(APP_PATH) ?>/matches.php?tab=matches&amp;match_id=<?= $matchId ?>#match-swap-panel">Edit usernames</a></div>
+                    <div class="muted match-request-card__matched">Matched <?= e(format_datetime($m['created_at'])) ?> · <a href="<?= e(APP_PATH) ?>/matches.php?tab=matches&amp;match_id=<?= $matchId ?>#match-<?= $matchId ?>">Edit usernames</a></div>
                 </div>
             </div>
             <?php require __DIR__ . '/includes/match_swap_partner_reveal.php'; ?>
+            <?php if ($matchId === $selectedMatchId): ?>
+            <?php require __DIR__ . '/includes/match_swap_exchange.php'; ?>
+            <?php endif; ?>
         </div>
         <?php endforeach; ?>
     <?php else: /* safety */ ?>
