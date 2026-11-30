@@ -32,7 +32,7 @@ ob_start();
     <div class="faq-section">
         <h2>How sign-in works</h2>
         <p>Day-to-day login is <strong>Google</strong>, <strong>Facebook</strong>, or your <strong>passkey</strong>. You can link more than one method under <strong>Profile → Login methods</strong> (keep at least one).</p>
-        <p>The site may switch off <strong>Google and Facebook</strong> sign-up or sign-in at any time. <strong>Passkeys always work</strong>, so we recommend adding one under <strong>Profile → Login methods</strong>, especially if you only use Google or Facebook.</p>
+        <p>The site may switch off <strong>Google and Facebook</strong> sign-up or sign-in at any time. <strong>Passkeys always work</strong>. When Google or Facebook sign-in is switched off, the welcome page shows a passkey option and hides their buttons behind a short link. We recommend adding a passkey under <strong>Profile → Login methods</strong>, especially if you only use Google or Facebook.</p>
         <p>There is <strong>no password reset</strong> and no email recovery. If you lose every linked sign-in method, <strong>your account cannot be recovered</strong> — add a spare passkey or a second provider while you still can.</p>
         <p>For sensitive actions (revealing a match&apos;s messenger username or deleting your account), you briefly <strong>confirm it&apos;s you</strong> with the same passkey or linked Google/Facebook account. That confirmation lasts about 15 minutes.</p>
     </div>
