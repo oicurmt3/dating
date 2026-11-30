@@ -41,6 +41,11 @@ ob_start();
         <?php if (!$modernAuth): ?>
         <div class="alert alert-error">Sign-in is not configured on this server yet. The site admin must run <code>migration_user_identities.sql</code> and set OAuth keys in config.local.php.</div>
         <?php else: ?>
+        <h2 class="auth-section-title">Sign in</h2>
+        <p class="muted">Already a member? Sign in here. No invitation code needed.</p>
+        <?php render_auth_signin_section(); ?>
+
+        <h2 class="auth-section-title">Create account</h2>
         <?php if ($inviteOn && !$inviteAccepted): ?>
         <form method="post" class="auth-invite-form stack-tight">
             <?= csrf_field() ?>
@@ -50,14 +55,14 @@ ob_start();
                 <input type="text" id="invite-code" name="invite_code" required maxlength="16"
                     value="<?= e($invitePrefill) ?>" autocomplete="off" autocapitalize="characters"
                     spellcheck="false" class="invite-code-input">
-                <p class="muted">Sign-up is by invitation only. Ask a member for their code. Members who already have an account can sign in below without one.</p>
+                <p class="muted">Sign-up is by invitation only. Ask a member for their code. Members who already have an account can sign in above without one.</p>
             </div>
             <button type="submit" class="btn btn-primary btn-block">Use code</button>
         </form>
         <?php elseif ($inviteAccepted): ?>
-        <div class="alert alert-success">Invitation code accepted. Sign up below, or sign in if you already have an account.</div>
+        <div class="alert alert-success">Invitation code accepted. Sign up below, or sign in above if you already have an account.</div>
         <?php endif; ?>
-        <?php render_auth_entry('login'); ?>
+        <?php render_auth_signup_section(); ?>
         <?php endif; ?>
     </div>
 </div>

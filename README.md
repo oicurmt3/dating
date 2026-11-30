@@ -43,7 +43,7 @@ No framework, no npm build step. Upload PHP/CSS/JS directly to the server.
 
 ```
 date/
-├── index.php                  # Welcome — sign-in, and invitation code when invite-only is on
+├── index.php                  # Welcome — Sign in section, then Create account (invitation code when invite-only is on)
 ├── register.php               # Redirects to index.php (join)
 ├── auth/                      # OAuth start + callbacks (google, facebook)
 ├── totp_enroll.php            # Legacy one-time admin TOTP (pre–federated cutover)

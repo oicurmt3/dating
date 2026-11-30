@@ -222,6 +222,118 @@ function render_auth_entry(string $mode = 'login'): void
     <?php
 }
 
+/** Welcome page, "Sign in" section: existing members. No invitation code needed. */
+function render_auth_signin_section(): void
+{
+    $googleOk = auth_oauth_configured('google');
+    $facebookOk = auth_oauth_configured('facebook');
+    $hasFederated = $googleOk || $facebookOk;
+    $signinOn = federated_signin_enabled();
+    $inline = $hasFederated && federated_signup_enabled() && $signinOn;
+    $dialog = $hasFederated && !$inline;
+    ?>
+    <?php if ($inline): ?>
+    <div class="auth-federated stack-tight">
+        <?php if ($googleOk): ?>
+        <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=login', 'Sign in with Google', true); ?>
+        <?php endif; ?>
+        <?php if ($facebookOk): ?>
+        <?php render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=login', 'Continue with Facebook'); ?>
+        <?php endif; ?>
+    </div>
+    <?php elseif ($dialog && !$signinOn): ?>
+    <div class="auth-federated-hint stack-tight">
+        <p class="auth-hint">Google and Facebook sign-in is switched off. Please sign in with your passkey.</p>
+        <button type="button" class="btn btn-secondary btn-sm" data-auth-dialog-open="auth-admin-dialog">Admin sign-in</button>
+    </div>
+    <?php endif; ?>
+
+    <div class="auth-passkey-block" hidden>
+        <?php if ($inline): ?>
+        <p class="auth-or">or</p>
+        <?php endif; ?>
+        <button type="button" class="btn btn-primary btn-block" id="btn-passkey-login">
+            <span class="material-symbols-outlined" aria-hidden="true">passkey</span>
+            Sign in with passkey
+        </button>
+    </div>
+
+    <?php if ($dialog && $signinOn): ?>
+    <p class="auth-hint auth-hint--center">
+        <button type="button" class="auth-hint-link" data-auth-dialog-open="auth-existing-dialog">Existing users with Google or Facebook sign in</button>
+    </p>
+    <?php endif; ?>
+
+    <?php if ($dialog && $signinOn): ?>
+    <dialog id="auth-existing-dialog" class="auth-dialog" aria-labelledby="auth-existing-title">
+        <h2 id="auth-existing-title">Existing members</h2>
+        <p class="muted">Sign in with the Google or Facebook login you already use.</p>
+        <div class="auth-federated stack-tight">
+            <?php if ($googleOk): ?>
+            <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=login', 'Sign in with Google', true); ?>
+            <?php endif; ?>
+            <?php if ($facebookOk): ?>
+            <?php render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=login', 'Continue with Facebook'); ?>
+            <?php endif; ?>
+        </div>
+        <button type="button" class="btn btn-secondary btn-block" data-auth-dialog-close>Cancel</button>
+    </dialog>
+    <?php endif; ?>
+
+    <?php if ($dialog && !$signinOn): ?>
+    <dialog id="auth-admin-dialog" class="auth-dialog" aria-labelledby="auth-admin-title">
+        <h2 id="auth-admin-title">Admin sign-in</h2>
+        <p class="muted">Google and Facebook sign-in is off for members. Admins can still use them.</p>
+        <div class="auth-federated stack-tight">
+            <?php if ($googleOk): ?>
+            <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=login', 'Sign in with Google', true); ?>
+            <?php endif; ?>
+            <?php if ($facebookOk): ?>
+            <?php render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=login', 'Continue with Facebook'); ?>
+            <?php endif; ?>
+        </div>
+        <button type="button" class="btn btn-secondary btn-block" data-auth-dialog-close>Cancel</button>
+    </dialog>
+    <?php endif; ?>
+
+    <?php if (!$hasFederated): ?>
+    <p class="auth-hint">Passkey sign-in appears here when your browser supports it. Configure Google or Facebook login in config.local.php if buttons are missing.</p>
+    <?php endif; ?>
+    <?php
+}
+
+/** Welcome page, "Create account" section: new members. Invitation code box (if any) goes above this. */
+function render_auth_signup_section(): void
+{
+    $googleOk = auth_oauth_configured('google');
+    $facebookOk = auth_oauth_configured('facebook');
+    $hasFederated = $googleOk || $facebookOk;
+    $inline = $hasFederated && federated_signup_enabled() && federated_signin_enabled();
+    ?>
+    <?php if ($inline): ?>
+    <div class="auth-federated stack-tight">
+        <?php if ($googleOk): ?>
+        <?php render_google_signin_link(APP_PATH . '/auth/google.php?mode=login', 'Sign in with Google', true); ?>
+        <?php endif; ?>
+        <?php if ($facebookOk): ?>
+        <?php render_facebook_signin_link(APP_PATH . '/auth/facebook.php?mode=login', 'Continue with Facebook'); ?>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
+    <div class="auth-passkey-block" hidden>
+        <?php if ($inline): ?>
+        <p class="auth-or">or</p>
+        <?php endif; ?>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-passkey-signup">
+            <span class="material-symbols-outlined" aria-hidden="true">passkey</span>
+            Create account with passkey
+        </button>
+        <p class="auth-hint">Use Face ID, fingerprint, or your device screen lock. We do not store your name or email<?= $inline ? ' from Google or Facebook' : '' ?>.</p>
+    </div>
+    <?php
+}
+
 /** Branded step-up controls (profile, matches) — same layout as welcome sign-in. */
 function render_step_up_confirm_actions(
     string $returnPath,

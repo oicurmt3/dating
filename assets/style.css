@@ -3843,6 +3843,19 @@ tr.preset-row--edit > td {
     font-weight: 600;
 }
 
+.auth-section-title {
+    margin: 1.75rem 0 0.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    font-size: 1.15rem;
+}
+
+.auth-page .auth-section-title:first-of-type {
+    margin-top: 1rem;
+    padding-top: 0;
+    border-top: 0;
+}
+
 .auth-federated-hint {
     margin-top: 1rem;
     text-align: center;
@@ -3851,6 +3864,21 @@ tr.preset-row--edit > td {
 
 .auth-federated-hint .btn {
     min-height: 44px;
+}
+
+.auth-hint--center {
+    text-align: center;
+}
+
+.auth-hint-link {
+    background: none;
+    border: 0;
+    padding: 0.5rem 0.25rem;
+    min-height: 44px;
+    color: var(--primary);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 .auth-dialog {
