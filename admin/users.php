@@ -54,7 +54,7 @@ if ($page > $totalPages) {
 $listParams = $params;
 $limit = ADMIN_PAGE_SIZE;
 $listStmt = db()->prepare(
-    "SELECT u.id, u.username, u.age, u.suburb, u.profile_tier, u.is_admin, u.last_active, u.deleted_at,
+    "SELECT u.id, u.username, u.age, u.suburb, u.gender, u.profile_tier, u.is_admin, u.last_active, u.deleted_at,
             " . admin_open_reports_count_sql('u') . " AS open_reports
      FROM users u
      WHERE {$whereSql}
@@ -103,7 +103,7 @@ ob_start();
                 <th>Display name</th>
                 <th>Age</th>
                 <th>Suburb</th>
-                <th>Profile</th>
+                <th>Gender</th>
                 <th>Last active</th>
                 <th>Reports</th>
                 <th></th>
@@ -120,7 +120,7 @@ ob_start();
             </td>
             <td><?= (int) $u['age'] ?></td>
             <td><?= e($u['suburb'] !== '' ? $u['suburb'] : '—') ?></td>
-            <td><?= (int) $u['profile_tier'] >= 1 ? 'Complete' : 'Incomplete' ?></td>
+            <td><?= e((string) ($u['gender'] ?? '') !== '' ? $u['gender'] : '—') ?></td>
             <td><?= e(format_datetime($u['last_active'])) ?></td>
             <td>
                 <?php if ((int) $u['open_reports'] > 0): ?>
