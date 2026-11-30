@@ -47,7 +47,7 @@ ob_start();
                 <span class="match-legend-prefer">Prefer</span> (blue) →
                 <span class="match-legend-hard">Essential</span> (green) →
                 <span class="match-legend-prefer-not">Prefer not</span> (amber) →
-                <span class="match-legend-never">Deal breaker</span> (red).</li>
+                <span class="match-legend-never">Deal breaker</span> (red). Under the Match legend on your profile, a demo button cycles through these colours by itself once a second so you can see how it works.</li>
         </ul>
         <p><strong>What the match colours mean</strong></p>
         <ul>

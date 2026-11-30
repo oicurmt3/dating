@@ -134,7 +134,7 @@ See **[DEPLOY.md](DEPLOY.md)** for migration order (including `profile_matching_
 | **[MDfiles/google-oauth-setup.md](MDfiles/google-oauth-setup.md)** | Google OAuth console + `config.local.php` |
 | **[MDfiles/facebook-oauth-setup.md](MDfiles/facebook-oauth-setup.md)** | Facebook Login (Meta) + `config.local.php` |
 | **[faq.php](faq.php)** | **FAQ** — end-user help |
-| **[articles.php](articles.php)** | **Why us** — public promo series (6 short articles) |
+| **[articles.php](articles.php)** | **Why us** — public promo series (6 short articles) plus a pros/cons comparison with other dating apps |
 | **[privacy.php](privacy.php)** | **Privacy** — privacy policy (page title: Privacy Policy) |
 | **[terms.php](terms.php)** | **Terms** (page title: Terms of Service) |
 

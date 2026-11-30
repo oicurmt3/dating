@@ -99,9 +99,10 @@
 | Invitations | `includes/invitations.php`, `admin/invitations.php`, `migration_invitations.sql`, welcome form in `index.php` |
 | Sign-in methods | `includes/signin_methods.php`, `admin/signin_methods.php`, `includes/auth_entry.php` |
 | Profile expand | `includes/profile_fields.php`, `member_profile_expand.php` |
+| My match example | `render_profile_match_legend()` in `includes/profile_fields.php` (demo button markup); `startMatchCycleDemos()` in `assets/script.js` (1-second loop, skipped when reduced motion is on); `.match-cycle-demo*` in `assets/style.css`. Not a form control, so nothing it shows is saved. |
 | Hard rules / Directory | `admin/profile_matching.php`, `includes/directory_prefs.php`, `includes/profile_hard_rules.php`, `directory.php` |
 | Public pages / footer | `includes/layout.php` — **Why us** (`articles.php`), **FAQ** (`faq.php`), **Terms** (`terms.php`), **Privacy** (`privacy.php`); SEO titles in `includes/seo.php` |
-| Promo articles | `articles.php`, `includes/promo_articles.php` — series kicker **Why us** |
+| Promo articles | `articles.php`, `includes/promo_articles.php` — series kicker **Why us**; Why us Sandgroper vs other apps pros/cons block from `promo_compare_html()` (`promo_pros()`, `promo_other_apps_cons()`) |
 | Safety (block/report) | `matches.php?tab=safety` (`tab=blocks` redirects), `user_block()` / `user_unblock()` / `user_blocked_list()` in `includes/functions.php` |
 | Admin Safety | `admin/safety.php` — blocks + reports (dismiss/suspend). `admin/reports.php` and `admin/audit.php` redirect here. |
 | Admin import / export | `admin/import_export.php`, `includes/admin_import_export.php`, `admin/_import_export_panel.php` |
