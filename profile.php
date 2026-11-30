@@ -199,6 +199,8 @@ ob_start();
 
         <?php render_messenger_profile_fields($user['messenger'] ?? user_messenger_empty_profile()); ?>
 
+        <?php render_dating_profile_fields(dating_sites_load_for_user((int) $user['id'])); ?>
+
         <div class="form-actions-sticky">
         <button type="submit" class="btn btn-primary btn-block-mobile">Save profile</button>
         </div>

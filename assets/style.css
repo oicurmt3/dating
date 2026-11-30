@@ -4056,6 +4056,61 @@ a.facebook-signin-asset-link .facebook-signin-label {
     margin-left: 0.25rem;
 }
 
+/* Dating-site links and usernames */
+.dating-site-block {
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.dating-site-fields {
+    margin-top: 0.5rem;
+}
+
+.dating-site-fields[hidden] {
+    display: none;
+}
+
+.dating-partner-links {
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.dating-partner-links__title {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+}
+
+.dating-partner-links__hint {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+}
+
+.dating-partner-links__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+}
+
+.dating-partner-links__list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.dating-partner-links__user {
+    font-weight: 600;
+    word-break: break-all;
+}
+
 @media (max-width: 640px) {
     .impersonation-bar__inner .btn {
         width: 100%;

@@ -61,6 +61,8 @@ try {
 $tables = [
     'user_identities' => 'Google / Facebook / passkey auth (run migration_user_identities.sql)',
     'user_messenger_handles' => 'Messenger profile usernames (run migration_user_messenger_handles.sql)',
+    'dating_sites' => 'Dating site list (run migration_dating_sites.sql)',
+    'user_dating_profiles' => 'Member dating-site links and usernames (run migration_dating_sites.sql)',
     'messenger_swaps' => 'Username sharing (run migration_messenger_swap.sql)',
     'user_totp' => 'TOTP auth (run migration_user_totp.sql)',
     'profile_hard_rules' => 'Directory hard rules (run migration_profile_catalog.sql / migration_profile_hard_rules_defaults.sql)',

@@ -408,6 +408,7 @@ ob_start();
                     <div class="muted match-request-card__matched">Matched <?= e(format_datetime($m['created_at'])) ?> · <a href="<?= e(APP_PATH) ?>/matches.php?tab=matches&amp;match_id=<?= $matchId ?>#match-<?= $matchId ?>">Edit usernames</a></div>
                 </div>
             </div>
+            <?php render_match_partner_dating_links($partnerId); ?>
             <?php require __DIR__ . '/includes/match_swap_partner_reveal.php'; ?>
             <?php if ($matchId === $selectedMatchId): ?>
             <?php require __DIR__ . '/includes/match_swap_exchange.php'; ?>

@@ -235,6 +235,12 @@ function handoff_aad_totp(int $userId): string
     return 'totp:' . $userId;
 }
 
+/** Binds a dating-site profile link or username to its user and site. */
+function handoff_aad_dating(int $userId, string $siteSlug): string
+{
+    return 'dating:' . $userId . ':' . $siteSlug;
+}
+
 /**
  * Encrypts with the current key. $aad ties the ciphertext to its row; the same value is required to decrypt.
  *
@@ -618,6 +624,7 @@ function delete_user_data(int $userId): void
     $matchStmt->execute([$userId, $userId]);
     $matchIds = $matchStmt->fetchAll(PDO::FETCH_COLUMN);
     user_messenger_delete_for_user($userId);
+    dating_sites_delete_for_user($userId);
     foreach ($matchIds as $matchId) {
         if (db_table_columns('messenger_swaps') !== []) {
             $pdo->prepare('DELETE FROM messenger_swaps WHERE match_id = ?')->execute([$matchId]);

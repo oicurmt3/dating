@@ -975,6 +975,14 @@
         });
     });
 
+    document.querySelectorAll('[data-dating-toggle]').forEach(function (toggle) {
+        toggle.addEventListener('change', function () {
+            var block = toggle.closest('.dating-site-block');
+            var fields = block ? block.querySelector('.dating-site-fields') : null;
+            if (fields) fields.hidden = !toggle.checked;
+        });
+    });
+
     document.querySelectorAll('.swap-reveal-form').forEach(function (swapRevealForm) {
         swapRevealForm.addEventListener('submit', function (e) {
             e.preventDefault();

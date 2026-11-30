@@ -25,6 +25,7 @@ ob_start();
         <li><strong>Match activity</strong> — requests, blocks, reports, username sharing status</li>
         <li><strong>Optional messenger usernames</strong> on your profile (WhatsApp / Signal — encrypted at rest if you save them)</li>
         <li><strong>Messenger usernames while shared with a match</strong> (encrypted, deleted after the visibility window)</li>
+        <li><strong>Optional dating-site profile links and usernames</strong> (encrypted; shown only to accepted matches; not verified by us)</li>
         <li><strong>Technical data</strong> — session cookies, approximate last-active time, and security logs (e.g. rate-limit counters) needed to run the service</li>
     </ul>
 

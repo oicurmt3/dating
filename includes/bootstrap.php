@@ -18,6 +18,8 @@ require_once __DIR__ . '/reports_submit.php';
 require_once __DIR__ . '/messenger_swap_history.php';
 require_once __DIR__ . '/user_messenger.php';
 require_once __DIR__ . '/messenger_profile_fields.php';
+require_once __DIR__ . '/dating_sites.php';
+require_once __DIR__ . '/dating_profile_fields.php';
 require_once __DIR__ . '/directory_prefs.php';
 require_once __DIR__ . '/profile_fields.php';
 require_once __DIR__ . '/matching.php';

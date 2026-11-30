@@ -397,6 +397,11 @@ function profile_save_full(int $userId, array $user, array $post, bool $coreOnly
         return ['ok' => false, 'errors' => $messengerValidation['errors']];
     }
 
+    $datingValidation = dating_sites_validate_from_post($post);
+    if (!$datingValidation['ok']) {
+        return ['ok' => false, 'errors' => $datingValidation['errors']];
+    }
+
     $coords = wa_suburb_coords($suburb);
     $lat = $coords[0] ?? null;
     $lng = $coords[1] ?? null;
@@ -418,6 +423,11 @@ function profile_save_full(int $userId, array $user, array $post, bool $coreOnly
     $messengerResult = user_messenger_save_from_post($userId, $post);
     if (!$messengerResult['ok']) {
         return ['ok' => false, 'errors' => $messengerResult['errors']];
+    }
+
+    $datingResult = dating_sites_save_from_post($userId, $post);
+    if (!$datingResult['ok']) {
+        return ['ok' => false, 'errors' => $datingResult['errors']];
     }
 
     return [
