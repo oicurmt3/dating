@@ -25,6 +25,7 @@ DROP TABLE IF EXISTS matches;
 DROP TABLE IF EXISTS match_requests;
 DROP TABLE IF EXISTS user_identities;
 DROP TABLE IF EXISTS user_totp;
+DROP TABLE IF EXISTS invitation_codes;
 DROP TABLE IF EXISTS users;
 
 CREATE TABLE users (
@@ -419,6 +420,20 @@ CREATE TABLE audit_log (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_audit_created (created_at),
     CONSTRAINT fk_audit_admin FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE invitation_codes (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(16) NOT NULL,
+    owner_user_id INT UNSIGNED NULL DEFAULT NULL,
+    used_by_user_id INT UNSIGNED NULL DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    used_at DATETIME NULL DEFAULT NULL,
+    UNIQUE KEY uq_invitation_code (code),
+    UNIQUE KEY uq_invitation_used_by (used_by_user_id),
+    INDEX idx_invitation_owner (owner_user_id, used_at),
+    CONSTRAINT fk_invitation_owner FOREIGN KEY (owner_user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_invitation_used_by FOREIGN KEY (used_by_user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

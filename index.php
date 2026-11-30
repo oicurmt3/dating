@@ -17,8 +17,17 @@ $extraScripts = $modernAuth ? auth_entry_script_tags() : null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
+    if (($_POST['action'] ?? '') === 'invite_code') {
+        invite_handle_entry_post();
+    }
     $error = generic_auth_error();
 }
+
+$inviteOn = invite_only_enabled();
+$inviteAccepted = $inviteOn && invite_pending_code_id() !== null;
+$invitePrefill = $inviteOn && !$inviteAccepted
+    ? invite_format_code(invite_normalise_code((string) ($_GET['invite'] ?? '')))
+    : '';
 
 ob_start();
 ?>
@@ -32,6 +41,22 @@ ob_start();
         <?php if (!$modernAuth): ?>
         <div class="alert alert-error">Sign-in is not configured on this server yet. The site admin must run <code>migration_user_identities.sql</code> and set OAuth keys in config.local.php.</div>
         <?php else: ?>
+        <?php if ($inviteOn && !$inviteAccepted): ?>
+        <form method="post" class="auth-invite-form stack-tight">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="invite_code">
+            <div class="form-group">
+                <label for="invite-code">Invitation code</label>
+                <input type="text" id="invite-code" name="invite_code" required maxlength="16"
+                    value="<?= e($invitePrefill) ?>" autocomplete="off" autocapitalize="characters"
+                    spellcheck="false" class="invite-code-input">
+                <p class="muted">Sign-up is by invitation only. Ask a member for their code. Members who already have an account can sign in below without one.</p>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Use code</button>
+        </form>
+        <?php elseif ($inviteAccepted): ?>
+        <div class="alert alert-success">Invitation code accepted. Sign up below, or sign in if you already have an account.</div>
+        <?php endif; ?>
         <?php render_auth_entry('login'); ?>
         <?php endif; ?>
     </div>

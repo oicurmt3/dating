@@ -64,6 +64,9 @@ switch ($action) {
             api_json_error('Too many attempts. Try again later.', 429);
         }
         rate_limit_hit('wa_signup_opt', client_ip(), 60);
+        if (invite_only_enabled() && invite_pending_code_id() === null) {
+            api_json_error(INVITE_REQUIRED_MESSAGE, 403, 'invite_required');
+        }
         api_json_ok(webauthn_signup_register_options());
 
     case 'webauthn_signup':

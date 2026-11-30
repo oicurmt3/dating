@@ -208,6 +208,7 @@ ob_start();
 </div>
 
 <?php render_login_methods_panel((int) $user['id']); ?>
+<?php render_invite_panel((int) $user['id']); ?>
 
 <?php if (!$modernAuth): ?>
 <div class="card" id="authenticator">

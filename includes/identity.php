@@ -179,8 +179,11 @@ function identity_login_or_register_oauth(string $provider, string $providerUser
     if ($row !== null) {
         return identity_load_user_for_login((int) $row['user_id']);
     }
-    $userId = identity_create_minimal_user();
-    identity_link_oauth($userId, $provider, $providerUserId);
+    $userId = invite_register_new_member(function () use ($provider, $providerUserId): int {
+        $id = identity_create_minimal_user();
+        identity_link_oauth($id, $provider, $providerUserId);
+        return $id;
+    });
     return identity_load_user_for_login($userId);
 }
 

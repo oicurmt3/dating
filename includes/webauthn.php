@@ -349,17 +349,24 @@ function webauthn_signup_register_finish(array $cred): array
     if ($parsed['credential_id'] === '' || $parsed['public_key_pem'] === '') {
         json_error('invalid', 'Could not read passkey public key (ES256 required)');
     }
-    $userId = identity_create_minimal_user();
     $transports = $cred['response']['transports'] ?? ($cred['transports'] ?? null);
     $transJson = is_array($transports) ? json_encode(array_values($transports)) : null;
-    identity_insert_passkey(
-        $userId,
-        $parsed['credential_id'],
-        $parsed['public_key_pem'],
-        (int) $parsed['sign_count'],
-        $transJson,
-        null
-    );
+    try {
+        $userId = invite_register_new_member(function () use ($parsed, $transJson): int {
+            $id = identity_create_minimal_user();
+            identity_insert_passkey(
+                $id,
+                $parsed['credential_id'],
+                $parsed['public_key_pem'],
+                (int) $parsed['sign_count'],
+                $transJson,
+                null
+            );
+            return $id;
+        });
+    } catch (RuntimeException $e) {
+        json_error('invite_required', $e->getMessage(), 403);
+    }
     unset($_SESSION['webauthn_signup_handle']);
     return identity_load_user_for_login($userId);
 }

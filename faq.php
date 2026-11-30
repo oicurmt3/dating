@@ -113,6 +113,10 @@ ob_start();
     </div>
 
     <div class="faq-section">
+        <h2>Invitation codes</h2>
+        <p>When the administrator turns on invite-only sign-up, you need an invitation code from a member to create an account. Each code works once. After you join, you get your own code under <strong>Profile → Invite friends</strong> to give to one person. Admins can see which member's code was used for each new account.</p>
+    </div>
+    <div class="faq-section">
         <h2>Dating-site profile links</h2>
         <p>If you also use other dating sites, you can add your profile link for each one under <strong>Profile → Dating profiles</strong>. Tick a site and paste your profile link. The site list is managed by the administrator, and a link must be an <code>https://</code> address on that site.</p>
         <ul>

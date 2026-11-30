@@ -64,6 +64,7 @@ $tables = [
     'dating_sites' => 'Dating site list (run migration_dating_sites.sql)',
     'user_dating_profiles' => 'Member dating-site links and usernames (run migration_dating_sites.sql)',
     'messenger_swaps' => 'Username sharing (run migration_messenger_swap.sql)',
+    'invitation_codes' => 'Invitation-only sign-up (run migration_invitations.sql)',
     'user_totp' => 'TOTP auth (run migration_user_totp.sql)',
     'profile_hard_rules' => 'Directory hard rules (run migration_profile_catalog.sql / migration_profile_hard_rules_defaults.sql)',
 ];

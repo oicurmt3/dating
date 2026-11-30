@@ -625,6 +625,10 @@ function delete_user_data(int $userId): void
     $matchIds = $matchStmt->fetchAll(PDO::FETCH_COLUMN);
     user_messenger_delete_for_user($userId);
     dating_sites_delete_for_user($userId);
+    if (db_table_columns('invitation_codes') !== []) {
+        // Unused codes this member issued. Used codes stay as the admin record (used_by is cleared on delete).
+        $pdo->prepare('DELETE FROM invitation_codes WHERE owner_user_id = ? AND used_at IS NULL')->execute([$userId]);
+    }
     foreach ($matchIds as $matchId) {
         if (db_table_columns('messenger_swaps') !== []) {
             $pdo->prepare('DELETE FROM messenger_swaps WHERE match_id = ?')->execute([$matchId]);
