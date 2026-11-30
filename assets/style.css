@@ -1613,7 +1613,7 @@ button.pill {
 .match-cycle-demo-stage {
     position: relative;
     display: inline-flex;
-    padding: 0.55rem 1.15rem 0 0;
+    padding: 0 1.15rem 0 0;
 }
 
 .match-cycle-demo-btn {
@@ -1627,7 +1627,8 @@ button.pill {
     position: absolute;
     z-index: 2;
     right: -0.45rem;
-    top: -0.55rem;
+    top: 50%;
+    margin-top: -1.375rem;
     width: auto;
     height: auto;
     font-size: 2.75rem;
