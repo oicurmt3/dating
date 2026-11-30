@@ -39,8 +39,8 @@ function seo_page_registry(): array
 
     return [
         'index.php' => [
-            'title' => $site . ' — Private WA Dating (No Email)',
-            'description' => 'Sandgroper Date - a free, Western Australian dating site.',
+            'title' => $site . ' — Safe, Anonymous Online Dating',
+            'description' => 'Safe, anonymous online dating in Western Australia. No phone number or email needed.',
             'robots' => 'index,follow',
             'canonical' => true,
         ],
