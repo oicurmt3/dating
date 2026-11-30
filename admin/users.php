@@ -129,7 +129,17 @@ ob_start();
                 0
                 <?php endif; ?>
             </td>
-            <td><a href="<?= e(APP_PATH) ?>/admin/user.php?id=<?= (int) $u['id'] ?>" class="btn btn-secondary btn-sm">View</a></td>
+            <td class="table-actions">
+                <a href="<?= e(APP_PATH) ?>/admin/user.php?id=<?= (int) $u['id'] ?>" class="btn btn-secondary btn-sm">View</a>
+                <?php if ($u['deleted_at'] === null && !(int) $u['is_admin']): ?>
+                <form method="post" action="<?= e(APP_PATH) ?>/impersonate.php" class="inline-form">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="start">
+                    <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                    <button type="submit" class="btn btn-primary btn-sm">Act as</button>
+                </form>
+                <?php endif; ?>
+            </td>
         </tr>
         <?php endforeach; ?>
         </tbody>

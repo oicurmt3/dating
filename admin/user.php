@@ -144,6 +144,14 @@ ob_start();
 
     <?php if ($user['deleted_at'] === null): ?>
     <h2>Actions</h2>
+    <?php if ($adminId !== $userId && !(int) $user['is_admin']): ?>
+    <form method="post" action="<?= e(APP_PATH) ?>/impersonate.php" class="inline-form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="start">
+        <input type="hidden" name="id" value="<?= $userId ?>">
+        <button type="submit" class="btn btn-primary">Act as this user</button>
+    </form>
+    <?php endif; ?>
     <?php if ($canSuspend): ?>
     <form method="post">
         <?= csrf_field() ?>

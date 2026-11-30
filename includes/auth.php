@@ -120,8 +120,77 @@ function is_logged_in(): bool
     return !empty($_SESSION['user_id']);
 }
 
+function impersonation_active(): bool
+{
+    init_session();
+
+    return !empty($_SESSION['impersonator_id']) && !empty($_SESSION['user_id']);
+}
+
+/** Per-user session keys that must not leak between the admin and the impersonated user. */
+function impersonation_clear_user_session_state(): void
+{
+    unset(
+        $_SESSION['activity_ack_at'],
+        $_SESSION['step_up_at'],
+        $_SESSION['step_up_return'],
+        $_SESSION['login_provider'],
+        $_SESSION['login_pending'],
+        $_SESSION['last_active_touch']
+    );
+}
+
+/** Admin (current session) takes on a member's profile. Caller must have verified admin + target. */
+function impersonation_start(int $targetId, int $targetSessionVersion): void
+{
+    init_session();
+    $adminId = (int) ($_SESSION['user_id'] ?? 0);
+    if ($adminId < 1 || impersonation_active()) {
+        return;
+    }
+    session_regenerate_id(true);
+    $_SESSION['impersonator_id'] = $adminId;
+    $_SESSION['impersonator_session_version'] = (int) ($_SESSION['session_version'] ?? 0);
+    $_SESSION['user_id'] = $targetId;
+    $_SESSION['session_version'] = $targetSessionVersion;
+    impersonation_clear_user_session_state();
+}
+
+/**
+ * Return to the admin account. Returns the impersonated user's id on success,
+ * or null if the admin session is no longer valid (caller should log out).
+ */
+function impersonation_stop(): ?int
+{
+    init_session();
+    if (!impersonation_active()) {
+        return null;
+    }
+    $targetId = (int) $_SESSION['user_id'];
+    $adminId = (int) $_SESSION['impersonator_id'];
+    $adminVersion = (int) ($_SESSION['impersonator_session_version'] ?? 0);
+
+    $stmt = db()->prepare('SELECT session_version, is_admin FROM users WHERE id = ? AND deleted_at IS NULL');
+    $stmt->execute([$adminId]);
+    $row = $stmt->fetch();
+    if (!$row || (int) $row['is_admin'] !== 1 || (int) $row['session_version'] !== $adminVersion) {
+        return null;
+    }
+
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $adminId;
+    $_SESSION['session_version'] = $adminVersion;
+    unset($_SESSION['impersonator_id'], $_SESSION['impersonator_session_version']);
+    impersonation_clear_user_session_state();
+
+    return $targetId;
+}
+
 function touch_last_active(int $userId): void
 {
+    if (impersonation_active()) {
+        return;
+    }
     $now = time();
     $lastTouch = $_SESSION['last_active_touch'] ?? 0;
     if ($now - $lastTouch < LAST_ACTIVE_THROTTLE_SEC) {
@@ -221,6 +290,9 @@ function require_login(): array
 
 function require_login_identity_or_legacy(array $user): array
 {
+    if (impersonation_active()) {
+        return $user;
+    }
     if (!function_exists('identity_table_ready') || !identity_table_ready()) {
         return $user;
     }
@@ -243,6 +315,9 @@ function require_login_identity_or_legacy(array $user): array
 function require_totp_enrolled(): array
 {
     $user = require_login();
+    if (impersonation_active()) {
+        return $user;
+    }
     if (function_exists('identity_table_ready') && identity_table_ready()) {
         return require_login_identity_or_legacy($user);
     }
@@ -273,6 +348,10 @@ function require_profile_complete(): array
 function require_admin(): array
 {
     $user = require_totp_enrolled();
+    if (impersonation_active()) {
+        flash_set('error', 'Switch back to your admin account first.');
+        redirect('directory.php');
+    }
     if (!(int) $user['is_admin']) {
         http_response_code(403);
         exit('Access denied.');

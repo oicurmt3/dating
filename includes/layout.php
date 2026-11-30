@@ -83,6 +83,18 @@ function render_header(string $title, ?array $user = null, ?array $seoOverrides 
             <?php endif; ?>
         </div>
     </header>
+    <?php if ($user && function_exists('impersonation_active') && impersonation_active()): ?>
+    <div class="impersonation-bar" role="status">
+        <div class="container impersonation-bar__inner">
+            <span>Admin view: acting as <strong><?= e((string) ($user['username'] ?? '')) ?></strong></span>
+            <form method="post" action="<?= e(APP_PATH) ?>/impersonate.php">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="stop">
+                <button type="submit" class="btn btn-secondary btn-sm">Switch back to admin</button>
+            </form>
+        </div>
+    </div>
+    <?php endif; ?>
     <main class="container main-content">
         <?php if ($flash): ?>
         <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
