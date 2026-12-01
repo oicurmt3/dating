@@ -6,6 +6,8 @@ require_once __DIR__ . '/ai_settings.php';
 const INVITE_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const INVITE_CODE_LENGTH = 8;
 const INVITE_PENDING_TTL = 1800;
+const INVITE_CODE_TTL_DAYS = 14;
+const INVITE_MAX_LIVE_CODES = 10;
 const INVITE_REQUIRED_MESSAGE = 'New accounts need an invitation code. Enter your code on the welcome page first.';
 const INVITE_INVALID_MESSAGE = "That invitation code isn't valid or has already been used.";
 
@@ -75,30 +77,64 @@ function invite_find_unused(string $normalised): ?array
     }
     $st = db()->prepare(
         'SELECT id, owner_user_id FROM invitation_codes
-         WHERE code = ? AND used_at IS NULL AND owner_user_id IS NOT NULL LIMIT 1'
+         WHERE code = ? AND used_at IS NULL AND owner_user_id IS NOT NULL AND expires_at > NOW() LIMIT 1'
     );
     $st->execute([$normalised]);
     $row = $st->fetch();
     return $row ?: null;
 }
 
-/** Gives a member one unused code, creating it if needed. */
-function invite_ensure_code(int $userId): ?string
+/** Deletes unused codes past their expiry. Used codes are kept: they record who joined. */
+function invite_purge_expired(): void
+{
+    if (!invite_table_ready()) {
+        return;
+    }
+    db()->exec(
+        'DELETE FROM invitation_codes
+         WHERE used_at IS NULL AND owner_user_id IS NOT NULL AND expires_at IS NOT NULL AND expires_at <= NOW()'
+    );
+}
+
+/** Live = unused and not yet expired. */
+function invite_live_count(int $userId): int
 {
     if ($userId < 1 || !invite_table_ready()) {
-        return null;
+        return 0;
     }
-    $st = db()->prepare('SELECT code FROM invitation_codes WHERE owner_user_id = ? AND used_at IS NULL LIMIT 1');
+    $st = db()->prepare(
+        'SELECT COUNT(*) FROM invitation_codes
+         WHERE owner_user_id = ? AND used_at IS NULL AND expires_at > NOW()'
+    );
     $st->execute([$userId]);
-    $existing = $st->fetchColumn();
-    if (is_string($existing) && $existing !== '') {
-        return $existing;
+    return (int) $st->fetchColumn();
+}
+
+/** @return list<array{code: string, expires_at: string}> */
+function invite_list_live(int $userId): array
+{
+    if ($userId < 1 || !invite_table_ready()) {
+        return [];
     }
+    $st = db()->prepare(
+        'SELECT code, expires_at FROM invitation_codes
+         WHERE owner_user_id = ? AND used_at IS NULL AND expires_at > NOW()
+         ORDER BY expires_at ASC'
+    );
+    $st->execute([$userId]);
+    return $st->fetchAll() ?: [];
+}
+
+/** Inserts a new live code for the member. Retries on the rare duplicate. */
+function invite_insert_code(int $userId): string
+{
     for ($attempt = 0; $attempt < 6; $attempt++) {
         $code = invite_generate_code();
         try {
-            db()->prepare('INSERT INTO invitation_codes (code, owner_user_id) VALUES (?, ?)')
-                ->execute([$code, $userId]);
+            db()->prepare(
+                'INSERT INTO invitation_codes (code, owner_user_id, expires_at)
+                 VALUES (?, ?, NOW() + INTERVAL ' . INVITE_CODE_TTL_DAYS . ' DAY)'
+            )->execute([$code, $userId]);
             return $code;
         } catch (PDOException $e) {
             if ((string) $e->getCode() !== '23000') {
@@ -107,6 +143,43 @@ function invite_ensure_code(int $userId): ?string
         }
     }
     throw new RuntimeException('Could not create an invitation code. Please try again.');
+}
+
+/**
+ * Member asks for a new code. Capped at INVITE_MAX_LIVE_CODES live codes.
+ * A used or expired code frees its slot.
+ */
+function invite_create_code(int $userId): string
+{
+    if ($userId < 1 || !invite_table_ready()) {
+        throw new RuntimeException('Invitation codes are not available right now.');
+    }
+    invite_purge_expired();
+    if (invite_live_count($userId) >= INVITE_MAX_LIVE_CODES) {
+        throw new RuntimeException(
+            'You already have ' . INVITE_MAX_LIVE_CODES . ' live codes. Wait for one to be used or expire.'
+        );
+    }
+    return invite_insert_code($userId);
+}
+
+/** Gives a member at least one live code, creating it if needed. */
+function invite_ensure_code(int $userId): ?string
+{
+    if ($userId < 1 || !invite_table_ready()) {
+        return null;
+    }
+    invite_purge_expired();
+    $st = db()->prepare(
+        'SELECT code FROM invitation_codes
+         WHERE owner_user_id = ? AND used_at IS NULL AND expires_at > NOW() LIMIT 1'
+    );
+    $st->execute([$userId]);
+    $existing = $st->fetchColumn();
+    if (is_string($existing) && $existing !== '') {
+        return $existing;
+    }
+    return invite_insert_code($userId);
 }
 
 /** Admin backfill: every active member without an unused code gets one. Returns codes created. */
@@ -120,7 +193,7 @@ function invite_issue_for_all_members(): int
          WHERE u.deleted_at IS NULL
            AND NOT EXISTS (
                SELECT 1 FROM invitation_codes c
-               WHERE c.owner_user_id = u.id AND c.used_at IS NULL
+               WHERE c.owner_user_id = u.id AND c.used_at IS NULL AND c.expires_at > NOW()
            )'
     )->fetchAll(PDO::FETCH_COLUMN) ?: [];
     $created = 0;
@@ -210,7 +283,7 @@ function invite_register_new_member(callable $create): int
     try {
         $lock = $pdo->prepare(
             'SELECT owner_user_id FROM invitation_codes
-             WHERE id = ? AND used_at IS NULL AND owner_user_id IS NOT NULL FOR UPDATE'
+             WHERE id = ? AND used_at IS NULL AND owner_user_id IS NOT NULL AND expires_at > NOW() FOR UPDATE'
         );
         $lock->execute([$codeId]);
         $ownerId = $lock->fetchColumn();
@@ -268,7 +341,7 @@ function invite_admin_stats(): array
         'members' => (int) $pdo->query('SELECT COUNT(*) FROM users WHERE deleted_at IS NULL')->fetchColumn(),
         'joined' => (int) $pdo->query('SELECT COUNT(*) FROM invitation_codes WHERE used_at IS NOT NULL')->fetchColumn(),
         'unused' => (int) $pdo->query(
-            'SELECT COUNT(*) FROM invitation_codes WHERE used_at IS NULL AND owner_user_id IS NOT NULL'
+            'SELECT COUNT(*) FROM invitation_codes WHERE used_at IS NULL AND owner_user_id IS NOT NULL AND expires_at > NOW()'
         )->fetchColumn(),
     ];
 }
@@ -301,11 +374,11 @@ function invite_admin_unused_codes(int $limit = 200): array
     }
     $limit = max(1, min(500, $limit));
     return db()->query(
-        'SELECT c.code, c.created_at, c.owner_user_id,
+        'SELECT c.code, c.created_at, c.expires_at, c.owner_user_id,
                 ou.username AS owner_username, ou.deleted_at AS owner_deleted
          FROM invitation_codes c
          LEFT JOIN users ou ON ou.id = c.owner_user_id
-         WHERE c.used_at IS NULL AND c.owner_user_id IS NOT NULL
+         WHERE c.used_at IS NULL AND c.owner_user_id IS NOT NULL AND c.expires_at > NOW()
          ORDER BY c.created_at DESC
          LIMIT ' . $limit
     )->fetchAll() ?: [];
@@ -317,20 +390,24 @@ function render_invite_panel(int $userId): void
     if (!invite_only_enabled()) {
         return;
     }
-    $code = invite_ensure_code($userId);
-    if ($code === null) {
-        return;
-    }
-    $display = invite_format_code($code);
+    invite_ensure_code($userId);
+    $codes = invite_list_live($userId);
+    $full = count($codes) >= INVITE_MAX_LIVE_CODES;
     $base = rtrim(site_base_url(), '/');
-    $shareUrl = $base . '/index.php?invite=' . rawurlencode($display);
     $joined = invite_joined_count($userId);
     ?>
     <div class="card" id="invite-friends">
         <h2>Invite friends</h2>
-        <p class="muted">Sign-up is by invitation only. Your code works once. After someone joins with it, you get a new code.</p>
+        <p class="muted">Sign-up is by invitation only. Each code works once and expires after <?= INVITE_CODE_TTL_DAYS ?> days. You can have up to <?= INVITE_MAX_LIVE_CODES ?> live codes at a time. Using one frees its slot.</p>
+        <?php foreach ($codes as $row):
+            $display = invite_format_code((string) $row['code']);
+            $shareUrl = $base . '/index.php?invite=' . rawurlencode($display);
+            $expiresTs = strtotime((string) $row['expires_at']);
+            $expires = $expiresTs !== false ? date('j M Y', $expiresTs) : '';
+        ?>
         <div class="invite-code-box">
             <code class="invite-code"><?= e($display) ?></code>
+            <span class="muted">expires <?= e($expires) ?></span>
         </div>
         <div class="btn-row">
             <button type="button" class="btn btn-primary invite-share-btn" data-web-share hidden
@@ -343,6 +420,15 @@ function render_invite_panel(int $userId): void
             <button type="button" class="btn btn-secondary" data-copy-text="<?= e($display) ?>">Copy code</button>
             <button type="button" class="btn btn-secondary" data-copy-text="<?= e($shareUrl) ?>">Copy invite link</button>
         </div>
+        <?php endforeach; ?>
+        <form method="post" action="profile.php#invite-friends" class="btn-row">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="invite_create">
+            <button type="submit" class="btn btn-secondary"<?= $full ? ' disabled' : '' ?>>New invitation code</button>
+            <?php if ($full): ?>
+            <span class="muted">You have <?= INVITE_MAX_LIVE_CODES ?> live codes. Wait for one to be used or expire.</span>
+            <?php endif; ?>
+        </form>
         <p class="muted"><?= $joined ?> <?= $joined === 1 ? 'person has' : 'people have' ?> joined with your codes.</p>
     </div>
     <?php

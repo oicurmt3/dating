@@ -83,6 +83,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('error', $e->getMessage());
         }
         redirect('profile.php#login-methods');
+    } elseif ($action === 'invite_create') {
+        $inviteKey = 'u' . (int) $user['id'];
+        if (!rate_limit_check('invite_create', $inviteKey, 20, 3600)) {
+            flash_set('error', 'Too many new codes. Please try again later.');
+        } else {
+            rate_limit_hit('invite_create', $inviteKey, 3600);
+            try {
+                invite_create_code((int) $user['id']);
+                flash_set('success', 'New invitation code created.');
+            } catch (RuntimeException $e) {
+                flash_set('error', $e->getMessage());
+            }
+        }
+        redirect('profile.php#invite-friends');
     } elseif ($action === 'delete') {
         if (identity_table_ready() && !step_up_recent()) {
             flash_set('error', 'Confirm your identity under Login methods before deleting your account.');

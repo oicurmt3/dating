@@ -138,7 +138,8 @@ There is no password or authenticator-app step for new installs.
 - [ ] Profile → Dating profiles: tick a site, save a profile link on an allowed host (query string kept, e.g. `?profile_id=…`); a link on another host is rejected
 - [ ] Pills **See my photos on** show under Show details (below More detail), on match cards, and in your own preview; each opens only that link in a new window
 - [ ] Run `migration_invitations.sql` once; `health.php` reports OK for `invitation_codes`
-- [ ] Admin → Invitations: give codes to members who have none, then turn invite-only on
+- [ ] Run `migration_invitation_expiry.sql` once (after `migration_invitations.sql`, before using the expiry code)
+- [ ] Admin → Invitations: give codes to members with no live code, then turn invite-only on
 - [ ] With invite-only on, a new Google / Facebook / passkey account is refused without a code; an accepted code creates the account and is then used up
 - [ ] Admin → Sign-in: check "Members with no passkey" before switching off Google/Facebook sign-in; with sign-up off, a new Google/Facebook account is refused and a non-admin existing member is sent to use a passkey; an admin can still use Google/Facebook. Logged out, check the welcome page: with either switch off, the Google/Facebook buttons are replaced by the hint and dialog, and the dialog shows buttons only when existing-member sign-in is on
 - [ ] Profile → Invite friends shows the code, **Share invite** (share sheet on phones), Copy code, and Copy invite link

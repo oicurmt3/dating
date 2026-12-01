@@ -18,7 +18,7 @@ Source: [github.com/oicurmt3/dating](https://github.com/oicurmt3/dating) — dep
 - **Expandable profile cards** — tap **Show details** / **Hide details** for traits
 - **Messenger usernames** — optional encrypted storage on Profile; one-way sharing, kept until unmatch; recent step-up (passkey or linked OAuth) required to reveal partner username
 - **Dating-site profiles** — members tick sites (Plenty of Fish, Match, Zoosk, Tinder, Bumble, OkCupid, RedHotPie by default) and add a profile link; each linked site shows as a **See my photos on** pill on the member's profile and match card, opening that profile in a new window. Sites and allowed hostnames are admin-managed (**Admin → Dating sites**); links are encrypted, not verified, and never fetched
-- **Invitation codes** — optional, off until an admin turns it on (**Admin → Invitations**). New accounts then need a single-use code from a member. Each member has one code under **Profile → Invite friends**, with a **Share invite** button (device share sheet) plus copy. After it is used they get a new one. Admins see who joined with which code
+- **Invitation codes** — optional, off until an admin turns it on (**Admin → Invitations**). New accounts then need a single-use code from a member. Each member can hold up to 10 live codes under **Profile → Invite friends**. Each code expires after 14 days, and a used or expired code frees its slot. Each has a **Share invite** button (device share sheet) plus copy. Admins see who joined with which code
 - **Sign-in switches** — **Admin → Sign-in** turns Google/Facebook sign-up and sign-in on or off separately. Passkeys always work and admins can always use Google/Facebook. Shows how many members have no passkey
 - **Admin panel** — sortable users table (admin pinned first), "Act as" any non-admin member with one-click switch back, reports, profile catalog, **Hard rules**, invitations, JSON import/export per section or all admin data, SQL backups, demo/test seed
 
@@ -69,7 +69,7 @@ date/
 │   ├── user_messenger.php
 │   ├── dating_sites.php       # Dating-site allowlist, validation, encrypted storage
 │   ├── dating_profile_fields.php  # Profile form section + "See my photos on" pills
-│   ├── invitations.php        # Single-use invitation codes, share panel, sign-up gate
+│   ├── invitations.php        # Single-use, expiring invitation codes, share panel, sign-up gate
 │   ├── signin_methods.php     # Google/Facebook sign-up and sign-in switches (app_settings)
 │   ├── deepseek.php
 │   ├── distance.php

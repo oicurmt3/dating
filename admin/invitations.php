@@ -48,8 +48,8 @@ ob_start();
     <h1>Invitations</h1>
     <?php require __DIR__ . '/_nav.php'; ?>
     <p class="card-intro muted">
-        Each member has one invitation code they can give to one person. The code works once. After someone joins
-        with it, the member gets a new code. Admins can see who joined with which code.
+        Each member can hold up to 10 live invitation codes. Each code works once and expires after 14 days. After someone joins
+        with it, the code's slot frees up. Admins can see who joined with which code.
     </p>
 
     <?php if (!$tableReady): ?>
@@ -87,7 +87,7 @@ ob_start();
         <form method="post">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="issue_codes">
-            <button type="submit" class="btn btn-secondary">Give codes to members who have none</button>
+            <button type="submit" class="btn btn-secondary">Give codes to members with no live code</button>
         </form>
     </div>
 
@@ -140,6 +140,7 @@ ob_start();
         <thead>
             <tr>
                 <th>Issued</th>
+                <th>Expires</th>
                 <th>Owner</th>
                 <th>Code</th>
             </tr>
@@ -148,6 +149,7 @@ ob_start();
         <?php foreach ($unused as $row): ?>
             <tr>
                 <td><?= e((string) $row['created_at']) ?></td>
+                <td><?= e((string) $row['expires_at']) ?></td>
                 <td><?= e(invite_user_label(
                     $row['owner_username'] !== null ? (string) $row['owner_username'] : null,
                     (int) $row['owner_user_id'],

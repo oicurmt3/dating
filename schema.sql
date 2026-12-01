@@ -429,6 +429,7 @@ CREATE TABLE invitation_codes (
     used_by_user_id INT UNSIGNED NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     used_at DATETIME NULL DEFAULT NULL,
+    expires_at DATETIME NULL DEFAULT NULL,
     UNIQUE KEY uq_invitation_code (code),
     UNIQUE KEY uq_invitation_used_by (used_by_user_id),
     INDEX idx_invitation_owner (owner_user_id, used_at),
