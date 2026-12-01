@@ -4359,11 +4359,9 @@ a.facebook-signin-asset-link .facebook-signin-label {
 }
 
 .invite-expiry {
-    margin-left: auto;
-    padding-left: 0.25rem;
     font-size: 0.8rem;
     line-height: 1.25;
-    text-align: right;
+    text-align: left;
     white-space: nowrap;
 }
 
