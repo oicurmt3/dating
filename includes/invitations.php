@@ -407,18 +407,27 @@ function render_invite_panel(int $userId): void
         ?>
         <div class="invite-code-box">
             <code class="invite-code"><?= e($display) ?></code>
-            <span class="muted">expires <?= e($expires) ?></span>
         </div>
-        <div class="btn-row">
-            <button type="button" class="btn btn-primary invite-share-btn" data-web-share hidden
+        <div class="invite-code-actions">
+            <button type="button" class="btn btn-primary invite-action-btn" data-web-share hidden
                 data-share-title="Sandgroper Date"
                 data-share-text="<?= e('Join Sandgroper Date. My invitation code is ' . $display . '.') ?>"
-                data-share-url="<?= e($shareUrl) ?>">
-                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7a3.3 3.3 0 0 0 0-1.39l7.05-4.11A2.99 2.99 0 1 0 15 5a2.99 2.99 0 0 0 .04.49L8 9.6a3 3 0 1 0 0 4.8l7.12 4.16c-.02.15-.04.3-.04.44a3 3 0 1 0 3-3z"/></svg>
-                Share invite
+                data-share-url="<?= e($shareUrl) ?>"
+                aria-label="Share invite code">
+                <span class="material-symbols-outlined" aria-hidden="true">share</span>
+                Share
             </button>
-            <button type="button" class="btn btn-secondary" data-copy-text="<?= e($display) ?>">Copy code</button>
-            <button type="button" class="btn btn-secondary" data-copy-text="<?= e($shareUrl) ?>">Copy invite link</button>
+            <button type="button" class="btn btn-secondary invite-action-btn" data-copy-text="<?= e($display) ?>"
+                aria-label="Copy code">
+                <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+                Code
+            </button>
+            <button type="button" class="btn btn-secondary invite-action-btn" data-copy-text="<?= e($shareUrl) ?>"
+                aria-label="Copy invite link">
+                <span class="material-symbols-outlined" aria-hidden="true">link</span>
+                Link
+            </button>
+            <span class="invite-expiry muted">expires<br><?= e($expires) ?></span>
         </div>
         <?php endforeach; ?>
         <form method="post" action="profile.php#invite-friends" class="btn-row">

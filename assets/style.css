@@ -4335,16 +4335,56 @@ a.facebook-signin-asset-link .facebook-signin-label {
     margin: 0.75rem 0 0.25rem;
 }
 
-.invite-share-btn {
+.invite-code-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.5rem 0 0.75rem;
+}
+
+.invite-action-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
+    gap: 0.3rem;
     min-height: 44px;
+    padding: 0.5rem 0.7rem;
+    white-space: nowrap;
+    flex: 0 1 auto;
 }
 
-.invite-share-btn svg {
-    flex: 0 0 auto;
+.invite-action-btn .material-symbols-outlined {
+    font-size: 1.15rem;
+}
+
+.invite-expiry {
+    margin-left: auto;
+    padding-left: 0.25rem;
+    font-size: 0.8rem;
+    line-height: 1.25;
+    text-align: right;
+    white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+    .invite-code-actions {
+        gap: 0.3rem;
+    }
+
+    .invite-action-btn {
+        gap: 0.2rem;
+        padding: 0.5rem 0.5rem;
+        font-size: 0.85rem;
+    }
+
+    .invite-action-btn .material-symbols-outlined {
+        font-size: 1rem;
+    }
+
+    .invite-expiry {
+        font-size: 0.72rem;
+    }
 }
 
 .invite-code {
