@@ -457,7 +457,7 @@ function render_invite_panel(int $userId): void
         </div>
         </div>
         <?php endforeach; ?>
-        <form method="post" action="profile.php#invite-friends" class="btn-row">
+        <form method="post" action="profile.php#invite-friends" class="btn-row invite-new-form">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="invite_create">
             <button type="submit" class="btn btn-secondary"<?= $full ? ' disabled' : '' ?>>New invitation code</button>

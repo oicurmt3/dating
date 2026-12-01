@@ -4385,6 +4385,10 @@ a.facebook-signin-asset-link .facebook-signin-label {
     }
 }
 
+.invite-new-form {
+    margin-top: 1.5rem;
+}
+
 .invite-code-item + .invite-code-item {
     margin-top: 0.75rem;
     padding-top: 0.75rem;
