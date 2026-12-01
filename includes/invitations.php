@@ -125,6 +125,20 @@ function invite_list_live(int $userId): array
     return $st->fetchAll() ?: [];
 }
 
+/** Owner deletes one of their own unused codes. Used codes are never deleted: they are the join history. */
+function invite_delete_code(int $userId, string $normalised): bool
+{
+    if ($userId < 1 || $normalised === '' || !invite_table_ready()) {
+        return false;
+    }
+    $st = db()->prepare(
+        'DELETE FROM invitation_codes
+         WHERE code = ? AND owner_user_id = ? AND used_at IS NULL'
+    );
+    $st->execute([$normalised, $userId]);
+    return $st->rowCount() === 1;
+}
+
 /** Inserts a new live code for the member. Retries on the rare duplicate. */
 function invite_insert_code(int $userId): string
 {
@@ -390,7 +404,8 @@ function render_invite_panel(int $userId): void
     if (!invite_only_enabled()) {
         return;
     }
-    invite_ensure_code($userId);
+    // Not auto-creating a code here: a member who deletes their last code should not get one back on reload.
+    // They can use "New invitation code" instead.
     $codes = invite_list_live($userId);
     $full = count($codes) >= INVITE_MAX_LIVE_CODES;
     $base = rtrim(site_base_url(), '/');
@@ -405,6 +420,7 @@ function render_invite_panel(int $userId): void
             $expiresTs = strtotime((string) $row['expires_at']);
             $expires = $expiresTs !== false ? date('j M Y', $expiresTs) : '';
         ?>
+        <div class="invite-code-item">
         <div class="invite-code-box">
             <code class="invite-code"><?= e($display) ?></code>
             <span class="invite-expiry muted">expires<br><?= e($expires) ?></span>
@@ -428,6 +444,17 @@ function render_invite_panel(int $userId): void
                 <span class="material-symbols-outlined" aria-hidden="true">link</span>
                 Link
             </button>
+            <form method="post" action="profile.php#invite-friends" class="invite-delete-form">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="invite_delete">
+                <input type="hidden" name="invite_code" value="<?= e($display) ?>">
+                <button type="submit" class="btn btn-danger invite-action-btn invite-action-btn--icon"
+                    title="Delete this code" aria-label="Delete code <?= e($display) ?>"
+                    data-confirm="Delete code <?= e($display) ?>? Nobody can join with it after this.">
+                    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                </button>
+            </form>
+        </div>
         </div>
         <?php endforeach; ?>
         <form method="post" action="profile.php#invite-friends" class="btn-row">

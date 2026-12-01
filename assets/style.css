@@ -4385,6 +4385,26 @@ a.facebook-signin-asset-link .facebook-signin-label {
     }
 }
 
+.invite-code-item + .invite-code-item {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+}
+
+.invite-delete-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.invite-action-btn--icon {
+    width: 2.75rem;
+    padding: 0;
+}
+
+.invite-action-btn--icon .material-symbols-outlined {
+    font-size: 1.2rem;
+}
+
 .invite-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 1.4rem;

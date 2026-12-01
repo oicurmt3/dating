@@ -83,6 +83,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash_set('error', $e->getMessage());
         }
         redirect('profile.php#login-methods');
+    } elseif ($action === 'invite_delete') {
+        $deleted = invite_delete_code((int) $user['id'], invite_normalise_code((string) ($_POST['invite_code'] ?? '')));
+        flash_set($deleted ? 'success' : 'error', $deleted
+            ? 'Invitation code deleted.'
+            : 'That code could not be deleted. It may already be used or expired.');
+        redirect('profile.php#invite-friends');
     } elseif ($action === 'invite_create') {
         $inviteKey = 'u' . (int) $user['id'];
         if (!rate_limit_check('invite_create', $inviteKey, 20, 3600)) {
