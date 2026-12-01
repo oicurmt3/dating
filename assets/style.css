@@ -4329,9 +4329,9 @@ a.facebook-signin-asset-link .facebook-signin-label {
 
 .invite-code-box {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.6rem;
     margin: 0.75rem 0 0.25rem;
 }
 

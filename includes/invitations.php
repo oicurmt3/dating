@@ -407,6 +407,7 @@ function render_invite_panel(int $userId): void
         ?>
         <div class="invite-code-box">
             <code class="invite-code"><?= e($display) ?></code>
+            <span class="invite-expiry muted">expires<br><?= e($expires) ?></span>
         </div>
         <div class="invite-code-actions">
             <button type="button" class="btn btn-primary invite-action-btn" data-web-share hidden
@@ -427,7 +428,6 @@ function render_invite_panel(int $userId): void
                 <span class="material-symbols-outlined" aria-hidden="true">link</span>
                 Link
             </button>
-            <span class="invite-expiry muted">expires<br><?= e($expires) ?></span>
         </div>
         <?php endforeach; ?>
         <form method="post" action="profile.php#invite-friends" class="btn-row">
